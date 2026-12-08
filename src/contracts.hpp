@@ -4,6 +4,7 @@
 #include "natives.hpp"
 #include "script_loader.hpp"
 #include "session_host.hpp"
+#include "settings.hpp"
 #include <cstdlib>
 #include <string>
 #include <vector>
@@ -18,7 +19,8 @@ enum class ContractType {
     MadrazoHit,       // Martin Madrazo: assassinate guarded cartel boss
     BusinessResupply, // Steal supplies & return to owned business
     BusinessSell,     // Deliver stock to buyer drop-off for full payout
-    BusinessSetup     // Authentic GTAO Setup Mission to stage interior, staff & production
+    BusinessSetup,    // Authentic GTAO Setup Mission to stage interior, staff & production
+    BusinessDefend    // Police Bust / Rival Gang Raid defense at an owned operational business
 };
 
 // Local Offline Mission & Contact Contract Engine
@@ -29,15 +31,22 @@ public:
     std::string activeContact;
     std::string activeBizId;
     std::string justCompletedSetupBizId;
+    std::string justTriggeredRaidBizId;
     std::string setupBriefing;
+    std::string activeEnemyModel = "g_m_y_lost_01";
+    std::string activeEnemyWeapon = "WEAPON_SMG";
     int stage = 0;
     Vector3 targetPos;
     Vector3 dropoffPos;
     Hash targetVehicleModel = 0;
     Vehicle missionVehicle = 0;
+    std::vector<Vehicle> extraVehicles;
     int guardCount = 5;
     int64_t pendingCashReward = 0;
     int64_t pendingRpReward = 0;
+    bool isPoliceRaid = false;
+    DWORD raidDeadlineMs = 0;
+    DWORD nextAutoRaidCheckMs = 0;
 
     Blip objectiveBlip = 0;
     std::vector<Ped> enemies;
@@ -69,10 +78,18 @@ public:
             natives::SET_VEHICLE_AS_NO_LONGER_NEEDED(&missionVehicle);
             missionVehicle = 0;
         }
+        for (Vehicle& v : extraVehicles) {
+            if (natives::DOES_ENTITY_EXIST(v)) {
+                natives::SET_VEHICLE_AS_NO_LONGER_NEEDED(&v);
+            }
+        }
+        extraVehicles.clear();
         activeType = ContractType::None;
         activeTitle.clear();
         activeContact.clear();
         activeBizId.clear();
+        isPoliceRaid = false;
+        raidDeadlineMs = 0;
         stage = 0;
         BackendClient::Instance().State("MISSION", "None");
     }
@@ -281,6 +298,8 @@ public:
             activeTitle = "Bunker Setup: Mobile Equipment";
             targetPos = Vector3(1196.4f, 2655.8f, 37.8f); // Route 68 Harmony
             targetVehicleModel = Joaat("brickade");
+            activeEnemyModel = "s_m_m_armoured_01";
+            activeEnemyWeapon = "WEAPON_CARBINERIFLE";
             guardCount = 5;
             setupBriefing = "~b~Agent 14:~s~ Steal the Mobile Equipment Truck on Route 68 and deliver it to " + def->name + " to start manufacturing.";
         } else if (def->businessType == "nightclub") {
@@ -288,6 +307,8 @@ public:
             activeTitle = "Nightclub Setup: Sound Equipment";
             targetPos = Vector3(842.5f, -2142.3f, 29.4f); // Cypress Flats warehouse
             targetVehicleModel = Joaat("pbus2");
+            activeEnemyModel = "g_m_y_lost_01";
+            activeEnemyWeapon = "WEAPON_SMG";
             guardCount = 5;
             setupBriefing = "~p~Tony Prince:~s~ The Lost MC grabbed our Festival Sound Rig in Cypress Flats! Steal it back and bring it to " + def->name + ".";
         } else if (def->businessType == "office") {
@@ -295,13 +316,80 @@ public:
             activeTitle = "Executive Setup: SecuroServ Servers";
             targetPos = Vector3(954.1f, -1553.6f, 30.8f); // La Mesa
             targetVehicleModel = Joaat("rumpo3");
+            activeEnemyModel = "g_m_m_armboss_01";
+            activeEnemyWeapon = "WEAPON_CARBINERIFLE";
             guardCount = 5;
             setupBriefing = "~b~SecuroServ:~s~ Intercept the encrypted server van in La Mesa and deliver it to " + def->name + ".";
+        } else if (def->businessType == "agency") {
+            activeContact = "Franklin";
+            activeTitle = "Agency Setup: Armored SUV & Comms";
+            targetPos = Vector3(-1648.3f, -1089.5f, 13.0f); // Del Perro Pier
+            targetVehicleModel = Joaat("jubilee");
+            activeEnemyModel = "g_m_m_chiboss_01";
+            activeEnemyWeapon = "WEAPON_SMG";
+            guardCount = 5;
+            setupBriefing = "~b~Agency:~s~ Recover the outfitted Agency SUV from the Triad crew at Del Perro Pier and bring it to " + def->name + ".";
+        } else if (def->businessType == "garment") {
+            activeContact = "Pavel";
+            activeTitle = "Garment Factory Setup: FIB Tech Van";
+            targetPos = Vector3(1372.5f, -2078.2f, 52.0f); // El Burro Heights
+            targetVehicleModel = Joaat("burrito3");
+            activeEnemyModel = "s_m_y_blackops_01";
+            activeEnemyWeapon = "WEAPON_CARBINERIFLE";
+            guardCount = 6;
+            setupBriefing = "~b~Garment Factory:~s~ Hijack the FIB surveillance tech van in El Burro Heights and deliver it to " + def->name + ".";
+        } else if (def->businessType == "arcade") {
+            activeContact = "Lester";
+            activeTitle = "Arcade Setup: Classic Cabinets";
+            targetPos = Vector3(820.2f, -2116.8f, 29.3f); // Cypress Flats
+            targetVehicleModel = Joaat("mule3");
+            activeEnemyModel = "g_m_y_mexgoon_01";
+            activeEnemyWeapon = "WEAPON_SMG";
+            guardCount = 5;
+            setupBriefing = "~b~Lester:~s~ Steal the box truck full of arcade cabinets from the Vagos in Cypress Flats and deliver it to " + def->name + "!";
+        } else if (def->businessType == "salvage") {
+            activeContact = "Yusuf";
+            activeTitle = "Salvage Yard Setup: Tow Truck Rig";
+            targetPos = Vector3(472.2f, -1895.4f, 26.1f); // Rancho
+            targetVehicleModel = Joaat("towtruck");
+            activeEnemyModel = "g_m_y_lost_02";
+            activeEnemyWeapon = "WEAPON_SMG";
+            guardCount = 5;
+            setupBriefing = "~y~Salvage Yard:~s~ Boost the heavy Tow Truck in Rancho and haul it straight to " + def->name + "!";
+        } else if (def->businessType == "bail") {
+            activeContact = "Maude";
+            activeTitle = "Bail Office Setup: Prisoner Transport Van";
+            targetPos = Vector3(730.2f, -1088.9f, 22.2f); // La Mesa
+            targetVehicleModel = Joaat("rumpo3");
+            activeEnemyModel = "g_m_m_mexboss_01";
+            activeEnemyWeapon = "WEAPON_SMG";
+            guardCount = 5;
+            setupBriefing = "~y~Bail Office:~s~ Recover the armored transport van in La Mesa and deliver it to " + def->name + "!";
+        } else if (def->businessType == "facility") {
+            activeContact = "Lester";
+            activeTitle = "Facility Setup: Tactical Command Truck";
+            targetPos = Vector3(1729.4f, 3313.6f, 41.2f); // Sandy Shores Airfield
+            targetVehicleModel = Joaat("insurgent2");
+            activeEnemyModel = "s_m_y_blackops_01";
+            activeEnemyWeapon = "WEAPON_CARBINERIFLE";
+            guardCount = 6;
+            setupBriefing = "~b~Lester:~s~ Steal the tactical Insurgent from the mercenaries at Sandy Shores Airfield and deliver it to " + def->name + "!";
+        } else if (def->businessType == "freakshop") {
+            activeContact = "Dax";
+            activeTitle = "Acid Lab Setup: Brickade 6x6 Lab";
+            targetPos = Vector3(1196.4f, 2655.8f, 37.8f); // Harmony
+            targetVehicleModel = Joaat("brickade2");
+            activeEnemyModel = "g_m_y_lost_01";
+            activeEnemyWeapon = "WEAPON_SMG";
+            guardCount = 6;
+            setupBriefing = "~p~Dax:~s~ The Lost MC parked a Brickade 6x6 in Harmony — smash their camp and bring it to " + def->name + "!";
         } else if (def->businessType == "hangar") {
             activeContact = "Ron";
             activeTitle = "Hangar Setup: Smuggler Aircraft";
             targetPos = Vector3(1724.5f, 3267.8f, 41.2f); // Sandy Shores Airfield
             targetVehicleModel = Joaat("cuban800");
+            activeEnemyModel = "g_m_y_lost_01";
+            activeEnemyWeapon = "WEAPON_CARBINERIFLE";
             guardCount = 5;
             setupBriefing = "~y~Ron:~s~ Clear out the rival crew at Sandy Shores Airfield and fly their Cuban 800 to " + def->name + "!";
         } else if (def->businessType == "mc_cocaine") {
@@ -309,6 +397,8 @@ public:
             activeTitle = "MC Setup: Cocaine Lockup Equipment";
             targetPos = Vector3(1392.4f, 3605.2f, 34.9f); // Sandy Shores
             targetVehicleModel = Joaat("rumpo3");
+            activeEnemyModel = "g_m_y_mexgoon_01";
+            activeEnemyWeapon = "WEAPON_SMG";
             guardCount = 5;
             setupBriefing = "~y~LJT:~s~ Rival crew in Sandy Shores has our cutting & pressing gear. Steal it and deliver it to " + def->name + "!";
         } else if (def->businessType == "mc_meth") {
@@ -316,6 +406,8 @@ public:
             activeTitle = "MC Setup: Meth Lab Precursors";
             targetPos = Vector3(-189.2f, 6268.4f, 31.5f); // Paleto Bay
             targetVehicleModel = Joaat("burrito3");
+            activeEnemyModel = "g_m_y_lost_02";
+            activeEnemyWeapon = "WEAPON_SMG";
             guardCount = 5;
             setupBriefing = "~y~LJT:~s~ Intercept the chemical precursor van in Paleto Bay and deliver it to " + def->name + "!";
         } else if (def->businessType == "mc_weed") {
@@ -323,6 +415,8 @@ public:
             activeTitle = "MC Setup: Hydroponic Grow Rig";
             targetPos = Vector3(2446.8f, 4972.1f, 46.2f); // Grapeseed Farm
             targetVehicleModel = Joaat("mule");
+            activeEnemyModel = "g_m_y_ballaeast_01";
+            activeEnemyWeapon = "WEAPON_SMG";
             guardCount = 5;
             setupBriefing = "~y~LJT:~s~ Grab the truck loaded with grow lamps in Grapeseed and haul it to " + def->name + "!";
         } else if (def->businessType == "mc_cash" || def->businessType == "mc_forgery") {
@@ -330,6 +424,8 @@ public:
             activeTitle = "MC Setup: Printing Presses";
             targetPos = Vector3(730.2f, -1088.9f, 22.2f); // La Mesa
             targetVehicleModel = Joaat("boxville");
+            activeEnemyModel = "g_m_m_armboss_01";
+            activeEnemyWeapon = "WEAPON_SMG";
             guardCount = 5;
             setupBriefing = "~y~LJT:~s~ Steal the printing press van in La Mesa and haul it straight to " + def->name + "!";
         } else {
@@ -337,6 +433,8 @@ public:
             activeTitle = "Business Setup: " + def->name;
             targetPos = Vector3(730.2f, -1088.9f, 22.2f);
             targetVehicleModel = Joaat("granger");
+            activeEnemyModel = "g_m_y_lost_01";
+            activeEnemyWeapon = "WEAPON_SMG";
             guardCount = 4;
             setupBriefing = "~b~Setup Mission:~s~ Recover the equipment vehicle and deliver it to " + def->name + ".";
         }
@@ -409,14 +507,104 @@ public:
         activeType = ContractType::BusinessSell;
         activeBizId = bizId;
         activeTitle = "Sell Stock: " + def->name;
+        targetPos = def->exteriorPos;
         dropoffPos = kBuyers[idx];
         pendingCashReward = static_cast<int64_t>((biz->stock / 100.0f) * def->maxStockValue);
         pendingRpReward = static_cast<int64_t>(500 + biz->stock * 25.0f);
         stage = 1;
 
+        // Spawn an authentic delivery vehicle right outside the business (if player is outdoors nearby)
+        const char* sellVehName = "speedo4";
+        if (def->businessType == "bunker" || def->businessType == "facility") sellVehName = "insurgent2";
+        else if (def->businessType == "nightclub") sellVehName = (biz->stock > 60.0f) ? "mule4" : "speedo4";
+        else if (def->businessType == "freakshop") sellVehName = "brickade2";
+        else if (def->businessType.rfind("mc_", 0) == 0) sellVehName = "boxville";
+        else if (def->businessType == "office" || def->businessType == "agency" || def->businessType == "garment") sellVehName = "rumpo3";
+        else if (def->businessType == "salvage") sellVehName = "towtruck";
+
+        Hash sellHash = Joaat(sellVehName);
+        if (!natives::IS_MODEL_IN_CDIMAGE(sellHash)) sellHash = Joaat("mule");
+        Vector3 spawnPos = def->exteriorPos;
+        Vector3 outRoad = spawnPos;
+        float outH = def->exteriorHeading;
+        if (natives::GET_NTH_CLOSEST_VEHICLE_NODE_FAVOUR_DIRECTION(
+                spawnPos.x, spawnPos.y, spawnPos.z, 1.0f, 0.0f, 0.0f, 1, &outRoad, &outH, 1, 3.0f, 0.0f)) {
+            spawnPos = outRoad;
+        }
+        if (natives::LoadModel(sellHash, 2500)) {
+            missionVehicle = natives::CREATE_VEHICLE(sellHash, spawnPos.x, spawnPos.y, spawnPos.z + 0.4f, outH, FALSE, FALSE);
+            natives::SET_MODEL_AS_NO_LONGER_NEEDED(sellHash);
+            if (natives::DOES_ENTITY_EXIST(missionVehicle)) {
+                natives::SET_ENTITY_AS_MISSION_ENTITY(missionVehicle, TRUE, TRUE);
+                natives::ProtectMpVehicle(missionVehicle);
+                natives::SET_VEHICLE_ON_GROUND_PROPERLY(missionVehicle);
+                natives::SET_VEHICLE_DOORS_LOCKED(missionVehicle, 1);
+            }
+        }
+
         SetObjectiveBlip(dropoffPos, 500, 2, "Stock Delivery Drop-off");
-        natives::Notify("~g~Sell Mission Started!~s~ Deliver stock to the green marker for ~g~$" +
+        natives::PLAY_SOUND_FRONTEND(-1, "Event_Start_Text", "GTAO_FM_Events_Soundset", TRUE);
+        natives::Notify("~g~Sell Mission Started!~s~ Take the delivery vehicle to the green buyer drop-off for ~g~$" +
                         std::to_string(pendingCashReward));
+        BackendClient::Instance().State("MISSION", activeTitle);
+        return true;
+    }
+
+    // Authentic GTA Online Business Defense / Police Bust / Rival Gang Raid!
+    bool StartBusinessDefend(SessionHost& host, const std::string& bizId, bool triggeredAutomatically = false) {
+        if (IsActive()) {
+            if (!triggeredAutomatically) natives::Notify("~y~Finish or cancel your active job first.");
+            return false;
+        }
+        if (!OfflineSettings::Instance().enableBusinessRaids) {
+            if (!triggeredAutomatically) natives::Notify("~y~Business Raids are disabled in Preferences / settings.ini.");
+            return false;
+        }
+        const auto* def = FindPropertyDef(bizId);
+        auto* biz = host.profile.FindBusiness(bizId);
+        if (!def || !biz || !biz->owned || !biz->setupComplete) {
+            if (!triggeredAutomatically) natives::Notify("~y~Business must be owned and set up before it can be raided.");
+            return false;
+        }
+
+        bool copsEnabled = OfflineSettings::Instance().enableCops;
+        isPoliceRaid = copsEnabled &&
+                       (def->businessType.rfind("mc_", 0) == 0 || def->businessType == "nightclub" || def->businessType == "freakshop");
+
+        activeType = ContractType::BusinessDefend;
+        activeBizId = bizId;
+        targetPos = def->exteriorPos;
+        pendingCashReward = 30000;
+        pendingRpReward = 2000;
+        guardCount = 6;
+        stage = 0;
+        raidDeadlineMs = natives::GET_GAME_TIMER() + 240000; // 4 minutes to clear the raid
+
+        if (isPoliceRaid) {
+            activeContact = (def->businessType == "nightclub") ? "Tony Prince" : "LJT";
+            activeTitle = "POLICE BUST: Defend " + def->name;
+            activeEnemyModel = "s_m_y_swat_01";
+            activeEnemyWeapon = "WEAPON_CARBINERIFLE";
+        } else {
+            activeContact = (def->businessType == "bunker") ? "Agent 14" : "SecuroServ";
+            activeTitle = "RIVAL RAID: Defend " + def->name;
+            activeEnemyModel = "g_m_y_lost_01";
+            activeEnemyWeapon = "WEAPON_SMG";
+        }
+
+        justTriggeredRaidBizId = bizId;
+        SetObjectiveBlip(targetPos, 161, 1, activeTitle);
+        natives::PLAY_SOUND_FRONTEND(-1, "Event_Start_Text", "GTAO_FM_Events_Soundset", TRUE);
+        if (isPoliceRaid) {
+            natives::Notify("~r~POLICE RAID!~s~ LSPD & SWAT are busting ~y~" + def->name +
+                            "~s~! Eliminate the raid squad before they seize your stock!");
+        } else {
+            natives::Notify("~r~BUSINESS UNDER ATTACK!~s~ Rival raiders are hitting ~y~" + def->name +
+                            "~s~! Wipe them out to save your stock!");
+        }
+        BackendClient::Instance().Script(isPoliceRaid ? "gb_biker_raid" : "gb_gunrunning_defend",
+                                         "START_DEFEND", "OK", activeTitle);
+        BackendClient::Instance().State("MISSION", activeTitle);
         return true;
     }
 
@@ -435,8 +623,34 @@ public:
         Cleanup();
     }
 
-    void Tick(SessionHost& host, bool inPseudoOnline) {
-        if (!inPseudoOnline || !IsActive()) return;
+    void Tick(SessionHost& host, bool inPseudoOnline, bool inInterior = false) {
+        if (!inPseudoOnline) return;
+
+        // Automatic periodic business raid check (every ~12 minutes outdoors when enabled in settings.ini)
+        if (!IsActive()) {
+            if (OfflineSettings::Instance().enableBusinessRaids && !inInterior) {
+                DWORD now = natives::GET_GAME_TIMER();
+                if (nextAutoRaidCheckMs == 0) {
+                    nextAutoRaidCheckMs = now + 720000; // First raid check after 12 min
+                } else if (now >= nextAutoRaidCheckMs) {
+                    nextAutoRaidCheckMs = now + 720000;
+                    for (const auto& b : host.profile.businesses) {
+                        if (b.owned && b.setupComplete && b.stock >= 40.0f) {
+                            StartBusinessDefend(host, b.id, true);
+                            break;
+                        }
+                    }
+                }
+            }
+            return;
+        }
+
+        // If user turns off raids mid-raid in settings, cleanly cancel active raid
+        if (activeType == ContractType::BusinessDefend && !OfflineSettings::Instance().enableBusinessRaids) {
+            natives::Notify("~y~Business Raid cancelled (Raids disabled in Preferences).");
+            Cleanup();
+            return;
+        }
 
         Ped ped = natives::PLAYER_PED_ID();
         Vector3 pPos = natives::GET_ENTITY_COORDS(ped, TRUE);
@@ -566,10 +780,91 @@ public:
             }
         } else if (activeType == ContractType::BusinessSell) {
             float dist = natives::Distance3D(pPos, dropoffPos);
-            natives::DRAW_MARKER(1, dropoffPos.x, dropoffPos.y, dropoffPos.z - 1.0f, 0,0,0, 0,0,0, 6.0f,6.0f,1.8f, 40,230,90,200, FALSE,FALSE,2,FALSE,nullptr,nullptr,FALSE);
-            if (dist < 7.5f) {
+            // Spawn rival ambush near buyer drop-off when gang wars are enabled
+            if (OfflineSettings::Instance().enableGangWars && dist < 85.0f && enemies.empty()) {
+                SpawnGuardsAt(dropoffPos, 4, "g_m_m_armboss_01", "WEAPON_SMG");
+                natives::Notify("~r~Rival crew ambushed the drop-off!~s~ Push through and deliver the stock!");
+            }
+            natives::DRAW_MARKER(1, dropoffPos.x, dropoffPos.y, dropoffPos.z - 1.0f, 0,0,0, 0,0,0, 6.5f,6.5f,1.8f, 40,230,90,200, FALSE,FALSE,2,FALSE,nullptr,nullptr,FALSE);
+            if (dist < 8.0f) {
+                if (missionVehicle != 0 && natives::DOES_ENTITY_EXIST(missionVehicle) &&
+                    natives::IS_PED_IN_ANY_VEHICLE(ped, FALSE) &&
+                    natives::GET_VEHICLE_PED_IS_IN(ped, FALSE) == missionVehicle) {
+                    Vehicle toDelete = missionVehicle;
+                    missionVehicle = 0;
+                    natives::SET_VEHICLE_FORWARD_SPEED(toDelete, 0.0f);
+                    natives::CLEAR_PED_TASKS_IMMEDIATELY(ped);
+                    natives::SET_ENTITY_COORDS(ped, dropoffPos.x + 2.5f, dropoffPos.y, dropoffPos.z + 0.35f, FALSE, FALSE, FALSE, TRUE);
+                    Wait(150);
+                    if (natives::DOES_ENTITY_EXIST(toDelete)) {
+                        natives::SET_ENTITY_AS_MISSION_ENTITY(toDelete, TRUE, TRUE);
+                        natives::DELETE_VEHICLE(&toDelete);
+                    }
+                }
                 if (auto* b = host.profile.FindBusiness(activeBizId)) b->stock = 0.0f;
                 CompleteJob(host);
+            }
+        } else if (activeType == ContractType::BusinessDefend) {
+            DWORD now = natives::GET_GAME_TIMER();
+            // Fail if player dies or raid timer runs out
+            if (natives::IS_ENTITY_DEAD(ped) || (raidDeadlineMs != 0 && now >= raidDeadlineMs)) {
+                if (auto* b = host.profile.FindBusiness(activeBizId)) {
+                    b->stock = std::max(0.0f, b->stock - 35.0f);
+                    b->supplies = std::max(0.0f, b->supplies - 25.0f);
+                    host.dirty = true;
+                    host.SaveNow();
+                }
+                natives::Notify(isPoliceRaid
+                    ? "~r~BUSTED!~s~ LSPD seized 35% of your business stock!"
+                    : "~r~RAID FAILED!~s~ Rival crew looted 35% of your business stock!");
+                Cleanup();
+                return;
+            }
+
+            float dist = natives::Distance3D(pPos, targetPos);
+            if (stage == 0) {
+                natives::DRAW_MARKER(1, targetPos.x, targetPos.y, targetPos.z - 1.0f, 0,0,0, 0,0,0, 5.0f,5.0f,1.4f, 235,35,35,160, FALSE,FALSE,2,FALSE,nullptr,nullptr,FALSE);
+                if (dist < 105.0f && enemies.empty()) {
+                    // Spawn 2 raid vehicles (LSPD cruisers for busts or armored gang trucks for rival raids)
+                    const char* vehName = isPoliceRaid ? "police3" : "gburrito2";
+                    Hash vm = Joaat(vehName);
+                    if (!natives::IS_MODEL_IN_CDIMAGE(vm)) vm = Joaat("granger");
+                    if (natives::LoadModel(vm, 2500)) {
+                        static const float vOff[2][2] = {{6.5f, 3.5f}, {-6.5f, -3.5f}};
+                        for (int k = 0; k < 2; ++k) {
+                            float vx = targetPos.x + vOff[k][0];
+                            float vy = targetPos.y + vOff[k][1];
+                            float vz = targetPos.z;
+                            float gz = 0.0f;
+                            if (natives::GET_GROUND_Z_FOR_3D_COORD(vx, vy, targetPos.z + 10.0f, &gz, FALSE)) vz = gz + 0.35f;
+                            Vehicle rv = natives::CREATE_VEHICLE(vm, vx, vy, vz, k == 0 ? 45.0f : 225.0f, FALSE, FALSE);
+                            if (natives::DOES_ENTITY_EXIST(rv)) {
+                                natives::SET_ENTITY_AS_MISSION_ENTITY(rv, TRUE, TRUE);
+                                natives::SET_VEHICLE_ON_GROUND_PROPERLY(rv);
+                                extraVehicles.push_back(rv);
+                            }
+                        }
+                        natives::SET_MODEL_AS_NO_LONGER_NEEDED(vm);
+                    }
+                    SpawnGuardsAt(targetPos, guardCount, activeEnemyModel.c_str(), activeEnemyWeapon.c_str());
+                    if (isPoliceRaid && OfflineSettings::Instance().enableCops) {
+                        natives::SET_PLAYER_WANTED_LEVEL(natives::PLAYER_ID(), 2, FALSE);
+                        natives::SET_PLAYER_WANTED_LEVEL_NOW(natives::PLAYER_ID(), FALSE);
+                    }
+                    natives::Notify(isPoliceRaid
+                        ? "~r~SWAT & LSPD on scene!~s~ Eliminate all officers to save your stock!"
+                        : "~r~Raiders on scene!~s~ Wipe them out to defend your business!");
+                    stage = 1;
+                }
+            } else if (stage == 1) {
+                int remaining = CountAliveEnemies();
+                DWORD remSec = (raidDeadlineMs > now) ? ((raidDeadlineMs - now) / 1000) : 0;
+                activeTitle = (isPoliceRaid ? "POLICE BUST (" : "RIVAL RAID (") +
+                              std::to_string(remaining) + " left · " + std::to_string(remSec) + "s)";
+                if (remaining == 0) {
+                    natives::Notify("~g~BUSINESS DEFENDED!~s~ Your stock is 100% safe!");
+                    CompleteJob(host);
+                }
             }
         } else if (activeType == ContractType::BusinessSetup) {
             if (stage == 0) {
@@ -592,7 +887,7 @@ public:
                             natives::SET_VEHICLE_ON_GROUND_PROPERLY(missionVehicle);
                         }
                     }
-                    SpawnGuardsAt(targetPos, guardCount, "g_m_y_lost_01", "WEAPON_SMG");
+                    SpawnGuardsAt(targetPos, guardCount, activeEnemyModel.c_str(), activeEnemyWeapon.c_str());
                     natives::Notify("~y~Equipment spotted!~s~ Clear the guards and steal the vehicle.");
                 }
                 if (missionVehicle != 0 && natives::DOES_ENTITY_EXIST(missionVehicle)) {

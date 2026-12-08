@@ -2,6 +2,7 @@
 
 #include "natives.hpp"
 #include "session_host.hpp"
+#include "settings.hpp"
 #include <string>
 #include <vector>
 
@@ -94,8 +95,10 @@ public:
 
     void SpawnRandomEvent() {
         Cleanup();
+        if (!OfflineSettings::Instance().enableFreemodeEvents) return;
         DWORD t = natives::GET_GAME_TIMER();
-        int roll = static_cast<int>((t / 17) % 3);
+        bool allowGangs = OfflineSettings::Instance().enableGangWars;
+        int roll = allowGangs ? static_cast<int>((t / 17) % 3) : (1 + static_cast<int>((t / 17) % 2));
 
         if (roll == 0) {
             // Gang Attack
@@ -178,8 +181,12 @@ public:
     }
 
     void Tick(SessionHost& host, bool inPseudoOnline, bool inInterior) {
-        if (!inPseudoOnline) {
+        if (!inPseudoOnline || !OfflineSettings::Instance().enableFreemodeEvents) {
             if (activeEvent != AmbientEventType::None) Cleanup();
+            return;
+        }
+        if (activeEvent == AmbientEventType::GangAttack && !OfflineSettings::Instance().enableGangWars) {
+            Cleanup();
             return;
         }
 

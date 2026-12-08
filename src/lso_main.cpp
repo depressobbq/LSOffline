@@ -53,32 +53,40 @@ void LsoScriptMain() {
             webBrowser.Open(0);
         }
 
+        bool inInterior = !world.currentInteriorPropId.empty();
         webBrowser.Tick(host, world, menu.open);
         ifruitPhone.Tick(host, world, contracts, menu.open || webBrowser.open);
-        contracts.Tick(host, world.active);
+        contracts.Tick(host, world.active, inInterior);
+
+        if (!contracts.justTriggeredRaidBizId.empty()) {
+            std::string raidBiz = contracts.justTriggeredRaidBizId;
+            contracts.justTriggeredRaidBizId.clear();
+            ifruitPhone.QueueSetupBriefingCall(raidBiz);
+        }
 
         if (!contracts.justCompletedSetupBizId.empty()) {
             std::string doneBiz = contracts.justCompletedSetupBizId;
             contracts.justCompletedSetupBizId.clear();
             world.RefreshPropertyBlips(host.profile);
-            if (const char* openCut = lso::CutsceneRunner::SetupCompleteCutsceneForBusiness(doneBiz)) {
-                // Load & stage the interior MLO FIRST so CLUB_OPEN has the full lit club floor + dancers ready!
-                if (const auto* def = lso::FindPropertyDef(doneBiz)) {
-                    world.EnterPropertyInterior(*def, true, nullptr);
-                }
-                lso::CutsceneRunner::Play(openCut, host.profile, true);
-                if (const auto* def = lso::FindPropertyDef(doneBiz)) {
-                    lso::natives::SET_ENTITY_COORDS(lso::natives::PLAYER_PED_ID(),
-                                                    def->interiorSpawnPos.x, def->interiorSpawnPos.y, def->interiorSpawnPos.z,
-                                                    FALSE, FALSE, FALSE, TRUE);
-                    lso::natives::SET_ENTITY_HEADING(lso::natives::PLAYER_PED_ID(), def->interiorHeading);
+            if (lso::OfflineSettings::Instance().enableCutscenes) {
+                if (const char* openCut = lso::CutsceneRunner::SetupCompleteCutsceneForBusiness(doneBiz)) {
+                    // Load & stage the interior MLO FIRST so CLUB_OPEN has the full lit club floor + dancers ready!
+                    if (const auto* def = lso::FindPropertyDef(doneBiz)) {
+                        world.EnterPropertyInterior(*def, true, nullptr);
+                    }
+                    lso::CutsceneRunner::Play(openCut, host.profile, true);
+                    if (const auto* def = lso::FindPropertyDef(doneBiz)) {
+                        lso::natives::SET_ENTITY_COORDS(lso::natives::PLAYER_PED_ID(),
+                                                        def->interiorSpawnPos.x, def->interiorSpawnPos.y, def->interiorSpawnPos.z,
+                                                        FALSE, FALSE, FALSE, TRUE);
+                        lso::natives::SET_ENTITY_HEADING(lso::natives::PLAYER_PED_ID(), def->interiorHeading);
+                    }
                 }
             }
             ifruitPhone.QueueSetupCompleteCall(doneBiz);
         }
 
-        bool inInterior = !world.currentInteriorPropId.empty();
-        mpTraffic.Tick(world.active, inInterior);
+        mpTraffic.Tick(world.active && lso::OfflineSettings::Instance().enableDlcTraffic, inInterior);
         events.Tick(host, world.active, inInterior);
         if (!webBrowser.open) {
             menu.Tick(host, world, contracts, events);

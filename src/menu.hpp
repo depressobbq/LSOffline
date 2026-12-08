@@ -5,6 +5,7 @@
 #include "natives.hpp"
 #include "pause_hook.hpp"
 #include "session_host.hpp"
+#include "settings.hpp"
 #include "world_state.hpp"
 #include <atomic>
 #include <cstdio>
@@ -506,7 +507,8 @@ public:
                     }, nullptr});
                     items.push_back({"  Launch Setup Mission", "START", [&, id = def.id, btype = def.businessType]() {
                         std::string reqRole;
-                        if (!host.profile.CanOperateBusinessType(btype, reqRole)) {
+                        if (OfflineSettings::Instance().enableBossRoleChecks &&
+                            !host.profile.CanOperateBusinessType(btype, reqRole)) {
                             natives::PLAY_SOUND_FRONTEND(-1, "ERROR", "HUD_FRONTEND_DEFAULT_SOUNDSET", TRUE);
                             natives::Notify("~y~Boss Required:~s~ Register as ~b~" + reqRole + "~s~ in the Interaction Menu first.");
                             return;
@@ -527,7 +529,8 @@ public:
                 }, nullptr});
                 items.push_back({"  Buy Supplies", "$75,000", [&, id = def.id, btype = def.businessType]() {
                     std::string reqRole;
-                    if (!host.profile.CanOperateBusinessType(btype, reqRole)) {
+                    if (OfflineSettings::Instance().enableBossRoleChecks &&
+                        !host.profile.CanOperateBusinessType(btype, reqRole)) {
                         natives::Notify("~y~Boss Required:~s~ Register as ~b~" + reqRole + "~s~ in the Interaction Menu first.");
                         return;
                     }
@@ -535,7 +538,8 @@ public:
                 }, nullptr});
                 items.push_back({"  Steal Supplies", "+50%", [&, id = def.id, btype = def.businessType]() {
                     std::string reqRole;
-                    if (!host.profile.CanOperateBusinessType(btype, reqRole)) {
+                    if (OfflineSettings::Instance().enableBossRoleChecks &&
+                        !host.profile.CanOperateBusinessType(btype, reqRole)) {
                         natives::Notify("~y~Boss Required:~s~ Register as ~b~" + reqRole + "~s~ in the Interaction Menu first.");
                         return;
                     }
@@ -545,12 +549,23 @@ public:
                 int64_t stockVal = static_cast<int64_t>((b->stock / 100.0f) * def.maxStockValue);
                 items.push_back({"  Sell Stock", FormatMoney(stockVal), [&, id = def.id, btype = def.businessType]() {
                     std::string reqRole;
-                    if (!host.profile.CanOperateBusinessType(btype, reqRole)) {
+                    if (OfflineSettings::Instance().enableBossRoleChecks &&
+                        !host.profile.CanOperateBusinessType(btype, reqRole)) {
                         natives::Notify("~y~Boss Required:~s~ Register as ~b~" + reqRole + "~s~ in the Interaction Menu first.");
                         return;
                     }
                     SetOpen(false);
+                    if (!world.currentInteriorPropId.empty()) {
+                        world.ExitPropertyInterior();
+                    }
                     contracts.StartBusinessSell(host, id);
+                }, nullptr});
+                items.push_back({"  Defend Business (Raid)", "DEFEND", [&, id = def.id]() {
+                    SetOpen(false);
+                    if (!world.currentInteriorPropId.empty()) {
+                        world.ExitPropertyInterior();
+                    }
+                    contracts.StartBusinessDefend(host, id, false);
                 }, nullptr});
                 if (def.passiveSafePerMin > 0) {
                     items.push_back({"  Collect Safe Cash", FormatMoney(b->safeCash), [&, id = def.id]() {
@@ -600,10 +615,59 @@ public:
             items.push_back({"Jobs Completed", std::to_string(host.profile.contractsCompleted), nullptr, nullptr});
             items.push_back({"Career Earnings", FormatMoney(host.profile.totalEarned), nullptr, nullptr});
         } else if (page == MenuPage::Preferences) {
+            auto& cfg = OfflineSettings::Instance();
+            auto fmtMult = [](float m) {
+                char b[16];
+                std::snprintf(b, sizeof(b), "< %.1fx >", m);
+                return std::string(b);
+            };
             items.push_back({"Display HUD", showHud ? "ON" : "OFF", [&]() { showHud = !showHud; }, nullptr});
+            items.push_back({"Police / Wanted Level", cfg.enableCops ? "ON" : "OFF",
+                [&]() { cfg.enableCops = !cfg.enableCops; cfg.Save(); },
+                [&](int) { cfg.enableCops = !cfg.enableCops; cfg.Save(); }});
+            items.push_back({"Business Raids & Busts", cfg.enableBusinessRaids ? "ON" : "OFF",
+                [&]() { cfg.enableBusinessRaids = !cfg.enableBusinessRaids; cfg.Save(); },
+                [&](int) { cfg.enableBusinessRaids = !cfg.enableBusinessRaids; cfg.Save(); }});
+            items.push_back({"Gang Wars & Ambushes", cfg.enableGangWars ? "ON" : "OFF",
+                [&]() { cfg.enableGangWars = !cfg.enableGangWars; cfg.Save(); },
+                [&](int) { cfg.enableGangWars = !cfg.enableGangWars; cfg.Save(); }});
+            items.push_back({"Ambient Freemode Events", cfg.enableFreemodeEvents ? "ON" : "OFF",
+                [&]() { cfg.enableFreemodeEvents = !cfg.enableFreemodeEvents; cfg.Save(); },
+                [&](int) { cfg.enableFreemodeEvents = !cfg.enableFreemodeEvents; cfg.Save(); }});
+            items.push_back({"DLC Street Traffic", cfg.enableDlcTraffic ? "ON" : "OFF",
+                [&]() { cfg.enableDlcTraffic = !cfg.enableDlcTraffic; cfg.Save(); },
+                [&](int) { cfg.enableDlcTraffic = !cfg.enableDlcTraffic; cfg.Save(); }});
+            items.push_back({"Business Intro Cutscenes", cfg.enableCutscenes ? "ON" : "OFF",
+                [&]() { cfg.enableCutscenes = !cfg.enableCutscenes; cfg.Save(); },
+                [&](int) { cfg.enableCutscenes = !cfg.enableCutscenes; cfg.Save(); }});
+            items.push_back({"Phone Voice Dialogue", cfg.enablePhoneVoice ? "ON" : "OFF",
+                [&]() { cfg.enablePhoneVoice = !cfg.enablePhoneVoice; cfg.Save(); },
+                [&](int) { cfg.enablePhoneVoice = !cfg.enablePhoneVoice; cfg.Save(); }});
+            items.push_back({"Require CEO / MC Boss Role", cfg.enableBossRoleChecks ? "ON" : "OFF",
+                [&]() { cfg.enableBossRoleChecks = !cfg.enableBossRoleChecks; cfg.Save(); },
+                [&](int) { cfg.enableBossRoleChecks = !cfg.enableBossRoleChecks; cfg.Save(); }});
+            items.push_back({"Unlimited Multi-Ownership", cfg.enableMultiOwnership ? "ON" : "OFF",
+                [&]() { cfg.enableMultiOwnership = !cfg.enableMultiOwnership; cfg.Save(); },
+                [&](int) { cfg.enableMultiOwnership = !cfg.enableMultiOwnership; cfg.Save(); }});
+            items.push_back({"Hospital Respawn Fee ($500)", cfg.enableHospitalFee ? "ON" : "OFF",
+                [&]() { cfg.enableHospitalFee = !cfg.enableHospitalFee; cfg.Save(); },
+                [&](int) { cfg.enableHospitalFee = !cfg.enableHospitalFee; cfg.Save(); }});
+            items.push_back({"Business Production Speed", fmtMult(cfg.businessProductionMult), nullptr, [&](int d) {
+                cfg.businessProductionMult = OfflineSettings::ClampMult(cfg.businessProductionMult + d * 0.5f);
+                cfg.Save();
+            }});
+            items.push_back({"Mission & Sell Payouts", fmtMult(cfg.payoutMultiplier), nullptr, [&](int d) {
+                cfg.payoutMultiplier = OfflineSettings::ClampMult(cfg.payoutMultiplier + d * 0.5f);
+                cfg.Save();
+            }});
+            items.push_back({"Reload Settings File", "RELOAD", [&]() {
+                cfg.Load();
+                natives::Notify("~g~Settings reloaded.");
+            }, nullptr});
             items.push_back({"Save Progress", "SAVE", [&]() {
                 host.SaveNow();
-                natives::Notify("~g~Progress saved.");
+                cfg.Save();
+                natives::Notify("~g~Progress & settings saved.");
             }, nullptr});
         } else if (page == MenuPage::DirectorTools && host.CheatsAllowed()) {
             items.push_back({"Vehicle Catalog", ">", [&]() { page = MenuPage::DirectorVehicles; selected = 0; }, nullptr});

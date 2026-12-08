@@ -179,8 +179,8 @@ public:
         natives::FREEZE_ENTITY_POSITION(ped, FALSE);
         RestoreStreamingFocus();
 
-        // Play the authentic Rockstar mocap intro cutscene once on first visit!
-        if (profileRef) {
+        // Play the authentic Rockstar mocap intro cutscene once on first visit (when enabled in settings.ini)!
+        if (profileRef && OfflineSettings::Instance().enableCutscenes) {
             if (const char* introCut = CutsceneRunner::IntroCutsceneForProperty(def.id)) {
                 CutsceneRunner::Play(introCut, *profileRef, true);
                 natives::SET_ENTITY_COORDS(natives::PLAYER_PED_ID(), def.interiorSpawnPos.x, def.interiorSpawnPos.y,
@@ -732,9 +732,11 @@ public:
             if (d < bestDist) { bestDist = d; best = i; }
         }
 
-        // Authentic $500 GTAO hospital fee
-        if (host.TotalFunds() >= 500) {
+        // Authentic $500 hospital fee (configurable via enable_hospital_fee in settings.ini)
+        bool chargedFee = false;
+        if (OfflineSettings::Instance().enableHospitalFee && host.TotalFunds() >= 500) {
             host.SpendFunds(500);
+            chargedFee = true;
         }
 
         natives::TERMINATE_ALL_SCRIPTS_WITH_THIS_NAME("respawn_controller");
@@ -771,7 +773,8 @@ public:
         if (natives::IS_NEW_LOAD_SCENE_ACTIVE()) natives::NEW_LOAD_SCENE_STOP();
         natives::DO_SCREEN_FADE_IN(750);
         postRespawnGuardUntilMs = natives::GET_GAME_TIMER() + 4500;
-        natives::Notify("~r~WASTED~s~ · Discharged from " + std::string(hosp.name) + " (~r~-$500~s~)");
+        natives::Notify("~r~WASTED~s~ · Discharged from " + std::string(hosp.name) +
+                        (chargedFee ? " (~r~-$500~s~)" : ""));
     }
 
     // Per-frame maintenance + physical blue Enter/Exit door coronas!
@@ -803,6 +806,12 @@ public:
 
         // Suppress Story Mode character-switch wheel
         natives::DISABLE_CONTROL_ACTION(0, 19, TRUE);
+
+        // If user disabled cops in settings.ini / Preferences, continuously clear any wanted stars!
+        if (!OfflineSettings::Instance().enableCops && natives::GET_PLAYER_WANTED_LEVEL(natives::PLAYER_ID()) > 0) {
+            natives::SET_PLAYER_WANTED_LEVEL(natives::PLAYER_ID(), 0, FALSE);
+            natives::SET_PLAYER_WANTED_LEVEL_NOW(natives::PLAYER_ID(), FALSE);
+        }
 
         // Track active Personal Vehicle position & Mors Mutual destruction state
         if (activePersonalVehicle != 0 && natives::DOES_ENTITY_EXIST(activePersonalVehicle)) {
@@ -878,7 +887,8 @@ public:
                     }
                     if (dDesk < 1.8f && doorReady) {
                         std::string reqRole;
-                        bool roleOk = host.profile.CanOperateBusinessType(def->businessType, reqRole);
+                        bool roleOk = !OfflineSettings::Instance().enableBossRoleChecks ||
+                                      host.profile.CanOperateBusinessType(def->businessType, reqRole);
                         if (!roleOk) {
                             natives::ShowHelp("Register as ~b~" + reqRole + "~s~ (F6 / Hold View) to access ~y~" + def->name + " Terminal~s~.");
                         } else if (needsSetup) {

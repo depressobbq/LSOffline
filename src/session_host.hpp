@@ -3,6 +3,7 @@
 #include "backend_client.hpp"
 #include "profile.hpp"
 #include "natives.hpp"
+#include "settings.hpp"
 #include <algorithm>
 #include <fstream>
 #include <string>
@@ -529,6 +530,7 @@ public:
 
     void Initialize() {
         config.Load();
+        OfflineSettings::Instance().Load();
         ProfileStore::Load(profile);
         SyncOwnedBusinessesFromProperties();
         lastBusinessTickMs = natives::GET_GAME_TIMER();
@@ -576,10 +578,12 @@ public:
     }
 
     void GrantReward(int64_t cashAmount, int64_t rpAmount, const std::string& reason, bool toBank = true) {
-        if (toBank) profile.bank += cashAmount;
-        else profile.cash += cashAmount;
+        float payMult = OfflineSettings::Instance().payoutMultiplier;
+        int64_t finalCash = static_cast<int64_t>(cashAmount * payMult);
+        if (toBank) profile.bank += finalCash;
+        else profile.cash += finalCash;
 
-        profile.totalEarned += cashAmount;
+        profile.totalEarned += finalCash;
         int oldRank = profile.rank;
         profile.rp += rpAmount;
         profile.rank = PlayerProfile::ComputeRankFromRP(profile.rp);
@@ -588,17 +592,17 @@ public:
         SaveNow();
 
         BackendClient::Instance().RosLocal("NETSHOPPING", "SERVICE_EARN_LOCAL", "OK",
-                                           reason + " +$" + std::to_string(cashAmount) +
+                                           reason + " +$" + std::to_string(finalCash) +
                                            " +" + std::to_string(rpAmount) + "RP bank=$" + std::to_string(profile.bank));
         BackendClient::Instance().State("PROFILE", "rank=" + std::to_string(profile.rank) +
                                         " cash=" + std::to_string(profile.cash) +
                                         " bank=" + std::to_string(profile.bank));
 
         Log("Reward granted (%s): +$%lld, +%lld RP (Rank %d)", reason.c_str(),
-            (long long)cashAmount, (long long)rpAmount, profile.rank);
+            (long long)finalCash, (long long)rpAmount, profile.rank);
 
         std::ostringstream oss;
-        oss << "~g~+$" << cashAmount << "~s~  ~b~+" << rpAmount << " RP~s~\n" << reason;
+        oss << "~g~+$" << finalCash << "~s~  ~b~+" << rpAmount << " RP~s~\n" << reason;
         natives::Notify(oss.str());
 
         if (profile.rank > oldRank) {
@@ -613,6 +617,14 @@ public:
         if (profile.OwnsProperty(propId)) {
             natives::Notify("~y~You already own " + def->name);
             return false;
+        }
+        if (!OfflineSettings::Instance().enableMultiOwnership && def->isBusiness) {
+            for (const auto& other : PropertyCatalog()) {
+                if (other.businessType == def->businessType && profile.OwnsProperty(other.id)) {
+                    natives::Notify("~y~Multi-Ownership is disabled in Preferences (already own a " + def->businessType + ").");
+                    return false;
+                }
+            }
         }
         if (!SpendFunds(def->price)) {
             natives::Notify("~r~Insufficient funds!~s~ Need $" + std::to_string(def->price));
@@ -730,8 +742,9 @@ public:
                 const auto* def = FindPropertyDef(b.id);
                 if (!def) continue;
 
+                float prodMult = OfflineSettings::Instance().businessProductionMult;
                 if (def->passiveSafePerMin > 0 && b.safeCash < 250000) {
-                    int64_t gain = static_cast<int64_t>(def->passiveSafePerMin * minutesElapsed);
+                    int64_t gain = static_cast<int64_t>(def->passiveSafePerMin * minutesElapsed * prodMult);
                     if (gain > 0) {
                         b.safeCash = std::min<int64_t>(250000, b.safeCash + gain);
                         dirty = true;
@@ -739,7 +752,7 @@ public:
                 }
 
                 if (b.supplies > 0.0f && b.stock < 100.0f) {
-                    float rate = 2.5f * (1.0f + 0.35f * b.upgradeLevel);
+                    float rate = 2.5f * (1.0f + 0.35f * b.upgradeLevel) * prodMult;
                     float used = std::min(b.supplies, rate * minutesElapsed * 1.4f);
                     float produced = std::min(100.0f - b.stock, rate * minutesElapsed);
                     b.supplies = std::max(0.0f, b.supplies - used);

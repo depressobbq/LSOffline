@@ -2,6 +2,7 @@
 
 #include "backend_client.hpp"
 #include "natives.hpp"
+#include "settings.hpp"
 #include <set>
 #include <string>
 #include <vector>
@@ -67,6 +68,7 @@ public:
     }
 
     static bool PlayPhoneLine(const PhoneDialogueSpec& spec) {
+        if (!OfflineSettings::Instance().enablePhoneVoice) return false;
         if (!spec.textBlock || !spec.voiceName || !spec.rootLabel) return false;
         ScopedBlockingWork blockingGuard;
 
