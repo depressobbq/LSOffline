@@ -581,7 +581,7 @@ public:
         else if (activeSiteIdx == 2) vehList = &warstockVehicles;
         else if (activeSiteIdx == 3) propList = BuildPropertyRows("foreclosures");
         else if (activeSiteIdx == 4) propList = BuildPropertyRows("dynasty8exec");
-        else propList = BuildPropertyRows("dynasty8re");
+        else propList = BuildPropertyRows("dynasty8");
 
         int rowCount = isVehicleSite ? static_cast<int>(vehList->size()) : static_cast<int>(propList.size());
         if (rowCount > 0) {
