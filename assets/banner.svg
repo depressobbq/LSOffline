@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420">
+  <defs>
+    <!-- Sunset Los Santos Sky Gradient -->
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0b0d1c"/>
+      <stop offset="32%" stop-color="#1d183b"/>
+      <stop offset="65%" stop-color="#6b2754"/>
+      <stop offset="86%" stop-color="#d45247"/>
+      <stop offset="100%" stop-color="#f7a948"/>
+    </linearGradient>
+
+    <!-- Glowing Sun Gradient -->
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff099"/>
+      <stop offset="50%" stop-color="#ff9933"/>
+      <stop offset="100%" stop-color="#e03a5e"/>
+    </linearGradient>
+
+    <!-- Gold Title Accent Gradient -->
+    <linearGradient id="goldText" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ffd966"/>
+      <stop offset="50%" stop-color="#ff9f38"/>
+      <stop offset="100%" stop-color="#ff5e62"/>
+    </linearGradient>
+
+    <!-- Subtle Glow Filter -->
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <filter id="textShadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#05060d" flood-opacity="0.78"/>
+    </filter>
+
+    <clipPath id="frameClip">
+      <rect x="0" y="0" width="1280" height="420" rx="18"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#frameClip)">
+    <!-- Sky Background -->
+    <rect width="1280" height="420" fill="url(#sky)"/>
+
+    <!-- Subtle Starfield at Top -->
+    <g fill="#ffffff" opacity="0.45">
+      <circle cx="110" cy="48" r="1.3"/>
+      <circle cx="245" cy="72" r="1.0"/>
+      <circle cx="380" cy="34" r="1.5"/>
+      <circle cx="515" cy="64" r="1.1"/>
+      <circle cx="690" cy="40" r="1.4"/>
+      <circle cx="840" cy="58" r="1.0"/>
+      <circle cx="1010" cy="32" r="1.5"/>
+      <circle cx="1165" cy="68" r="1.2"/>
+      <circle cx="930" cy="88" r="0.9"/>
+      <circle cx="195" cy="110" r="0.9"/>
+    </g>
+
+    <!-- Setting California Sun Disc (right-center behind skyline) -->
+    <circle cx="955" cy="278" r="128" fill="url(#sun)" opacity="0.92"/>
+    <!-- Retro Horizon Slices through Sun -->
+    <g fill="#2e1532" opacity="0.35">
+      <rect x="815" y="295" width="280" height="4"/>
+      <rect x="815" y="311" width="280" height="6"/>
+      <rect x="815" y="330" width="280" height="8"/>
+    </g>
+
+    <!-- Distant Vinewood Hills Silhouette -->
+    <path d="M0,330 Q140,265 290,295 T600,282 T910,300 T1280,272 L1280,420 L0,420 Z" fill="#18122b" opacity="0.82"/>
+
+    <!-- Los Santos Downtown Skyline Silhouette (Right Side — Maze Bank Tower + Downtown Towers) -->
+    <g fill="#0d0b1a">
+      <!-- Left Mid-rise cluster -->
+      <rect x="665" y="258" width="28" height="115"/>
+      <rect x="700" y="232" width="34" height="141"/>
+      <rect x="740" y="246" width="24" height="127"/>
+      <rect x="770" y="210" width="38" height="163"/>
+      <!-- Stepped high-rise -->
+      <rect x="816" y="192" width="44" height="181"/>
+      <rect x="824" y="176" width="28" height="20"/>
+      <!-- Iconic Cylindrical Maze Bank Tower -->
+      <rect x="888" y="114" width="54" height="259"/>
+      <rect x="896" y="100" width="38" height="18"/>
+      <rect x="905" y="92" width="20" height="10"/>
+      <!-- Right downtown towers -->
+      <rect x="952" y="182" width="42" height="191"/>
+      <rect x="960" y="168" width="26" height="16"/>
+      <rect x="1002" y="214" width="34" height="159"/>
+      <rect x="1044" y="198" width="46" height="175"/>
+      <rect x="1098" y="238" width="30" height="135"/>
+      <rect x="1136" y="254" width="38" height="119"/>
+      <rect x="1182" y="268" width="42" height="105"/>
+      <rect x="1230" y="280" width="50" height="93"/>
+    </g>
+
+    <!-- Warm Window Lights on Skyline -->
+    <g fill="#ffcf70" opacity="0.55">
+      <rect x="898" y="132" width="4" height="8"/><rect x="910" y="132" width="4" height="8"/><rect x="924" y="132" width="4" height="8"/>
+      <rect x="898" y="156" width="4" height="8"/><rect x="918" y="156" width="4" height="8"/>
+      <rect x="898" y="182" width="4" height="8"/><rect x="910" y="182" width="4" height="8"/><rect x="928" y="182" width="4" height="8"/>
+      <rect x="904" y="212" width="4" height="8"/><rect x="922" y="212" width="4" height="8"/>
+      <rect x="826" y="208" width="5" height="6"/><rect x="842" y="208" width="5" height="6"/>
+      <rect x="832" y="226" width="5" height="6"/><rect x="846" y="244" width="5" height="6"/>
+      <rect x="964" y="198" width="5" height="6"/><rect x="978" y="198" width="5" height="6"/>
+      <rect x="968" y="220" width="5" height="6"/><rect x="1056" y="214" width="5" height="6"/>
+      <rect x="1070" y="232" width="5" height="6"/><rect x="782" y="228" width="5" height="6"/>
+    </g>
+
+    <!-- Palm Tree Silhouettes (Right Boulevard) -->
+    <g fill="#080712">
+      <!-- Tall Right Palm -->
+      <path d="M1196,420 Q1185,310 1168,215 L1177,215 Q1196,310 1209,420 Z"/>
+      <path d="M1172,216 Q1132,190 1098,214 Q1136,208 1172,222 Z"/>
+      <path d="M1172,216 Q1142,170 1112,175 Q1146,188 1172,220 Z"/>
+      <path d="M1174,215 Q1186,168 1220,165 Q1194,186 1176,220 Z"/>
+      <path d="M1175,216 Q1218,188 1252,208 Q1216,206 1176,222 Z"/>
+      <path d="M1175,218 Q1212,218 1240,248 Q1206,232 1175,224 Z"/>
+      <path d="M1172,218 Q1136,220 1110,250 Q1142,232 1172,224 Z"/>
+
+      <!-- Second Smaller Palm -->
+      <path d="M1076,420 Q1084,335 1096,262 L1103,262 Q1092,335 1086,420 Z"/>
+      <path d="M1098,263 Q1066,244 1040,262 Q1070,258 1098,268 Z"/>
+      <path d="M1099,262 Q1080,228 1054,232 Q1082,242 1099,266 Z"/>
+      <path d="M1101,262 Q1114,228 1140,226 Q1118,242 1102,266 Z"/>
+      <path d="M1102,263 Q1134,244 1160,260 Q1132,258 1102,268 Z"/>
+    </g>
+
+    <!-- Foreground Boulevard Ground & Neon Horizon Line -->
+    <rect x="0" y="366" width="1280" height="54" fill="#080812"/>
+    <rect x="0" y="365" width="1280" height="2.5" fill="url(#goldText)" opacity="0.85" filter="url(#glow)"/>
+
+    <!-- Left Vignette for Crisp Typography Readability -->
+    <linearGradient id="leftFade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#070812" stop-opacity="0.88"/>
+      <stop offset="56%" stop-color="#070812" stop-opacity="0.52"/>
+      <stop offset="100%" stop-color="#070812" stop-opacity="0.0"/>
+    </linearGradient>
+    <rect width="840" height="420" fill="url(#leftFade)"/>
+
+    <!-- Crisp Accent Pill Badge -->
+    <rect x="64" y="68" width="268" height="30" rx="15" fill="#ffffff" fill-opacity="0.09" stroke="#ffb84d" stroke-opacity="0.55" stroke-width="1.2"/>
+    <circle cx="84" cy="83" r="4.5" fill="#4ce38a"/>
+    <text x="98" y="88" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" letter-spacing="2.2" fill="#f3f5fa">STRICTLY OFFLINE · STORY MODE</text>
+
+    <!-- Main Hero Typography -->
+    <g filter="url(#textShadow)">
+      <text x="62" y="186" font-family="'Impact', 'Arial Black', 'Segoe UI', sans-serif" font-size="82" font-weight="900" letter-spacing="4" fill="#ffffff">LOS SANTOS</text>
+      <text x="62" y="266" font-family="'Impact', 'Arial Black', 'Segoe UI', sans-serif" font-size="84" font-weight="900" letter-spacing="7" fill="url(#goldText)">OFFLINE</text>
+    </g>
+
+    <!-- Sharp Gold Divider Bar -->
+    <rect x="64" y="286" width="465" height="3.5" rx="2" fill="url(#goldText)"/>
+
+    <!-- Subtitle -->
+    <text x="64" y="320" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="600" letter-spacing="2.6" fill="#dce3f2">PERSISTENT SINGLE-PLAYER SANDBOX EXPANSION FOR GTA V</text>
+
+    <!-- Subtle Feature Chips Along Bottom Left -->
+    <g font-family="'Segoe UI', 'Inter', Arial, sans-serif" font-size="12.5" font-weight="600" fill="#b7c4db">
+      <text x="64" y="350">47 Multi-Owned Properties   •   In-Game Eyefind Browser   •   CEO &amp; MC Bosses   •   3D iFruit Voice Contacts</text>
+    </g>
+
+    <!-- Outer Border Highlight -->
+    <rect x="1" y="1" width="1278" height="418" rx="17" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="2"/>
+  </g>
+</svg>

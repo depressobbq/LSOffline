@@ -21,7 +21,7 @@ enum class ContractType {
     BusinessSetup     // Authentic GTAO Setup Mission to stage interior, staff & production
 };
 
-// Host-Authoritative Mission & Contact Contract Engine
+// Local Offline Mission & Contact Contract Engine
 class ContractManager {
 public:
     ContractType activeType = ContractType::None;

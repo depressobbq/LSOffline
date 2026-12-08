@@ -14,7 +14,7 @@ enum class AmbientEventType {
     PriorityExportCar // High-value parked car to deliver to Terminal Docks
 };
 
-// Host-Authoritative Living Freemode World Event Scheduler
+// Local Offline Living Freemode World Event Scheduler
 // Automatically spawns dynamic GTAO-style world events around Los Santos while roaming!
 class FreemodeEvents {
 public:

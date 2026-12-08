@@ -53,7 +53,7 @@ struct BusinessState {
 };
 
 struct PlayerProfile {
-    // Portable decentralized identity (UUID / future Ed25519 pubkey ID)
+    // Local persistent profile identifier
     std::string playerId;
     std::string displayName = "Los Santos Citizen";
 

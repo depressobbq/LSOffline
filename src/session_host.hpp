@@ -474,15 +474,12 @@ inline const PropertyDef* FindPropertyDef(const std::string& id) {
 }
 
 enum class SessionMode {
-    PortableSoloHost,
-    PortableP2PHost,
-    RealmLockedHost
+    LocalOfflineSolo
 };
 
 struct SessionConfig {
-    // Strictly controlled by the Session Host (off by default for legitimate progression!)
+    // Strictly local offline configuration (dev tools off by default for authentic progression)
     bool allowDevCheats = false;
-    bool realmLocked = false;
 
     static std::string ConfigPath() {
         return DataDir() + "\\session_config.ini";
@@ -492,18 +489,15 @@ struct SessionConfig {
         EnsureDataDir();
         std::ofstream f(ConfigPath(), std::ios::trunc);
         if (!f.is_open()) return;
-        f << "# Los Santos Offline - Session Host Configuration\n";
-        f << "# Set allow_dev_cheats=1 ONLY for testing/sandbox play (0 = Legitimate Play Mode).\n";
-        f << "# In P2P sessions, this flag is strictly enforced by the Session Host.\n";
+        f << "# Los Santos Offline - Local Configuration\n";
+        f << "# Set allow_dev_cheats=1 ONLY for sandbox testing (0 = Standard Progression).\n";
         f << "allow_dev_cheats=" << (allowDevCheats ? 1 : 0) << "\n";
-        f << "realm_locked=" << (realmLocked ? 1 : 0) << "\n";
     }
 
     void Load() {
         std::ifstream f(ConfigPath());
         if (!f.is_open()) {
             allowDevCheats = false;
-            realmLocked = false;
             Save();
             return;
         }
@@ -517,18 +511,16 @@ struct SessionConfig {
             std::string v = line.substr(eq + 1);
             try {
                 if (k == "allow_dev_cheats") allowDevCheats = (std::stoi(v) != 0);
-                else if (k == "realm_locked") realmLocked = (std::stoi(v) != 0);
             } catch (...) {}
         }
-        Log("Loaded session_config.ini (allow_dev_cheats=%d, realm_locked=%d)",
-            allowDevCheats ? 1 : 0, realmLocked ? 1 : 0);
+        Log("Loaded session_config.ini (allow_dev_cheats=%d)", allowDevCheats ? 1 : 0);
     }
 };
 
-// Host-Authoritative Session Engine
+// Local Offline Session & Economy Engine
 class SessionHost {
 public:
-    SessionMode mode = SessionMode::PortableSoloHost;
+    SessionMode mode = SessionMode::LocalOfflineSolo;
     SessionConfig config;
     PlayerProfile profile;
     DWORD lastBusinessTickMs = 0;
