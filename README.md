@@ -6,9 +6,9 @@
 
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?style=for-the-badge&logo=cplusplus&logoColor=white)](Makefile)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20Proton-2ea44f?style=for-the-badge&logo=steam&logoColor=white)](#-installation)
-[![Mode](https://img.shields.io/badge/Mode-Single--Player%20Offline-f59e0b?style=for-the-badge)](#-what-works)
+[![Mode](https://img.shields.io/badge/Mode-Story%20Mode-f59e0b?style=for-the-badge)](#-what-works)
 
-**Build a criminal empire, collect cars, buy every business on the map, and live out the full Los Santos freemode sandbox — completely offline in GTA V Story Mode.**
+**Build a criminal empire, collect cars, buy every business on the map, and live out the full Los Santos freemode sandbox inside GTA V Story Mode.**
 
 [What Works](#-what-works) • [Eyefind Browser](#-eyefind-in-game-websites) • [Property Empire](#-unlimited-property-empire) • [Controls](#-controls) • [Installation](#-installation) • [TODO](#-todo)
 
@@ -119,4 +119,4 @@ Features planned or not yet fully implemented:
 
 ## Disclaimer
 
-Los Santos Offline is an independent single-player Story Mode mod for legitimate offline copies of GTA V Legacy (`-nobattleye`). It is not affiliated with Rockstar Games or Take-Two Interactive.
+Los Santos Offline is an independent Story Mode mod for legitimate copies of GTA V Legacy (`-nobattleye`). It is not affiliated with Rockstar Games or Take-Two Interactive.
