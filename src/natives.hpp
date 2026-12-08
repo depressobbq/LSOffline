@@ -377,6 +377,11 @@ inline void IGNORE_NEXT_RESTART(BOOL toggle) { Invoke<void>(0x21FFB63D8C615361UL
 inline void SET_FADE_OUT_AFTER_DEATH(BOOL toggle) { Invoke<void>(0x4A18E01DF2C87B86ULL, toggle); }
 inline void SET_FADE_IN_AFTER_DEATH_ARREST(BOOL toggle) { Invoke<void>(0xDA66D2796BA33F12ULL, toggle); }
 inline void NETWORK_RESURRECT_LOCAL_PLAYER(float x, float y, float z, float heading, BOOL unk, BOOL changetime) { Invoke<void>(0xEA23C49EAA83ACFBULL, x, y, z, heading, unk, changetime); }
+inline void FORCE_GAME_STATE_PLAYING() { Invoke<void>(0xC0AA53F866B3134DULL); }
+inline void DISPLAY_RADAR(BOOL toggle) { Invoke<void>(0xA0EBB943C300E693ULL, toggle); }
+inline void DISPLAY_HUD(BOOL toggle) { Invoke<void>(0xA6294919E56FF02AULL, toggle); }
+inline void UNLOCK_MINIMAP_POSITION() { Invoke<void>(0x3E93E06DB8EF1F30ULL); }
+inline void UNLOCK_MINIMAP_ANGLE() { Invoke<void>(0x8183455E16C42E3AULL); }
 inline void CLEAR_FOCUS() { Invoke<void>(0x31B73D1EA9F01DA2ULL); }
 inline void SET_FOCUS_ENTITY(Entity e) { Invoke<void>(0x198F77705FA0931DULL, e); }
 inline void SET_TIME_SCALE(float scale) { Invoke<void>(0x1D408577D440E81EULL, scale); }

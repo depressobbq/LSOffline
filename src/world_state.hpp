@@ -804,6 +804,7 @@ public:
         const auto& hosp = kHospitals[best];
         natives::REQUEST_COLLISION_AT_COORD(hosp.pos.x, hosp.pos.y, hosp.pos.z);
         natives::NETWORK_RESURRECT_LOCAL_PLAYER(hosp.pos.x, hosp.pos.y, hosp.pos.z, hosp.h, TRUE, FALSE);
+        natives::FORCE_GAME_STATE_PLAYING();
         Wait(50);
 
         Ped ped = natives::PLAYER_PED_ID();
@@ -813,6 +814,10 @@ public:
         natives::SET_PLAYER_WANTED_LEVEL_NOW(natives::PLAYER_ID(), FALSE);
         natives::SET_PLAYER_CONTROL(natives::PLAYER_ID(), TRUE, 0);
         natives::FREEZE_ENTITY_POSITION(ped, FALSE);
+        natives::DISPLAY_HUD(TRUE);
+        natives::DISPLAY_RADAR(TRUE);
+        natives::UNLOCK_MINIMAP_POSITION();
+        natives::UNLOCK_MINIMAP_ANGLE();
         RestoreStreamingFocus();
 
         DWORD colStart = natives::GET_GAME_TIMER();
@@ -850,6 +855,9 @@ public:
             if (natives::GET_GAME_TIMER() < postRespawnGuardUntilMs) {
                 if (natives::IS_NEW_LOAD_SCENE_ACTIVE()) natives::NEW_LOAD_SCENE_STOP();
                 if (natives::IS_SCREEN_FADED_OUT()) natives::DO_SCREEN_FADE_IN(300);
+                natives::FORCE_GAME_STATE_PLAYING();
+                natives::DISPLAY_HUD(TRUE);
+                natives::DISPLAY_RADAR(TRUE);
             } else {
                 postRespawnGuardUntilMs = 0;
             }
