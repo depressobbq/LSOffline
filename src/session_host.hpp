@@ -1,0 +1,773 @@
+#pragma once
+
+#include "backend_client.hpp"
+#include "profile.hpp"
+#include "natives.hpp"
+#include <algorithm>
+#include <fstream>
+#include <string>
+#include <vector>
+
+namespace lso {
+
+struct PropertyDef {
+    std::string id;
+    std::string name;
+    std::string category;     // "Safehouse", "Business", "Office", "Garage", "Hub"
+    std::string businessType; // "nightclub", "bunker", "office", "mc_cocaine", "mc_meth", "mc_weed", "mc_cash", "mc_forgery", "hangar", "agency", "arcade", "salvage", "bail", "facility", "freakshop", "garment", "safehouse", "garage", "hub"
+    std::string website;      // "foreclosures", "dynasty8exec", "dynasty8", ""
+    int64_t price;
+    Vector3 exteriorPos;
+    float exteriorHeading;
+    Vector3 interiorSpawnPos; // Slightly inside from door so you don't re-trigger exit
+    float interiorHeading;
+    Vector3 interiorExitPos;  // Physical exit door corona inside the MLO
+    std::string primaryIpl;
+    std::vector<std::string> unsetupEntitySets; // Bare/empty state BEFORE Business Setup Mission
+    std::vector<std::string> entitySets;        // Fully staged state AFTER Setup Mission (or for safehouses)
+    bool hasInterior;
+    bool isBusiness;
+    bool isPublicHub;      // Free enterable world hub (Casino Floor, LS Car Meet, 10-Car Garage)
+    bool isPhysicalGarage; // Walkable 10-car garage spawning profile.garage vehicles
+    int64_t maxStockValue;
+    int64_t passiveSafePerMin;
+};
+
+struct DealershipVehicle {
+    std::string name;
+    std::string modelName;
+    int64_t price;
+    int defaultPrimary;
+    int defaultSecondary;
+};
+
+inline const std::vector<DealershipVehicle>& DealershipCatalog() {
+    static const std::vector<DealershipVehicle> catalog = {
+        {"Annis Elegy RH8",          "elegy2",      0,       27, 0},
+        {"Karin Kuruma (Armored)",   "kuruma2",     525000,  0,  27},
+        {"Grotti Turismo R",         "turismor",    500000,  28, 0},
+        {"Pegassi Zentorno",         "zentorno",    725000,  12, 38},
+        {"HVY Nightshark",           "nightshark",  1245000, 12, 12},
+        {"Ocelot Pariah",            "pariah",      1420000, 64, 0},
+        {"Buzzard Attack Chopper",   "buzzard",     1750000, 0,  0},
+        {"Sparrow Helicopter",       "seasparrow2", 1815000, 0,  27},
+        {"Benefactor Krieger",       "krieger",     2875000, 111, 0},
+        {"Pegassi Oppressor Mk I",   "oppressor",   2750000, 0,  28},
+    };
+    return catalog;
+}
+
+inline const std::vector<PropertyDef>& PropertyCatalog() {
+    static const std::vector<std::string> kNcUnsetup = {
+        "Int01_ba_Style01", "Int01_ba_style01_podium", "Int01_ba_clubname_01",
+        "Int01_ba_bar_content", "Int01_ba_Worklamps", "Int01_ba_Clutter", "Int01_ba_deliverytruck"
+    };
+    static const std::vector<std::string> kNcStaged = {
+        "Int01_ba_security_upgrade", "Int01_ba_equipment_setup", "Int01_ba_equipment_upgrade",
+        "Int01_ba_Style02", "Int01_ba_style02_podium", "int01_ba_lights_screen", "Int01_ba_Screen",
+        "Int01_ba_bar_content", "Int01_ba_booze_01", "Int01_ba_booze_02", "Int01_ba_booze_03",
+        "Int01_ba_dj03", "DJ_03_Lights_01", "Int01_ba_lightgrid_01", "Int01_ba_clubname_01", "Int01_ba_dry_ice"
+    };
+    static const std::vector<std::string> kBunkerUnsetup = {"Bunker_Style_A", "standard_bunker_set", "standard_security_set"};
+    static const std::vector<std::string> kBunkerStaged = {
+        "Bunker_Style_B", "upgrade_bunker_set", "security_upgrade",
+        "Office_Upgrade_set", "gun_range_lights", "gun_locker_upgrade", "Gun_schematic_set"
+    };
+    static const std::vector<std::string> kCokeStaged = {
+        "set_up", "equipment_upgrade", "coke_press_upgrade",
+        "production_upgrade", "table_equipment_upgrade", "security_high", "coke_cut_04", "coke_cut_05"
+    };
+    static const std::vector<std::string> kMethUnsetup = {"meth_lab_empty"};
+    static const std::vector<std::string> kMethStaged = {
+        "meth_lab_upgrade", "meth_lab_setup", "meth_lab_security_high", "meth_lab_production"
+    };
+    static const std::vector<std::string> kWeedUnsetup = {"weed_standard_equip", "weed_low_security"};
+    static const std::vector<std::string> kWeedStaged = {
+        "weed_upgrade_equip", "weed_security_upgrade", "weed_production", "weed_set_up", "weed_drying", "weed_chairs",
+        "weed_growtha_stage3", "light_growtha_stage23_upgrade", "weed_hosea",
+        "weed_growthb_stage3", "light_growthb_stage23_upgrade", "weed_hoseb",
+        "weed_growthc_stage3", "light_growthc_stage23_upgrade", "weed_hosec",
+        "weed_growthd_stage3", "light_growthd_stage23_upgrade", "weed_hosed",
+        "weed_growthe_stage3", "light_growthe_stage23_upgrade", "weed_hosee",
+        "weed_growthf_stage3", "light_growthf_stage23_upgrade", "weed_hosef"
+    };
+    static const std::vector<std::string> kCashUnsetup = {"counterfeit_standard_equip", "counterfeit_low_security"};
+    static const std::vector<std::string> kCashStaged = {
+        "counterfeit_upgrade_equip", "counterfeit_security", "counterfeit_setup",
+        "counterfeit_cashpile10d", "counterfeit_cashpile20d", "counterfeit_cashpile100d",
+        "dryera_on", "dryerb_on", "dryerc_on", "dryerd_on", "money_cutter", "special_chairs"
+    };
+    static const std::vector<std::string> kForgeryUnsetup = {"equipment_basic", "security_low"};
+    static const std::vector<std::string> kForgeryStaged = {
+        "equipment_upgrade", "security_high", "set_up", "interior_upgrade", "chair01", "chair02", "chair03", "production"
+    };
+    static const std::vector<std::string> kHangarUnsetup = {"set_tint_shell", "set_bedroom_empty", "set_lighting_hangar_a"};
+    static const std::vector<std::string> kHangarStaged = {
+        "set_tint_shell", "set_bedroom_modern", "set_crane_tint", "set_modarea",
+        "set_lighting_tint_props", "set_floor_1", "set_floor_decal_1", "set_lighting_wall_neutral", "set_lighting_hangar_c"
+    };
+
+    static const std::vector<PropertyDef> catalog = {
+        // --- DYNASTY 8 REAL ESTATE (Apartments, Penthouses, 10-Car Garages) ---
+        {
+            "apt_del_perro", "Eclipse Towers Penthouse 3", "Safehouse", "safehouse", "dynasty8", 0,
+            Vector3(-773.4f, 312.5f, 85.7f), 180.0f,
+            Vector3(-784.4f, 315.76f, 217.64f), 270.0f, Vector3(-786.87f, 315.76f, 217.64f),
+            "apa_v_mp_h_01_a", {}, {}, true, false, false, false, 0, 0
+        },
+        {
+            "garage_eclipse", "Eclipse Towers 10-Car Garage", "Garage", "garage", "dynasty8", 0,
+            Vector3(-795.8f, 308.6f, 85.7f), 180.0f,
+            Vector3(228.0f, -1003.2f, -99.0f), 0.0f, Vector3(240.3f, -1004.8f, -99.0f),
+            "", {}, {}, true, false, true, true, 0, 0
+        },
+        {
+            "casino_penthouse", "Diamond Casino Penthouse", "Safehouse", "safehouse", "dynasty8", 1500000,
+            Vector3(925.3f, 46.2f, 81.1f), 60.0f,
+            Vector3(976.6f, 67.2f, 116.16f), 180.0f, Vector3(976.6f, 70.3f, 116.16f),
+            "vw_casino_penthouse", {},
+            {"Set_Pent_Tint_Shell", "Set_Pent_Pattern_01", "Set_Pent_Spa_Bar_Open", "Set_Pent_Media_Bar_Open",
+             "Set_Pent_Dealer", "Set_Pent_Arcade_Modern", "Set_Pent_Bar_Clutter", "Set_Pent_Clutter_01"},
+            true, false, false, false, 0, 0
+        },
+        {
+            "apt_integrity", "4 Integrity Way, Apt 28", "Safehouse", "safehouse", "dynasty8", 476000,
+            Vector3(-47.5f, -585.8f, 37.9f), 160.0f,
+            Vector3(-31.3f, -594.9f, 80.03f), 250.0f, Vector3(-35.3f, -580.4f, 88.71f),
+            "apa_v_mp_h_02_a", {}, {}, true, false, false, false, 0, 0
+        },
+        {
+            "apt_tinsel", "Tinsel Towers, Apt 42", "Safehouse", "safehouse", "dynasty8", 492000,
+            Vector3(-614.9f, 46.5f, 43.6f), 180.0f,
+            Vector3(-603.5f, 58.9f, 98.20f), 100.0f, Vector3(-606.8f, 58.9f, 98.20f),
+            "apa_v_mp_h_03_a", {}, {}, true, false, false, false, 0, 0
+        },
+
+        // --- PUBLIC WORLD HUBS ---
+        {
+            "casino_main", "The Diamond Casino & Resort", "Hub", "hub", "", 0,
+            Vector3(935.9f, 46.8f, 81.1f), 145.0f,
+            Vector3(1089.75f, 206.40f, -49.00f), 0.0f, Vector3(1089.75f, 203.20f, -49.00f),
+            "vw_casino_main", {}, {}, true, false, true, false, 0, 0
+        },
+        {
+            "car_meet", "LS Car Meet", "Hub", "hub", "", 0,
+            Vector3(780.9f, -1867.9f, 29.2f), 265.0f,
+            Vector3(-2000.0f, 1113.21f, -25.36f), 270.0f, Vector3(-1997.0f, 1113.21f, -25.36f),
+            "tr_tuner_meetup", {},
+            {"entity_set_meet_crew", "entity_set_meet_lights", "entity_set_player", "entity_set_test_lights", "entity_set_time_trial"},
+            true, false, true, false, 0, 0
+        },
+
+        // --- MAZE BANK FORECLOSURES: ALL 10 NIGHTCLUBS (OWN ALL 10 SIMULTANEOUSLY!) ---
+        {
+            "nightclub_vinewood", "Downtown Vinewood Nightclub", "Business", "nightclub", "foreclosures", 1670000,
+            Vector3(373.0f, 254.0f, 103.0f), 160.0f,
+            Vector3(-1569.4f, -3014.2f, -74.4f), 0.0f, Vector3(-1569.4f, -3017.4f, -74.4f),
+            "ba_int_placement_ba_interior_0_dlc_int_01_ba_milo_", kNcUnsetup, kNcStaged,
+            true, true, false, false, 850000, 25000
+        },
+        {
+            "nightclub_vinewood_west", "West Vinewood Nightclub", "Business", "nightclub", "foreclosures", 1700000,
+            Vector3(9.0f, 221.0f, 109.0f), 180.0f,
+            Vector3(-1569.4f, -3014.2f, -74.4f), 0.0f, Vector3(-1569.4f, -3017.4f, -74.4f),
+            "ba_int_placement_ba_interior_0_dlc_int_01_ba_milo_", kNcUnsetup, kNcStaged,
+            true, true, false, false, 850000, 25000
+        },
+        {
+            "nightclub_del_perro", "Del Perro Nightclub", "Business", "nightclub", "foreclosures", 1645000,
+            Vector3(-1287.0f, -647.0f, 27.0f), 125.0f,
+            Vector3(-1569.4f, -3014.2f, -74.4f), 0.0f, Vector3(-1569.4f, -3017.4f, -74.4f),
+            "ba_int_placement_ba_interior_0_dlc_int_01_ba_milo_", kNcUnsetup, kNcStaged,
+            true, true, false, false, 850000, 25000
+        },
+        {
+            "nightclub_strawberry", "Strawberry Nightclub", "Business", "nightclub", "foreclosures", 1525000,
+            Vector3(-118.0f, -1260.0f, 30.0f), 90.0f,
+            Vector3(-1569.4f, -3014.2f, -74.4f), 0.0f, Vector3(-1569.4f, -3017.4f, -74.4f),
+            "ba_int_placement_ba_interior_0_dlc_int_01_ba_milo_", kNcUnsetup, kNcStaged,
+            true, true, false, false, 850000, 25000
+        },
+        {
+            "nightclub_mission_row", "Mission Row Nightclub", "Business", "nightclub", "foreclosures", 1440000,
+            Vector3(348.0f, -979.0f, 30.0f), 180.0f,
+            Vector3(-1569.4f, -3014.2f, -74.4f), 0.0f, Vector3(-1569.4f, -3017.4f, -74.4f),
+            "ba_int_placement_ba_interior_0_dlc_int_01_ba_milo_", kNcUnsetup, kNcStaged,
+            true, true, false, false, 850000, 25000
+        },
+        {
+            "nightclub_la_mesa", "La Mesa Nightclub", "Business", "nightclub", "foreclosures", 1500000,
+            Vector3(760.0f, -1337.0f, 27.0f), 270.0f,
+            Vector3(-1569.4f, -3014.2f, -74.4f), 0.0f, Vector3(-1569.4f, -3017.4f, -74.4f),
+            "ba_int_placement_ba_interior_0_dlc_int_01_ba_milo_", kNcUnsetup, kNcStaged,
+            true, true, false, false, 850000, 25000
+        },
+        {
+            "nightclub_vespucci", "Vespucci Canals Nightclub", "Business", "nightclub", "foreclosures", 1320000,
+            Vector3(-1171.0f, -1150.0f, 6.0f), 110.0f,
+            Vector3(-1569.4f, -3014.2f, -74.4f), 0.0f, Vector3(-1569.4f, -3017.4f, -74.4f),
+            "ba_int_placement_ba_interior_0_dlc_int_01_ba_milo_", kNcUnsetup, kNcStaged,
+            true, true, false, false, 850000, 25000
+        },
+        {
+            "nightclub_cypress", "Cypress Flats Nightclub", "Business", "nightclub", "foreclosures", 1370000,
+            Vector3(868.0f, -2098.0f, 31.0f), 0.0f,
+            Vector3(-1569.4f, -3014.2f, -74.4f), 0.0f, Vector3(-1569.4f, -3017.4f, -74.4f),
+            "ba_int_placement_ba_interior_0_dlc_int_01_ba_milo_", kNcUnsetup, kNcStaged,
+            true, true, false, false, 850000, 25000
+        },
+        {
+            "nightclub_lsia", "LSIA Nightclub", "Business", "nightclub", "foreclosures", 1135000,
+            Vector3(-680.0f, -2461.0f, 14.0f), 150.0f,
+            Vector3(-1569.4f, -3014.2f, -74.4f), 0.0f, Vector3(-1569.4f, -3017.4f, -74.4f),
+            "ba_int_placement_ba_interior_0_dlc_int_01_ba_milo_", kNcUnsetup, kNcStaged,
+            true, true, false, false, 850000, 25000
+        },
+        {
+            "nightclub_elysian", "Elysian Island Nightclub", "Business", "nightclub", "foreclosures", 1080000,
+            Vector3(192.0f, -3168.0f, 6.0f), 90.0f,
+            Vector3(-1569.4f, -3014.2f, -74.4f), 0.0f, Vector3(-1569.4f, -3017.4f, -74.4f),
+            "ba_int_placement_ba_interior_0_dlc_int_01_ba_milo_", kNcUnsetup, kNcStaged,
+            true, true, false, false, 850000, 25000
+        },
+
+        // --- MAZE BANK FORECLOSURES: 6 GUNRUNNING BUNKERS (OWN ALL 6 SIMULTANEOUSLY!) ---
+        {
+            "bunker_chumash", "Chumash Gunrunning Bunker", "Business", "bunker", "foreclosures", 1650000,
+            Vector3(-3158.1f, 1376.6f, 16.9f), 270.0f,
+            Vector3(899.55f, -3242.2f, -98.04f), 0.0f, Vector3(899.55f, -3246.03f, -98.04f),
+            "gr_grdlc_interior_placement_interior_1_grdlc_int_02_milo_", kBunkerUnsetup, kBunkerStaged,
+            true, true, false, false, 1050000, 0
+        },
+        {
+            "bunker_farmhouse", "Farmhouse Bunker", "Business", "bunker", "foreclosures", 2375000,
+            Vector3(1570.4f, 2254.5f, 78.9f), 180.0f,
+            Vector3(899.55f, -3242.2f, -98.04f), 0.0f, Vector3(899.55f, -3246.03f, -98.04f),
+            "gr_grdlc_interior_placement_interior_1_grdlc_int_02_milo_", kBunkerUnsetup, kBunkerStaged,
+            true, true, false, false, 1050000, 0
+        },
+        {
+            "bunker_route68", "Route 68 Bunker", "Business", "bunker", "foreclosures", 1950000,
+            Vector3(24.4f, 2959.7f, 58.4f), 90.0f,
+            Vector3(899.55f, -3242.2f, -98.04f), 0.0f, Vector3(899.55f, -3246.03f, -98.04f),
+            "gr_grdlc_interior_placement_interior_1_grdlc_int_02_milo_", kBunkerUnsetup, kBunkerStaged,
+            true, true, false, false, 1050000, 0
+        },
+        {
+            "bunker_smoketree", "Smoke Tree Road Bunker", "Business", "bunker", "foreclosures", 2205000,
+            Vector3(2126.8f, 3335.0f, 48.2f), 90.0f,
+            Vector3(899.55f, -3242.2f, -98.04f), 0.0f, Vector3(899.55f, -3246.03f, -98.04f),
+            "gr_grdlc_interior_placement_interior_1_grdlc_int_02_milo_", kBunkerUnsetup, kBunkerStaged,
+            true, true, false, false, 1050000, 0
+        },
+        {
+            "bunker_zancudo", "Lago Zancudo Bunker", "Business", "bunker", "foreclosures", 1550000,
+            Vector3(-3058.7f, 3329.2f, 12.6f), 270.0f,
+            Vector3(899.55f, -3242.2f, -98.04f), 0.0f, Vector3(899.55f, -3246.03f, -98.04f),
+            "gr_grdlc_interior_placement_interior_1_grdlc_int_02_milo_", kBunkerUnsetup, kBunkerStaged,
+            true, true, false, false, 1050000, 0
+        },
+        {
+            "bunker_paleto", "Paleto Forest Bunker", "Business", "bunker", "foreclosures", 1165000,
+            Vector3(-783.1f, 5934.7f, 24.3f), 0.0f,
+            Vector3(899.55f, -3242.2f, -98.04f), 0.0f, Vector3(899.55f, -3246.03f, -98.04f),
+            "gr_grdlc_interior_placement_interior_1_grdlc_int_02_milo_", kBunkerUnsetup, kBunkerStaged,
+            true, true, false, false, 1050000, 0
+        },
+
+        // --- MAZE BANK FORECLOSURES: MC BIKER DRUG HOUSES (OWN ALL LOCATIONS AT ONCE!) ---
+        {
+            "mc_cocaine", "Alamo Sea Cocaine Lockup", "Business", "mc_cocaine", "foreclosures", 975000,
+            Vector3(387.0f, 3585.0f, 33.3f), 0.0f,
+            Vector3(1088.6f, -3187.5f, -38.99f), 180.0f, Vector3(1088.6f, -3184.5f, -38.99f),
+            "bkr_biker_interior_placement_interior_4_biker_dlc_int_ware03_milo", {}, kCokeStaged,
+            true, true, false, false, 525000, 0
+        },
+        {
+            "mc_cocaine_morningwood", "Morningwood Cocaine Lockup", "Business", "mc_cocaine", "foreclosures", 1852500,
+            Vector3(-1462.6f, -381.8f, 38.9f), 225.0f,
+            Vector3(1088.6f, -3187.5f, -38.99f), 180.0f, Vector3(1088.6f, -3184.5f, -38.99f),
+            "bkr_biker_interior_placement_interior_4_biker_dlc_int_ware03_milo", {}, kCokeStaged,
+            true, true, false, false, 525000, 0
+        },
+        {
+            "mc_cocaine_elysian", "Elysian Island Cocaine Lockup", "Business", "mc_cocaine", "foreclosures", 1462500,
+            Vector3(-253.3f, -2591.2f, 6.0f), 180.0f,
+            Vector3(1088.6f, -3187.5f, -38.99f), 180.0f, Vector3(1088.6f, -3184.5f, -38.99f),
+            "bkr_biker_interior_placement_interior_4_biker_dlc_int_ware03_milo", {}, kCokeStaged,
+            true, true, false, false, 525000, 0
+        },
+        {
+            "mc_meth", "Grand Senora Meth Lab", "Business", "mc_meth", "foreclosures", 910000,
+            Vector3(1737.0f, 3022.0f, 62.6f), 0.0f,
+            Vector3(997.0f, -3200.6f, -36.39f), 270.0f, Vector3(995.0f, -3200.6f, -36.39f),
+            "bkr_biker_interior_placement_interior_2_biker_dlc_int_ware01_milo", kMethUnsetup, kMethStaged,
+            true, true, false, false, 446000, 0
+        },
+        {
+            "mc_meth_elburro", "El Burro Heights Meth Lab", "Business", "mc_meth", "foreclosures", 1729000,
+            Vector3(1454.5f, -1652.0f, 67.0f), 90.0f,
+            Vector3(997.0f, -3200.6f, -36.39f), 270.0f, Vector3(995.0f, -3200.6f, -36.39f),
+            "bkr_biker_interior_placement_interior_2_biker_dlc_int_ware01_milo", kMethUnsetup, kMethStaged,
+            true, true, false, false, 446000, 0
+        },
+        {
+            "mc_meth_paleto", "Paleto Bay Meth Lab", "Business", "mc_meth", "foreclosures", 1024000,
+            Vector3(52.9f, 6338.8f, 31.4f), 220.0f,
+            Vector3(997.0f, -3200.6f, -36.39f), 270.0f, Vector3(995.0f, -3200.6f, -36.39f),
+            "bkr_biker_interior_placement_interior_2_biker_dlc_int_ware01_milo", kMethUnsetup, kMethStaged,
+            true, true, false, false, 446000, 0
+        },
+        {
+            "mc_weed", "San Chianski Weed Farm", "Business", "mc_weed", "foreclosures", 715000,
+            Vector3(2855.0f, 4447.0f, 48.5f), 0.0f,
+            Vector3(1066.3f, -3183.4f, -39.16f), 90.0f, Vector3(1068.5f, -3183.4f, -39.16f),
+            "bkr_biker_interior_placement_interior_3_biker_dlc_int_ware02_milo", kWeedUnsetup, kWeedStaged,
+            true, true, false, false, 315000, 0
+        },
+        {
+            "mc_weed_vinewood", "Downtown Vinewood Weed Farm", "Business", "mc_weed", "foreclosures", 1358500,
+            Vector3(102.2f, 175.3f, 104.6f), 160.0f,
+            Vector3(1066.3f, -3183.4f, -39.16f), 90.0f, Vector3(1068.5f, -3183.4f, -39.16f),
+            "bkr_biker_interior_placement_interior_3_biker_dlc_int_ware02_milo", kWeedUnsetup, kWeedStaged,
+            true, true, false, false, 315000, 0
+        },
+        {
+            "mc_cash_senora", "Grand Senora Counterfeit Cash", "Business", "mc_cash", "foreclosures", 845000,
+            Vector3(636.6f, 2785.8f, 42.0f), 180.0f,
+            Vector3(1138.0f, -3198.5f, -39.67f), 0.0f, Vector3(1138.0f, -3199.2f, -39.67f),
+            "bkr_biker_interior_placement_interior_5_biker_dlc_int_ware04_milo", kCashUnsetup, kCashStaged,
+            true, true, false, false, 367500, 0
+        },
+        {
+            "mc_cash_vespucci", "Vespucci Canals Counterfeit Cash", "Business", "mc_cash", "foreclosures", 1605500,
+            Vector3(-1171.2f, -1380.8f, 4.9f), 290.0f,
+            Vector3(1138.0f, -3198.5f, -39.67f), 0.0f, Vector3(1138.0f, -3199.2f, -39.67f),
+            "bkr_biker_interior_placement_interior_5_biker_dlc_int_ware04_milo", kCashUnsetup, kCashStaged,
+            true, true, false, false, 367500, 0
+        },
+        {
+            "mc_forgery_grapeseed", "Grapeseed Document Forgery", "Business", "mc_forgery", "foreclosures", 650000,
+            Vector3(1657.1f, 4851.7f, 42.0f), 270.0f,
+            Vector3(1173.5f, -3196.6f, -39.01f), 90.0f, Vector3(1174.0f, -3196.6f, -39.01f),
+            "bkr_biker_interior_placement_interior_6_biker_dlc_int_ware05_milo", kForgeryUnsetup, kForgeryStaged,
+            true, true, false, false, 157500, 0
+        },
+        {
+            "mc_forgery_textile", "Textile City Document Forgery", "Business", "mc_forgery", "foreclosures", 1235000,
+            Vector3(299.1f, -759.2f, 29.3f), 70.0f,
+            Vector3(1173.5f, -3196.6f, -39.01f), 90.0f, Vector3(1174.0f, -3196.6f, -39.01f),
+            "bkr_biker_interior_placement_interior_6_biker_dlc_int_ware05_milo", kForgeryUnsetup, kForgeryStaged,
+            true, true, false, false, 157500, 0
+        },
+
+        // --- MAZE BANK FORECLOSURES: HANGARS, ARCADE, SALVAGE YARD, BAIL OFFICE, FACILITY ---
+        {
+            "hangar_lsia", "LSIA Hangar A17", "Business", "hangar", "foreclosures", 1200000,
+            Vector3(-1154.0f, -3411.5f, 13.9f), 330.0f,
+            Vector3(-1266.0f, -3009.8f, -48.5f), 0.0f, Vector3(-1266.0f, -3014.0f, -48.5f),
+            "sm_smugdlc_interior_placement_interior_0_smugdlc_int_01_milo_", kHangarUnsetup, kHangarStaged,
+            true, true, false, false, 750000, 0
+        },
+        {
+            "hangar_zancudo", "Fort Zancudo Hangar 3499", "Business", "hangar", "foreclosures", 2650000,
+            Vector3(-2022.5f, 3158.1f, 32.8f), 150.0f,
+            Vector3(-1266.0f, -3009.8f, -48.5f), 0.0f, Vector3(-1266.0f, -3014.0f, -48.5f),
+            "sm_smugdlc_interior_placement_interior_0_smugdlc_int_01_milo_", kHangarUnsetup, kHangarStaged,
+            true, true, false, false, 750000, 0
+        },
+        {
+            "arcade_vinewood", "Eight-Bit Vinewood Arcade", "Business", "arcade", "foreclosures", 2530000,
+            Vector3(596.0f, 129.0f, 98.0f), 160.0f,
+            Vector3(2730.0f, -384.5f, -49.0f), 0.0f, Vector3(2730.0f, -388.0f, -49.0f),
+            "", {"entity_set_arcade_set_derelict"},
+            {"entity_set_constant_geometry", "entity_set_arcade_set_ceiling_flat", "entity_set_arcade_set_streetx4", "entity_set_screens"},
+            true, true, false, false, 450000, 12000
+        },
+        {
+            "salvage_strawberry", "Strawberry Salvage Yard", "Business", "salvage", "foreclosures", 2570000,
+            Vector3(-47.5f, -1389.0f, 29.3f), 180.0f,
+            Vector3(1077.3f, -2278.0f, -49.0f), 0.0f, Vector3(1077.3f, -2281.5f, -49.0f),
+            "", {"set_mechanic_basic", "set_safe_basic"},
+            {"set_mechanic_upgrade", "set_safe_upgrade", "set_tint_b"},
+            true, true, false, false, 650000, 18000
+        },
+        {
+            "bail_vinewood", "Downtown Vinewood Bail Office", "Business", "bail", "foreclosures", 2620000,
+            Vector3(567.0f, 127.0f, 98.0f), 160.0f,
+            Vector3(565.9f, -2685.5f, -49.0f), 180.0f, Vector3(565.9f, -2682.5f, -49.0f),
+            "", {"set_style_01"}, {"set_style_02", "set_safe_01"},
+            true, true, false, false, 500000, 15000
+        },
+        {
+            "facility_route68", "Route 68 Doomsday Facility", "Business", "facility", "foreclosures", 2312500,
+            Vector3(481.0f, 2995.1f, 43.9f), 90.0f,
+            Vector3(345.0f, 4842.0f, -59.0f), 180.0f, Vector3(345.0f, 4846.0f, -59.0f),
+            "xm_x17dlc_int_placement_interior_33_x17dlc_int_02_milo_",
+            {"set_int_02_shell"}, {"set_int_02_shell", "set_int_02_security_room", "set_int_02_cannon", "set_int_02_lounge3"},
+            true, true, false, false, 1200000, 0
+        },
+
+        // --- DYNASTY 8 EXECUTIVE: ALL 4 CEO OFFICES + AGENCY + GARMENT FACTORY + FREAKSHOP ---
+        {
+            "office_mazebank", "Maze Bank West CEO Office", "Office", "office", "dynasty8exec", 1000000,
+            Vector3(-1379.5f, -500.2f, 33.2f), 10.0f,
+            Vector3(-1392.1f, -477.5f, 72.04f), 10.0f, Vector3(-1392.6f, -480.5f, 72.04f),
+            "ex_sm_15_office_02b", {}, {"cash_set_01", "swag_art3", "swag_med3"},
+            true, true, false, false, 500000, 12000
+        },
+        {
+            "office_mazebank_tower", "Maze Bank Tower CEO Office", "Office", "office", "dynasty8exec", 4000000,
+            Vector3(-75.2f, -818.8f, 326.1f), 160.0f,
+            Vector3(-75.8f, -823.5f, 243.39f), 160.0f, Vector3(-75.8f, -827.0f, 243.39f),
+            "ex_dt1_11_office_02b", {}, {"cash_set_01", "swag_art3", "swag_med3"},
+            true, true, false, false, 500000, 15000
+        },
+        {
+            "office_arcadius", "Arcadius Business Center Office", "Office", "office", "dynasty8exec", 2250000,
+            Vector3(-117.2f, -604.5f, 36.3f), 250.0f,
+            Vector3(-141.2f, -617.5f, 168.82f), 160.0f, Vector3(-141.2f, -620.9f, 168.82f),
+            "ex_dt1_02_office_02b", {}, {"cash_set_01", "swag_art3", "swag_med3"},
+            true, true, false, false, 500000, 12000
+        },
+        {
+            "office_lombank", "Lombank West CEO Office", "Office", "office", "dynasty8exec", 3100000,
+            Vector3(-1581.1f, -558.2f, 35.0f), 35.0f,
+            Vector3(-1579.8f, -561.5f, 108.52f), 210.0f, Vector3(-1579.8f, -565.1f, 108.52f),
+            "ex_sm_13_office_02b", {}, {"cash_set_01", "swag_art3", "swag_med3"},
+            true, true, false, false, 500000, 14000
+        },
+        {
+            "agency_hawick", "Hawick Agency", "Business", "agency", "dynasty8exec", 2830000,
+            Vector3(387.5f, -60.2f, 103.4f), 160.0f,
+            Vector3(384.81f, -60.73f, 102.36f), 0.0f, Vector3(384.81f, -63.80f, 102.36f),
+            "sf_fixeroffice_hw1_08",
+            {"Entity_Set_Standard_Office", "Entity_Set_Moving"},
+            {"Entity_Set_Armoury", "Entity_Set_Wpaper_9", "Entity_Set_Tint_AG", "Entity_Set_Spare_Seats",
+             "Entity_Set_Player_Seats", "Entity_Set_Player_Desk", "Entity_Set_Art_1", "Entity_set_disc_01"},
+            true, true, false, false, 650000, 20000
+        },
+        {
+            "garment_factory", "Darnell Bros Garment Factory", "Business", "garment", "dynasty8exec", 2350000,
+            Vector3(717.0f, -977.0f, 24.1f), 270.0f,
+            Vector3(752.31f, -997.24f, -47.0f), 0.0f, Vector3(752.31f, -1000.2f, -47.0f),
+            "m24_2_garment_factory", {},
+            {"set_pent_rob_idol_01", "set_pent_rob_idol_02", "set_zanc_armor", "set_sonar", "set_malware_drive"},
+            true, true, false, false, 600000, 10000
+        },
+        {
+            "freakshop_acid", "Freakshop & Acid Lab", "Business", "freakshop", "dynasty8exec", 750000,
+            Vector3(596.0f, -419.0f, 24.7f), 85.0f,
+            Vector3(571.0f, -417.0f, -69.6f), 180.0f, Vector3(571.0f, -413.0f, -69.6f),
+            "", {"entity_set_roller_door_closed"}, {"entity_set_roller_door_open"},
+            true, true, false, false, 351000, 0
+        }
+    };
+    return catalog;
+}
+
+inline const PropertyDef* FindPropertyDef(const std::string& id) {
+    for (const auto& def : PropertyCatalog()) {
+        if (def.id == id) return &def;
+    }
+    return nullptr;
+}
+
+enum class SessionMode {
+    PortableSoloHost,
+    PortableP2PHost,
+    RealmLockedHost
+};
+
+struct SessionConfig {
+    // Strictly controlled by the Session Host (off by default for legitimate progression!)
+    bool allowDevCheats = false;
+    bool realmLocked = false;
+
+    static std::string ConfigPath() {
+        return DataDir() + "\\session_config.ini";
+    }
+
+    void Save() const {
+        EnsureDataDir();
+        std::ofstream f(ConfigPath(), std::ios::trunc);
+        if (!f.is_open()) return;
+        f << "# Los Santos Offline - Session Host Configuration\n";
+        f << "# Set allow_dev_cheats=1 ONLY for testing/sandbox play (0 = Legitimate Play Mode).\n";
+        f << "# In P2P sessions, this flag is strictly enforced by the Session Host.\n";
+        f << "allow_dev_cheats=" << (allowDevCheats ? 1 : 0) << "\n";
+        f << "realm_locked=" << (realmLocked ? 1 : 0) << "\n";
+    }
+
+    void Load() {
+        std::ifstream f(ConfigPath());
+        if (!f.is_open()) {
+            allowDevCheats = false;
+            realmLocked = false;
+            Save();
+            return;
+        }
+        std::string line;
+        while (std::getline(f, line)) {
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            if (line.empty() || line[0] == '#') continue;
+            auto eq = line.find('=');
+            if (eq == std::string::npos) continue;
+            std::string k = line.substr(0, eq);
+            std::string v = line.substr(eq + 1);
+            try {
+                if (k == "allow_dev_cheats") allowDevCheats = (std::stoi(v) != 0);
+                else if (k == "realm_locked") realmLocked = (std::stoi(v) != 0);
+            } catch (...) {}
+        }
+        Log("Loaded session_config.ini (allow_dev_cheats=%d, realm_locked=%d)",
+            allowDevCheats ? 1 : 0, realmLocked ? 1 : 0);
+    }
+};
+
+// Host-Authoritative Session Engine
+class SessionHost {
+public:
+    SessionMode mode = SessionMode::PortableSoloHost;
+    SessionConfig config;
+    PlayerProfile profile;
+    DWORD lastBusinessTickMs = 0;
+    DWORD lastAutoSaveMs = 0;
+    bool dirty = false;
+
+    void Initialize() {
+        config.Load();
+        ProfileStore::Load(profile);
+        SyncOwnedBusinessesFromProperties();
+        lastBusinessTickMs = natives::GET_GAME_TIMER();
+        lastAutoSaveMs = lastBusinessTickMs;
+    }
+
+    bool CheatsAllowed() const {
+        return config.allowDevCheats;
+    }
+
+    void SyncOwnedBusinessesFromProperties() {
+        for (const auto& def : PropertyCatalog()) {
+            if (!def.isBusiness) continue;
+            auto* b = profile.FindBusiness(def.id);
+            if (!b) {
+                profile.businesses.push_back({def.id, profile.OwnsProperty(def.id), 0.0f, 0.0f, 0, 0});
+            } else if (profile.OwnsProperty(def.id)) {
+                b->owned = true;
+            }
+        }
+    }
+
+    int64_t TotalFunds() const {
+        return profile.bank + profile.cash;
+    }
+
+    bool SpendFunds(int64_t amount) {
+        if (amount <= 0) return true;
+        if (TotalFunds() < amount) return false;
+        if (profile.bank >= amount) {
+            profile.bank -= amount;
+        } else {
+            int64_t rem = amount - profile.bank;
+            profile.bank = 0;
+            profile.cash -= rem;
+        }
+        dirty = true;
+        SaveNow();
+        BackendClient::Instance().RosLocal("NETSHOPPING", "SERVICE_SPEND_LOCAL", "OK",
+                                           "-$" + std::to_string(amount) + " bank=$" + std::to_string(profile.bank));
+        BackendClient::Instance().State("PROFILE", "rank=" + std::to_string(profile.rank) +
+                                        " cash=" + std::to_string(profile.cash) +
+                                        " bank=" + std::to_string(profile.bank));
+        return true;
+    }
+
+    void GrantReward(int64_t cashAmount, int64_t rpAmount, const std::string& reason, bool toBank = true) {
+        if (toBank) profile.bank += cashAmount;
+        else profile.cash += cashAmount;
+
+        profile.totalEarned += cashAmount;
+        int oldRank = profile.rank;
+        profile.rp += rpAmount;
+        profile.rank = PlayerProfile::ComputeRankFromRP(profile.rp);
+
+        dirty = true;
+        SaveNow();
+
+        BackendClient::Instance().RosLocal("NETSHOPPING", "SERVICE_EARN_LOCAL", "OK",
+                                           reason + " +$" + std::to_string(cashAmount) +
+                                           " +" + std::to_string(rpAmount) + "RP bank=$" + std::to_string(profile.bank));
+        BackendClient::Instance().State("PROFILE", "rank=" + std::to_string(profile.rank) +
+                                        " cash=" + std::to_string(profile.cash) +
+                                        " bank=" + std::to_string(profile.bank));
+
+        Log("Reward granted (%s): +$%lld, +%lld RP (Rank %d)", reason.c_str(),
+            (long long)cashAmount, (long long)rpAmount, profile.rank);
+
+        std::ostringstream oss;
+        oss << "~g~+$" << cashAmount << "~s~  ~b~+" << rpAmount << " RP~s~\n" << reason;
+        natives::Notify(oss.str());
+
+        if (profile.rank > oldRank) {
+            natives::PLAY_SOUND_FRONTEND(-1, "RANK_UP", "HUD_AWARDS", TRUE);
+            natives::Notify("~b~RANK UP!~s~ You reached ~y~Rank " + std::to_string(profile.rank));
+        }
+    }
+
+    bool BuyProperty(const std::string& propId) {
+        const auto* def = FindPropertyDef(propId);
+        if (!def) return false;
+        if (profile.OwnsProperty(propId)) {
+            natives::Notify("~y~You already own " + def->name);
+            return false;
+        }
+        if (!SpendFunds(def->price)) {
+            natives::Notify("~r~Insufficient funds!~s~ Need $" + std::to_string(def->price));
+            return false;
+        }
+        profile.ownedProperties.push_back(propId);
+        SyncOwnedBusinessesFromProperties();
+        if (auto* b = profile.FindBusiness(propId)) {
+            b->owned = true;
+            b->setupComplete = false;
+            b->supplies = 0.0f;
+        }
+        dirty = true;
+        SaveNow();
+        natives::PLAY_SOUND_FRONTEND(-1, "PROPERTY_PURCHASE", "HUD_AWARDS", TRUE);
+        if (def->isBusiness) {
+            natives::Notify("~g~Purchased!~s~ " + def->name + "\nVisit the property to complete the ~y~Setup Mission~s~.");
+        } else {
+            natives::Notify("~g~Purchased!~s~ " + def->name);
+        }
+        return true;
+    }
+
+    bool CompleteBusinessSetup(const std::string& bizId) {
+        auto* b = profile.FindBusiness(bizId);
+        if (!b || !b->owned) return false;
+        b->setupComplete = true;
+        b->supplies = 100.0f;
+        dirty = true;
+        SaveNow();
+        BackendClient::Instance().RosLocal("STATS", "STAT_SET_BOOL(SETUP_" + bizId + ")", "OK", "setupComplete=1 supplies=100%");
+        Log("Business setup completed: %s", bizId.c_str());
+        return true;
+    }
+
+    bool BuyVehicleByHash(Hash modelHash, const std::string& displayName, int64_t price,
+                          int primaryColor = 0, int secondaryColor = 0,
+                          const std::string& websiteName = "eyefind") {
+        if (!SpendFunds(price)) {
+            natives::Notify("~r~Insufficient funds!~s~ Need $" + std::to_string(price));
+            return false;
+        }
+        GarageVehicle gv;
+        gv.label = displayName;
+        gv.modelHash = modelHash;
+        gv.plate = "46LS" + std::to_string(100 + profile.garage.size());
+        gv.primaryColor = primaryColor;
+        gv.secondaryColor = secondaryColor;
+        profile.garage.push_back(gv);
+        dirty = true;
+        SaveNow();
+        BackendClient::Instance().Emit("WEB", "appinternet.c", "BUY_VEHICLE", "OK",
+                                       websiteName + " " + displayName + " $" + std::to_string(price));
+        natives::PLAY_SOUND_FRONTEND(-1, "PROPERTY_PURCHASE", "HUD_AWARDS", TRUE);
+        natives::Notify("~g~Purchased on " + websiteName + "!~s~\n" + displayName + " delivered to your Personal Garage.");
+        return true;
+    }
+
+    bool BuyDealershipVehicle(const DealershipVehicle& dv) {
+        return BuyVehicleByHash(Joaat(dv.modelName.c_str()), dv.name, dv.price,
+                                dv.defaultPrimary, dv.defaultSecondary, "Dealership");
+    }
+
+    bool BuySupplies(const std::string& bizId, int64_t cost = 75000) {
+        auto* b = profile.FindBusiness(bizId);
+        if (!b || !b->owned) return false;
+        if (!b->setupComplete) {
+            natives::Notify("~y~Complete the Setup Mission for this business first.");
+            return false;
+        }
+        if (b->supplies >= 99.0f) {
+            natives::Notify("~y~Supplies are already full.");
+            return false;
+        }
+        if (!SpendFunds(cost)) {
+            natives::Notify("~r~Need $" + std::to_string(cost) + " to buy supplies.");
+            return false;
+        }
+        b->supplies = 100.0f;
+        dirty = true;
+        SaveNow();
+        natives::Notify("~g~Supplies delivered~s~ (100%). Production active.");
+        return true;
+    }
+
+    int64_t CollectSafeCash(const std::string& bizId) {
+        auto* b = profile.FindBusiness(bizId);
+        if (!b || !b->owned || b->safeCash <= 0) return 0;
+        int64_t amt = b->safeCash;
+        b->safeCash = 0;
+        GrantReward(amt, 150, "Collected Business Safe", false);
+        return amt;
+    }
+
+    void DepositAllCash() {
+        if (profile.cash <= 0) return;
+        int64_t amt = profile.cash;
+        profile.bank += amt;
+        profile.cash = 0;
+        dirty = true;
+        SaveNow();
+        natives::Notify("~g~Maze Bank:~s~ Deposited $" + std::to_string(amt));
+    }
+
+    void Tick(bool inPseudoOnline) {
+        if (!inPseudoOnline) return;
+        DWORD now = natives::GET_GAME_TIMER();
+
+        if (now - lastBusinessTickMs >= 15000) {
+            float minutesElapsed = (now - lastBusinessTickMs) / 60000.0f;
+            lastBusinessTickMs = now;
+
+            for (auto& b : profile.businesses) {
+                if (!b.owned || !b.setupComplete) continue;
+                const auto* def = FindPropertyDef(b.id);
+                if (!def) continue;
+
+                if (def->passiveSafePerMin > 0 && b.safeCash < 250000) {
+                    int64_t gain = static_cast<int64_t>(def->passiveSafePerMin * minutesElapsed);
+                    if (gain > 0) {
+                        b.safeCash = std::min<int64_t>(250000, b.safeCash + gain);
+                        dirty = true;
+                    }
+                }
+
+                if (b.supplies > 0.0f && b.stock < 100.0f) {
+                    float rate = 2.5f * (1.0f + 0.35f * b.upgradeLevel);
+                    float used = std::min(b.supplies, rate * minutesElapsed * 1.4f);
+                    float produced = std::min(100.0f - b.stock, rate * minutesElapsed);
+                    b.supplies = std::max(0.0f, b.supplies - used);
+                    b.stock = std::min(100.0f, b.stock + produced);
+                    dirty = true;
+                }
+            }
+        }
+
+        if (dirty && (now - lastAutoSaveMs >= 45000)) {
+            SaveNow();
+        }
+    }
+
+    void SaveNow() {
+        if (ProfileStore::Save(profile)) {
+            dirty = false;
+            lastAutoSaveMs = natives::GET_GAME_TIMER();
+        }
+    }
+};
+
+} // namespace lso

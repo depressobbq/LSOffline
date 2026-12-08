@@ -1,0 +1,636 @@
+# script	subsystem	status	lines	has_ros_net	assets
+fm_main_menu.c	01. Core Session, Freemode & Transition	NOT_HOOKED_YET	758	0	
+fm_maintain_cloud_header_data.c	01. Core Session, Freemode & Transition	STUBBED_ROS	39207	1	
+fm_maintain_transition_players.c	01. Core Session, Freemode & Transition	STUBBED_ROS	53522	1	Aud:DLC_AWXM2018/Arena_Traps
+freemode.c	01. Core Session, Freemode & Transition	OFFLINE_DRIVER	1421485	1	Cut:HS3_PRP_CELB,HS4_SCP_KNCK; SF:BREAKING_NEWS,COUNTDOWN; Aud:ASSASSINATION_MULTI
+maintransition.c	01. Core Session, Freemode & Transition	STUBBED_ROS	369455	1	SF:DIGITAL_CAMERA,SAVING_FOOTER; Aud:DLC_GTAO/MUGSHOT_ROOM
+mp_registration.c	01. Core Session, Freemode & Transition	STUBBED_ROS	127	0	
+mp_save_game_global_block.c	01. Core Session, Freemode & Transition	STUBBED_ROS	5	0	
+pausemenu_multiplayer.c	01. Core Session, Freemode & Transition	OFFLINE_DRIVER	138694	1	
+pi_menu.c	01. Core Session, Freemode & Transition	OFFLINE_DRIVER	100231	1	
+sctv.c	01. Core Session, Freemode & Transition	STUBBED_ROS	386057	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+social_controller.c	01. Core Session, Freemode & Transition	STUBBED_ROS	51630	1	
+stats_controller.c	01. Core Session, Freemode & Transition	STUBBED_ROS	3652	1	
+am_mp_bail_office.c	02. CEO / VIP, Executive Office & Import/Export	OFFLINE_DRIVER	533170	1	Cut:HS3_PRP_CELB,SUM24_BTW_CELL_EXT; SF:SECURITY_CAM,instructional_buttons; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_mp_ie_warehouse.c	02. CEO / VIP, Executive Office & Import/Export	NOT_HOOKED_YET	364049	1	Cut:HS3_PRP_CELB,IMPEXP_INT; SF:instructional_buttons; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_mp_solomon_office.c	02. CEO / VIP, Executive Office & Import/Export	NOT_HOOKED_YET	340682	1	Cut:HS3_PRP_CELB; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_mp_warehouse.c	02. CEO / VIP, Executive Office & Import/Export	OFFLINE_DRIVER	463714	1	Cut:HS3_PRP_CELB; SF:instructional_buttons; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+appbailoffice.c	02. CEO / VIP, Executive Office & Import/Export	NOT_HOOKED_YET	17679	1	SF:BOUNTY_COMPUTER
+appimportexport.c	02. CEO / VIP, Executive Office & Import/Export	NOT_HOOKED_YET	26714	1	SF:IMPORT_EXPORT_WAREHOUSE
+appsecuroserv.c	02. CEO / VIP, Executive Office & Import/Export	NOT_HOOKED_YET	40903	1	SF:securoserv,warehouse
+bail_office_seating.c	02. CEO / VIP, Executive Office & Import/Export	NOT_HOOKED_YET	2931	1	
+fm_content_movie_props.c	02. CEO / VIP, Executive Office & Import/Export	NOT_HOOKED_YET	440694	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_contraband_buy.c	02. CEO / VIP, Executive Office & Import/Export	OFFLINE_DRIVER	433995	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:ALARM_BELL_01
+gb_contraband_defend.c	02. CEO / VIP, Executive Office & Import/Export	NOT_HOOKED_YET	392358	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:ALARM_BELL_02
+gb_contraband_sell.c	02. CEO / VIP, Executive Office & Import/Export	OFFLINE_DRIVER	188675	1	SF:MP_SPECTATOR_CARD,mp_matchmaking_card
+gb_ie_delivery_cutscene.c	02. CEO / VIP, Executive Office & Import/Export	NOT_HOOKED_YET	378881	1	Cut:HS3_PRP_CELB; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_vehicle_export.c	02. CEO / VIP, Executive Office & Import/Export	NOT_HOOKED_YET	461991	1	Cut:HS3_PRP_CELB; SF:COUNTDOWN,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_mp_biker_warehouse.c	03. Bikers MC Clubhouse & Drug Houses	OFFLINE_DRIVER	410859	1	Cut:HS3_PRP_CELB; SF:SECURITY_CAM,instructional_buttons; Aud:DLC_BIKER/Interior_Cocaine
+appbikerbusiness.c	03. Bikers MC Clubhouse & Drug Houses	NOT_HOOKED_YET	21470	1	SF:BIKER_BUSINESSES
+fm_content_clubhouse_contracts.c	03. Bikers MC Clubhouse & Drug Houses	NOT_HOOKED_YET	489557	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:ALARM_KLAXON_04
+fmmc_contentquicklauncher.c	03. Bikers MC Clubhouse & Drug Houses	NOT_HOOKED_YET	8	0	
+fmmc_launcher.c	03. Bikers MC Clubhouse & Drug Houses	NOT_HOOKED_YET	798918	1	Cut:HS3_PRP_CELB; SF:SC_LEADERBOARD,instructional_buttons; Aud:DLC_AWXM2018/Arena_Traps
+fmmc_playlist_controller.c	03. Bikers MC Clubhouse & Drug Houses	NOT_HOOKED_YET	212021	1	SF:MP_CELEBRATION,MP_CELEBRATION_BG; Aud:DLC_GTAO/SNACKS
+gb_biker_bad_deal.c	03. Bikers MC Clubhouse & Drug Houses	NOT_HOOKED_YET	473132	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_biker_burn_assets.c	03. Bikers MC Clubhouse & Drug Houses	NOT_HOOKED_YET	459194	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_biker_contraband_defend.c	03. Bikers MC Clubhouse & Drug Houses	NOT_HOOKED_YET	475241	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:ALARM_BELL_02
+gb_biker_contraband_sell.c	03. Bikers MC Clubhouse & Drug Houses	NOT_HOOKED_YET	174348	1	SF:MP_SPECTATOR_CARD,mp_matchmaking_card
+gb_biker_contract_killing.c	03. Bikers MC Clubhouse & Drug Houses	NOT_HOOKED_YET	461067	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_biker_criminal_mischief.c	03. Bikers MC Clubhouse & Drug Houses	NOT_HOOKED_YET	452364	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_biker_destroy_vans.c	03. Bikers MC Clubhouse & Drug Houses	NOT_HOOKED_YET	456099	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_biker_driveby_assassin.c	03. Bikers MC Clubhouse & Drug Houses	NOT_HOOKED_YET	454058	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_biker_free_prisoner.c	03. Bikers MC Clubhouse & Drug Houses	NOT_HOOKED_YET	457642	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_biker_joust.c	03. Bikers MC Clubhouse & Drug Houses	NOT_HOOKED_YET	86082	1	SF:COUNTDOWN,MP_SPECTATOR_CARD
+gb_biker_last_respects.c	03. Bikers MC Clubhouse & Drug Houses	NOT_HOOKED_YET	463596	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_biker_race_p2p.c	03. Bikers MC Clubhouse & Drug Houses	NOT_HOOKED_YET	446212	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,COUNTDOWN; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_biker_rescue_contact.c	03. Bikers MC Clubhouse & Drug Houses	NOT_HOOKED_YET	468931	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_biker_rippin_it_up.c	03. Bikers MC Clubhouse & Drug Houses	NOT_HOOKED_YET	461401	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_biker_safecracker.c	03. Bikers MC Clubhouse & Drug Houses	NOT_HOOKED_YET	464299	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_biker_search_and_destroy.c	03. Bikers MC Clubhouse & Drug Houses	NOT_HOOKED_YET	456482	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_biker_shuttle.c	03. Bikers MC Clubhouse & Drug Houses	NOT_HOOKED_YET	460152	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_biker_stand_your_ground.c	03. Bikers MC Clubhouse & Drug Houses	NOT_HOOKED_YET	457567	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_biker_steal_bikes.c	03. Bikers MC Clubhouse & Drug Houses	NOT_HOOKED_YET	458783	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:ALARM_BELL_02
+gb_biker_target_rival.c	03. Bikers MC Clubhouse & Drug Houses	NOT_HOOKED_YET	2620	1	
+gb_biker_unload_weapons.c	03. Bikers MC Clubhouse & Drug Houses	NOT_HOOKED_YET	459111	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_biker_wheelie_rider.c	03. Bikers MC Clubhouse & Drug Houses	NOT_HOOKED_YET	451386	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_illicit_goods_resupply.c	03. Bikers MC Clubhouse & Drug Houses	OFFLINE_DRIVER	467618	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:ALARM_BELL_01
+globals_fmmc_struct_registration.c	03. Bikers MC Clubhouse & Drug Houses	NOT_HOOKED_YET	5	0	
+spmc_instancer.c	03. Bikers MC Clubhouse & Drug Houses	NOT_HOOKED_YET	5	0	
+spmc_preloader.c	03. Bikers MC Clubhouse & Drug Houses	NOT_HOOKED_YET	5	0	
+am_mp_armory_truck.c	04. Gunrunning Bunker & MOC	NOT_HOOKED_YET	403290	1	Cut:HS3_PRP_CELB; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_mp_bunker.c	04. Gunrunning Bunker & MOC	OFFLINE_DRIVER	438872	1	Cut:BUNK_INT,HS3_PRP_CELB; SF:SECURITY_CAM,instructional_buttons; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+appbunkerbusiness.c	04. Gunrunning Bunker & MOC	NOT_HOOKED_YET	21777	1	SF:DISRUPTION_LOGISTICS
+fm_content_gunrunning.c	04. Gunrunning Bunker & MOC	NOT_HOOKED_YET	497790	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_gunrunning.c	04. Gunrunning Bunker & MOC	OFFLINE_DRIVER	301333	1	SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:SCRIPT/ALARM_KLAXON_06
+gb_gunrunning_defend.c	04. Gunrunning Bunker & MOC	NOT_HOOKED_YET	184249	1	SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:ALARM_BELL_02
+gb_gunrunning_delivery.c	04. Gunrunning Bunker & MOC	NOT_HOOKED_YET	375288	1	Cut:HS3_PRP_CELB; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_mp_field_hangar.c	05. Smuggler's Run Hangar & Mercenaries	NOT_HOOKED_YET	349526	1	Cut:HS3_PRP_CELB,XM24_MFH_INT; SF:instructional_buttons; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_mp_hangar.c	05. Smuggler's Run Hangar & Mercenaries	OFFLINE_DRIVER	566991	1	Cut:HANG_INT,HANG_INT_PLANE; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+appavengeroperations.c	05. Smuggler's Run Hangar & Mercenaries	NOT_HOOKED_YET	6263	1	SF:AVENGER_OPERATIONS_TERMINAL
+appsmuggler.c	05. Smuggler's Run Hangar & Mercenaries	NOT_HOOKED_YET	17668	1	SF:HANGAR_CARGO,INSTRUCTIONAL_BUTTONS
+field_hangar_seating.c	05. Smuggler's Run Hangar & Mercenaries	NOT_HOOKED_YET	2885	1	
+fm_content_smuggler_ops.c	05. Smuggler's Run Hangar & Mercenaries	NOT_HOOKED_YET	505350	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:ALARM_KLAXON_07
+fm_content_smuggler_plane.c	05. Smuggler's Run Hangar & Mercenaries	NOT_HOOKED_YET	441702	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_smuggler_resupply.c	05. Smuggler's Run Hangar & Mercenaries	NOT_HOOKED_YET	470166	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:ALARM_KLAXON_04
+fm_content_smuggler_sell.c	05. Smuggler's Run Hangar & Mercenaries	NOT_HOOKED_YET	480084	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_smuggler_trail.c	05. Smuggler's Run Hangar & Mercenaries	NOT_HOOKED_YET	445901	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_smuggler.c	05. Smuggler's Run Hangar & Mercenaries	OFFLINE_DRIVER	274366	1	SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:ALARM_KLAXON_05
+hangar_carmod.c	05. Smuggler's Run Hangar & Mercenaries	NOT_HOOKED_YET	393440	1	Aud:DLC_23_2/DLC_23_2_Drift_UG
+am_mp_business_hub.c	06. After Hours Nightclub & Music	NOT_HOOKED_YET	422098	1	Cut:HS3_PRP_CELB; SF:SECURITY_CAM,instructional_buttons; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_mp_music_studio.c	06. After Hours Nightclub & Music	NOT_HOOKED_YET	528362	1	Cut:FIX_WEED_EXT,FIX_WEED_INT; SF:SECURITY_CAM,instructional_buttons; Aud:DLC_BATTLE/BTL_CLUB_OPEN_TRANSITION_CROWD
+am_mp_nightclub.c	06. After Hours Nightclub & Music	OFFLINE_DRIVER	616433	1	Cut:HS3_PRP_CELB; SF:DANCER,SECURITY_CAM; Aud:DLC_BATTLE/BTL_CHAMPAGNE_MINIGAME
+appbusinesshub.c	06. After Hours Nightclub & Music	NOT_HOOKED_YET	358496	1	Cut:HS3_PRP_CELB; SF:NIGHTCLUB; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+beach_exterior_seating.c	06. After Hours Nightclub & Music	NOT_HOOKED_YET	4442	1	
+business_battles.c	06. After Hours Nightclub & Music	NOT_HOOKED_YET	282254	1	SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_EXEC1/SELL_AIR_DROP
+business_battles_defend.c	06. After Hours Nightclub & Music	NOT_HOOKED_YET	477742	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+business_battles_sell.c	06. After Hours Nightclub & Music	OFFLINE_DRIVER	491434	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,PARTY_BUS; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+business_hub_carmod.c	06. After Hours Nightclub & Music	NOT_HOOKED_YET	393440	1	Aud:DLC_23_2/DLC_23_2_Drift_UG
+business_hub_garage_seats.c	06. After Hours Nightclub & Music	NOT_HOOKED_YET	2478	1	
+fm_content_business_battles.c	06. After Hours Nightclub & Music	NOT_HOOKED_YET	496629	1	Cut:HS3_PRP_CELB; SF:HACKING_MESSAGE,MP_SPECTATOR_CARD; Aud:ALARM_KLAXON_07
+fm_content_island_dj.c	06. After Hours Nightclub & Music	NOT_HOOKED_YET	469365	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+music_studio_seating.c	06. After Hours Nightclub & Music	NOT_HOOKED_YET	3759	1	
+music_studio_seating_external.c	06. After Hours Nightclub & Music	NOT_HOOKED_YET	103566	1	
+music_studio_smoking.c	06. After Hours Nightclub & Music	NOT_HOOKED_YET	78140	1	Aud:SAFEHOUSE_FRANKLIN_SOFA
+nightclub_ground_floor_seats.c	06. After Hours Nightclub & Music	NOT_HOOKED_YET	2493	1	
+nightclub_office_seats.c	06. After Hours Nightclub & Music	NOT_HOOKED_YET	2476	1	
+nightclub_vip_seats.c	06. After Hours Nightclub & Music	NOT_HOOKED_YET	2544	1	
+nightclubpeds.c	06. After Hours Nightclub & Music	NOT_HOOKED_YET	55692	1	Aud:DLC_BATTLE/BTL_CLUB_DJ_CALLOUT_CROWD_CHEER
+am_arena_shp.c	07. Arena War Workshop & Modes	NOT_HOOKED_YET	3370	1	
+am_mp_arena_box.c	07. Arena War Workshop & Modes	NOT_HOOKED_YET	376088	1	Cut:HS3_PRP_CELB; SF:SECURITY_CAM,instructional_buttons; Aud:DLC_BATTLE/BTL_CHAMPAGNE_MINIGAME
+am_mp_arena_garage.c	07. Arena War Workshop & Modes	NOT_HOOKED_YET	460212	1	Cut:HS3_PRP_CELB; SF:ARENA_CAREER_WALL,SC_LEADERBOARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+arena_box_bench_seats.c	07. Arena War Workshop & Modes	NOT_HOOKED_YET	4687	1	
+arena_carmod.c	07. Arena War Workshop & Modes	NOT_HOOKED_YET	393440	1	Aud:DLC_23_2/DLC_23_2_Drift_UG
+arena_workshop_seats.c	07. Arena War Workshop & Modes	NOT_HOOKED_YET	2334	1	
+fm_content_vehrob_arena.c	07. Arena War Workshop & Modes	NOT_HOOKED_YET	503951	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_23_2/DLC_23_2_Freemode_1
+am_casino_limo.c	08. Diamond Casino & Resort + Casino Heist	NOT_HOOKED_YET	57849	1	SF:instructional_buttons
+am_casino_luxury_car.c	08. Diamond Casino & Resort + Casino Heist	NOT_HOOKED_YET	16679	1	
+am_casino_peds.c	08. Diamond Casino & Resort + Casino Heist	NOT_HOOKED_YET	445713	1	Cut:HS3_PRP_CELB; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_mp_casino.c	08. Diamond Casino & Resort + Casino Heist	OFFLINE_DRIVER	484344	1	Cut:HS3_PRP_CELB,MPCAS_INT; SF:instructional_buttons; Aud:DLC_BATTLE/BTL_CHAMPAGNE_MINIGAME
+am_mp_casino_apartment.c	08. Diamond Casino & Resort + Casino Heist	OFFLINE_DRIVER	501588	1	Cut:HS3_PRP_CELB,MPSUI_INT; SF:instructional_buttons; Aud:DLC_BATTLE/BTL_CHAMPAGNE_MINIGAME
+am_mp_casino_nightclub.c	08. Diamond Casino & Resort + Casino Heist	NOT_HOOKED_YET	630123	1	Cut:HS3_PRP_CELB,HS4_CAS_INT; SF:DANCER; Aud:DLC_BATTLE/BTL_CHAMPAGNE_MINIGAME
+am_mp_casino_valet_garage.c	08. Diamond Casino & Resort + Casino Heist	NOT_HOOKED_YET	340206	1	Cut:HS3_PRP_CELB; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_penthouse_peds.c	08. Diamond Casino & Resort + Casino Heist	NOT_HOOKED_YET	4802	1	
+blackjack.c	08. Diamond Casino & Resort + Casino Heist	NOT_HOOKED_YET	22066	1	SF:instructional_buttons
+casino_bar_seating.c	08. Diamond Casino & Resort + Casino Heist	NOT_HOOKED_YET	3880	1	
+casino_exterior_seating.c	08. Diamond Casino & Resort + Casino Heist	NOT_HOOKED_YET	105545	1	
+casino_interior_seating.c	08. Diamond Casino & Resort + Casino Heist	NOT_HOOKED_YET	397226	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+casino_lucky_wheel.c	08. Diamond Casino & Resort + Casino Heist	OFFLINE_DRIVER	77114	1	
+casino_main_lounge_seating.c	08. Diamond Casino & Resort + Casino Heist	NOT_HOOKED_YET	393910	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+casino_nightclub_seating.c	08. Diamond Casino & Resort + Casino Heist	NOT_HOOKED_YET	3672	1	
+casino_penthouse_seating.c	08. Diamond Casino & Resort + Casino Heist	NOT_HOOKED_YET	3781	1	
+casino_slots.c	08. Diamond Casino & Resort + Casino Heist	NOT_HOOKED_YET	15745	1	SF:SLOT_MACHINE
+casinoroulette.c	08. Diamond Casino & Resort + Casino Heist	NOT_HOOKED_YET	357501	1	Cut:HS3_PRP_CELB; SF:instructional_buttons; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_vehrob_casino_prize.c	08. Diamond Casino & Resort + Casino Heist	NOT_HOOKED_YET	517664	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_casino.c	08. Diamond Casino & Resort + Casino Heist	NOT_HOOKED_YET	549123	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:ALARM_KLAXON_01
+gb_casino_heist.c	08. Diamond Casino & Resort + Casino Heist	NOT_HOOKED_YET	596694	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,SECURITY_CAM; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_casino_heist_planning.c	08. Diamond Casino & Resort + Casino Heist	NOT_HOOKED_YET	42848	1	SF:CASINO_HEIST_BOARD_FINALE,CASINO_HEIST_BOARD_PREP; Aud:DLC_MPHEIST/HEIST_PLANNING_BOARD
+three_card_poker.c	08. Diamond Casino & Resort + Casino Heist	NOT_HOOKED_YET	20407	1	SF:instructional_buttons
+agency_heist1.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	116046	1	Cut:ah_1_ext_t6; Aud:FBI_Heist_1_Tail_Janitor_01
+agency_heist2.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	114812	1	Aud:Freight_Elevator
+agency_heist3a.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	142516	1	Cut:AH_3A_INT,AH_3A_MCS_3; Aud:FBI_HEIST_ELEVATOR_DEBRIS_01
+agency_heist3b.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	144519	1	Cut:AH_3B_EXT,AH_3B_INT
+am_heist_int.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	130199	1	
+am_island_backup_heli.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	2485	1	
+am_mp_defunct_base.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	OFFLINE_DRIVER	514783	1	Cut:HS3_PRP_CELB,IAAJ_INT; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_mp_island.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	280891	1	SF:DANCER; Aud:DLC_BATTLE/BTL_CHAMPAGNE_MINIGAME
+am_mp_orbital_cannon.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	7345	1	SF:ORBITAL_CANNON_CAM,instructional_buttons; Aud:DLC_CHRISTMAS2017/XM_ION_CANNON
+am_mp_submarine.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	553810	1	Cut:HS3_PRP_CELB,HS4_SUB_INT; SF:SECURITY_CAM,instructional_buttons; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+base_carmod.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	393440	1	Aud:DLC_23_2/DLC_23_2_Drift_UG
+base_corridor_seats.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	1859	1	
+base_entrance_seats.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	1859	1	
+base_heist_seats.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	1783	1	
+base_lounge_seats.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	395588	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+base_quaters_seats.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	1838	1	
+base_reception_seats.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	1906	1	
+docks_heista.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	135973	1	Cut:LSDH_2A_EXT,LSDH_2A_RF_01; Aud:PORT_OF_LS_ATTACH_CARGO
+docks_heistb.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	131232	1	Cut:LSDH_2B_INT,LSDH_2B_MCS_1; Aud:PORT_OF_LS_2B_HELICOPTER_DOOR_SMASH
+finale_heist1.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	138710	1	Cut:BSS_1_MCS_2,BSS_1_MCS_3; SF:SECURITY_CAM
+finale_heist2_intro.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	721	0	Cut:BS_2A_2B_INT
+finale_heist2a.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	154726	1	Cut:BS_2A_MCS_3_alt,BS_2A_MCS_7_P1; SF:traffic_cam; Aud:BIG_SCORE_BANK_DOOR
+finale_heist2b.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	147386	1	Cut:bs_2b_ext_alt1a,bs_2b_ext_alt2; Aud:BIG_SCORE_CUTTER_01
+finale_heist_prepa.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	37112	1	
+finale_heist_prepb.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	12146	1	
+finale_heist_prepc.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	42895	1	
+finale_heist_prepd.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	113599	1	Aud:BIG_SCORE_PREP_D_01
+finale_heist_prepeamb.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	9922	1	SF:MP_BIG_MESSAGE_FREEMODE
+fm_content_island_heist.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	556319	1	Cut:HS3_PRP_CELB; SF:HACKING_MESSAGE,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_vehrob_submarine.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	501373	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_gangops.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	OFFLINE_DRIVER	315435	1	SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:SCRIPT/ALARM_KLAXON_06
+heist_ctrl_agency.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	17296	1	Cut:AH_2_EXT_ALT,AH_2_EXT_P4; SF:INSTRUCTIONAL_BUTTONS; Aud:HEIST_BULLETIN_BOARD
+heist_ctrl_docks.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	100798	1	Cut:LSDHS_MCS_3_P1_CONCAT,LSDHS_MCS_3_P2; SF:INSTRUCTIONAL_BUTTONS; Aud:HEIST_BULLETIN_BOARD
+heist_ctrl_finale.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	22766	1	SF:INSTRUCTIONAL_BUTTONS; Aud:HEIST_BULLETIN_BOARD
+heist_ctrl_jewel.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	10572	1	Cut:JH_1_MCS_4P2,JH_1_MCS_4_P1_ALT1; SF:INSTRUCTIONAL_BUTTONS; Aud:HEIST_BULLETIN_BOARD
+heist_ctrl_rural.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	16361	1	Cut:RBHS_MCS_3,RBHS_MSC_3_P3; SF:INSTRUCTIONAL_BUTTONS; Aud:HEIST_BULLETIN_BOARD
+heist_island_planning.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	33532	1	SF:instructional_buttons
+jewelry_heist.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	141044	1	Cut:JH_2_ARREST_FAIL_C,JH_2_CELEB; Aud:JWL_HEIST_CAR_SMASHES_BIG
+rural_bank_heist.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	131951	1	Cut:RBH_2AB_MCS_6,RBH_2A_EXT_1; Aud:PS2A_Jeep_Skids
+am_mp_arcade.c	10. Arcade, Master Control Terminal & Minigames	OFFLINE_DRIVER	449099	1	Cut:HS3_ARC_INT,HS3_PLN_INT; Aud:DLC_BATTLE/BTL_CHAMPAGNE_MINIGAME
+am_mp_arcade_claw_crane.c	10. Arcade, Master Control Terminal & Minigames	NOT_HOOKED_YET	87909	1	SF:VAULT_DRILL,VAULT_LASER; Aud:DLC_HEIST3\HEIST_FINALE_LASER_DRILL
+am_mp_arcade_fortune_teller.c	10. Arcade, Master Control Terminal & Minigames	NOT_HOOKED_YET	3759	1	
+am_mp_arcade_love_meter.c	10. Arcade, Master Control Terminal & Minigames	NOT_HOOKED_YET	89995	1	SF:VAULT_DRILL,VAULT_LASER; Aud:DLC_HEIST3\HEIST_FINALE_LASER_DRILL
+am_mp_arcade_peds.c	10. Arcade, Master Control Terminal & Minigames	NOT_HOOKED_YET	6492	1	
+am_mp_arcade_strength_test.c	10. Arcade, Master Control Terminal & Minigames	NOT_HOOKED_YET	88416	1	SF:AXE_OF_FURY,VAULT_DRILL; Aud:DLC_HEIST3\HEIST_FINALE_LASER_DRILL
+apparcadebusiness.c	10. Arcade, Master Control Terminal & Minigames	NOT_HOOKED_YET	351619	1	Cut:HS3_PRP_CELB; SF:ARCADE_MANAGEMENT; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+apparcadebusinesshub.c	10. Arcade, Master Control Terminal & Minigames	NOT_HOOKED_YET	11674	1	SF:ARCADE_BUSINESS_HUB
+arcade_seating.c	10. Arcade, Master Control Terminal & Minigames	NOT_HOOKED_YET	393633	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+camhedz_arcade.c	10. Arcade, Master Control Terminal & Minigames	NOT_HOOKED_YET	104968	1	SF:VAULT_DRILL,VAULT_LASER; Aud:DLC_HEIST3\HEIST_FINALE_LASER_DRILL
+degenatron_games.c	10. Arcade, Master Control Terminal & Minigames	NOT_HOOKED_YET	94122	1	SF:VAULT_DRILL,VAULT_LASER; Aud:DLC_HEIST3\HEIST_FINALE_LASER_DRILL
+ggsm_arcade.c	10. Arcade, Master Control Terminal & Minigames	NOT_HOOKED_YET	108772	1	SF:VAULT_DRILL,VAULT_LASER; Aud:DLC_HEIST3\HEIST_FINALE_LASER_DRILL
+grid_arcade_cabinet.c	10. Arcade, Master Control Terminal & Minigames	NOT_HOOKED_YET	12432	1	Aud:DLC_VINEWOOD/DLC_VW_AM_TW
+gunslinger_arcade.c	10. Arcade, Master Control Terminal & Minigames	NOT_HOOKED_YET	102003	1	SF:VAULT_DRILL,VAULT_LASER; Aud:DLC_HEIST3/H3_ArcMac_BR2
+road_arcade.c	10. Arcade, Master Control Terminal & Minigames	NOT_HOOKED_YET	105259	1	SF:VAULT_DRILL,VAULT_LASER; Aud:DLC_HEIST3\HEIST_FINALE_LASER_DRILL
+scroll_arcade_cabinet.c	10. Arcade, Master Control Terminal & Minigames	NOT_HOOKED_YET	12600	1	Aud:DLC_VINEWOOD/DLC_VW_AM_IP
+wizard_arcade.c	10. Arcade, Master Control Terminal & Minigames	NOT_HOOKED_YET	104135	1	SF:VAULT_DRILL,VAULT_LASER; Aud:DLC_HEIST3\HEIST_FINALE_LASER_DRILL
+am_mp_auto_shop.c	11. LS Tuners, Car Meet & Auto Shop	NOT_HOOKED_YET	593236	1	Cut:HS3_PRP_CELB,TUN_SHOP_EXT; SF:AUTO_SHOP_CREW_NAME,SECURITY_CAM; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_mp_car_meet_property.c	11. LS Tuners, Car Meet & Auto Shop	OFFLINE_DRIVER	625136	1	Cut:HS3_PRP_CELB,TUN_MEET_INT; SF:SC_LEADERBOARD,instructional_buttons; Aud:DLC_24-2/DLC_24-2_Collectibles
+am_mp_car_meet_sandbox.c	11. LS Tuners, Car Meet & Auto Shop	NOT_HOOKED_YET	504616	1	Cut:HS3_PRP_CELB; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+auto_shop_seating.c	11. LS Tuners, Car Meet & Auto Shop	NOT_HOOKED_YET	3616	1	
+car_meet_carmod.c	11. LS Tuners, Car Meet & Auto Shop	NOT_HOOKED_YET	393440	1	Aud:DLC_23_2/DLC_23_2_Drift_UG
+car_meet_exterior_seating.c	11. LS Tuners, Car Meet & Auto Shop	NOT_HOOKED_YET	2421	1	
+car_meet_interior_seating.c	11. LS Tuners, Car Meet & Auto Shop	NOT_HOOKED_YET	168	0	
+fm_content_auto_shop_delivery.c	11. LS Tuners, Car Meet & Auto Shop	NOT_HOOKED_YET	454139	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_tuner_robbery.c	11. LS Tuners, Car Meet & Auto Shop	NOT_HOOKED_YET	527906	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,camera_gallery; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+tuner_planning.c	11. LS Tuners, Car Meet & Auto Shop	NOT_HOOKED_YET	24620	1	SF:instructional_buttons; Aud:DLC_MPHEIST/HEIST_PLANNING_BOARD
+tuner_property_carmod.c	11. LS Tuners, Car Meet & Auto Shop	NOT_HOOKED_YET	393440	1	Aud:DLC_23_2/DLC_23_2_Drift_UG
+tuner_sandbox_activity.c	11. LS Tuners, Car Meet & Auto Shop	NOT_HOOKED_YET	461140	1	Cut:HS3_PRP_CELB; SF:COUNTDOWN,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+agency_prep1.c	12. The Contract (Agency, Payphone Hits & Dr. Dre)	NOT_HOOKED_YET	4693	1	
+agency_prep2amb.c	12. The Contract (Agency, Payphone Hits & Dr. Dre)	NOT_HOOKED_YET	10899	1	SF:MP_BIG_MESSAGE_FREEMODE
+am_agency_suv.c	12. The Contract (Agency, Payphone Hits & Dr. Dre)	NOT_HOOKED_YET	57475	1	SF:instructional_buttons
+am_mp_fixer_hq.c	12. The Contract (Agency, Payphone Hits & Dr. Dre)	OFFLINE_DRIVER	576412	1	Cut:FIX_AGY_INT1,FIX_AGY_INT2; SF:SECURITY_CAM,instructional_buttons; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+appfixersecurity.c	12. The Contract (Agency, Payphone Hits & Dr. Dre)	NOT_HOOKED_YET	11484	1	SF:FIXER_APP
+appmpbossagency.c	12. The Contract (Agency, Payphone Hits & Dr. Dre)	NOT_HOOKED_YET	2361	1	
+fixer_hq_carmod.c	12. The Contract (Agency, Payphone Hits & Dr. Dre)	NOT_HOOKED_YET	393440	1	Aud:DLC_23_2/DLC_23_2_Drift_UG
+fixer_hq_seating.c	12. The Contract (Agency, Payphone Hits & Dr. Dre)	NOT_HOOKED_YET	340015	1	Cut:HS3_PRP_CELB; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fixer_hq_seating_op_floor.c	12. The Contract (Agency, Payphone Hits & Dr. Dre)	NOT_HOOKED_YET	393824	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fixer_hq_seating_pq.c	12. The Contract (Agency, Payphone Hits & Dr. Dre)	NOT_HOOKED_YET	393858	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_payphone_hit.c	12. The Contract (Agency, Payphone Hits & Dr. Dre)	NOT_HOOKED_YET	492764	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_security_contract.c	12. The Contract (Agency, Payphone Hits & Dr. Dre)	NOT_HOOKED_YET	512378	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_vip_contract_1.c	12. The Contract (Agency, Payphone Hits & Dr. Dre)	NOT_HOOKED_YET	515382	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,YACHT_NAME; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_mp_acid_lab.c	13. Los Santos Drug Wars (Freakshop & Acid Lab)	OFFLINE_DRIVER	465893	1	Cut:HS3_PRP_CELB; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_mp_juggalo_hideout.c	13. Los Santos Drug Wars (Freakshop & Acid Lab)	OFFLINE_DRIVER	499759	1	Cut:HS3_PRP_CELB; SF:SECURITY_CAM,instructional_buttons; Aud:DLC_BIKER/Respawn
+fm_content_acid_lab_sell.c	13. Los Santos Drug Wars (Freakshop & Acid Lab)	NOT_HOOKED_YET	482126	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_acid_lab_setup.c	13. Los Santos Drug Wars (Freakshop & Acid Lab)	OFFLINE_DRIVER	473304	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_acid_lab_source.c	13. Los Santos Drug Wars (Freakshop & Acid Lab)	NOT_HOOKED_YET	490731	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_stash_house.c	13. Los Santos Drug Wars (Freakshop & Acid Lab)	NOT_HOOKED_YET	476435	1	Cut:HS3_PRP_CELB; SF:DIGITAL_SAFE_DISPLAY,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_street_dealer.c	13. Los Santos Drug Wars (Freakshop & Acid Lab)	NOT_HOOKED_YET	12029	1	
+juggalo_hideout_carmod.c	13. Los Santos Drug Wars (Freakshop & Acid Lab)	NOT_HOOKED_YET	393440	1	Aud:DLC_23_2/DLC_23_2_Drift_UG
+juggalo_hideout_seating.c	13. Los Santos Drug Wars (Freakshop & Acid Lab)	NOT_HOOKED_YET	393404	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_mp_salvage_yard.c	14. The Chop Shop (Salvage Yard & Vinewood Club)	OFFLINE_DRIVER	540060	1	Cut:HS3_PRP_CELB,XM4_YARD_EXT; SF:SALVAGE_PLANNING,SALVAGE_VEHICLE_TARGETS; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_mp_vinewood_premium_garage.c	14. The Chop Shop (Salvage Yard & Vinewood Club)	NOT_HOOKED_YET	289	0	
+am_mp_vinewood_premium_modshop.c	14. The Chop Shop (Salvage Yard & Vinewood Club)	NOT_HOOKED_YET	289	0	
+fm_content_chop_shop_delivery.c	14. The Chop Shop (Salvage Yard & Vinewood Club)	NOT_HOOKED_YET	456791	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_tow_truck_work.c	14. The Chop Shop (Salvage Yard & Vinewood Club)	NOT_HOOKED_YET	454856	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_salvage.c	14. The Chop Shop (Salvage Yard & Vinewood Club)	NOT_HOOKED_YET	454894	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+salvage_yard_seating.c	14. The Chop Shop (Salvage Yard & Vinewood Club)	NOT_HOOKED_YET	393289	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+vinewood_premium_garage_carmod.c	14. The Chop Shop (Salvage Yard & Vinewood Club)	NOT_HOOKED_YET	393440	1	Aud:DLC_23_2/DLC_23_2_Drift_UG
+fm_content_bounty_targets.c	15. Bottom Dollar Bounties (Bail Office & Dispatch)	NOT_HOOKED_YET	502730	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,SECURITY_CAM; Aud:ALARM_KLAXON_04
+fm_content_daily_bounty.c	15. Bottom Dollar Bounties (Bail Office & Dispatch)	NOT_HOOKED_YET	456652	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_dispatch_work.c	15. Bottom Dollar Bounties (Bail Office & Dispatch)	NOT_HOOKED_YET	487972	1	Cut:HS3_PRP_CELB; SF:GENERIC_INSTRUCTIONAL_BUTTONS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_mp_hacker_den.c	16. Agents of Sabotage, Oscar Guzman & Latest DLCs	OFFLINE_DRIVER	515719	1	Cut:HS3_PRP_CELB,XM24_FACTORY_INT; SF:SECURITY_CAM,instructional_buttons; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+hacker_den_carmod.c	16. Agents of Sabotage, Oscar Guzman & Latest DLCs	NOT_HOOKED_YET	393440	1	Aud:DLC_23_2/DLC_23_2_Drift_UG
+hacker_den_ext_seating.c	16. Agents of Sabotage, Oscar Guzman & Latest DLCs	NOT_HOOKED_YET	3196	1	
+hacker_den_seating.c	16. Agents of Sabotage, Oscar Guzman & Latest DLCs	NOT_HOOKED_YET	2896	1	
+am_contact_requests.c	17. iFruit Phone, Contacts, Laptops & Websites	OFFLINE_DRIVER	95189	1	SF:MP_SPECTATOR_CARD,TEXTFIELD
+appbroadcast.c	17. iFruit Phone, Contacts, Laptops & Websites	STUBBED_ROS	841	1	
+appcamera.c	17. iFruit Phone, Contacts, Laptops & Websites	NOT_HOOKED_YET	10235	1	SF:camera_gallery,instructional_buttons
+appchecklist.c	17. iFruit Phone, Contacts, Laptops & Websites	NOT_HOOKED_YET	1337	0	
+appcontacts.c	17. iFruit Phone, Contacts, Laptops & Websites	NATIVE_LOADED	15476	1	
+appcovertops.c	17. iFruit Phone, Contacts, Laptops & Websites	NOT_HOOKED_YET	7647	1	SF:COVERT_OPS
+appemail.c	17. iFruit Phone, Contacts, Laptops & Websites	NOT_HOOKED_YET	5079	0	
+appextraction.c	17. iFruit Phone, Contacts, Laptops & Websites	NOT_HOOKED_YET	292	0	
+apphackerden.c	17. iFruit Phone, Contacts, Laptops & Websites	NOT_HOOKED_YET	22617	1	SF:ROBBERY_COMPUTER
+apphackertruck.c	17. iFruit Phone, Contacts, Laptops & Websites	NOT_HOOKED_YET	20276	1	SF:hacker_truck_desktop
+apphs_sleep.c	17. iFruit Phone, Contacts, Laptops & Websites	NOT_HOOKED_YET	881	0	
+appinternet.c	17. iFruit Phone, Contacts, Laptops & Websites	OFFLINE_DRIVER	564786	1	Cut:HS3_PRP_CELB; SF:INSTRUCTIONAL_BUTTONS,font_lib_web; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+appjipmp.c	17. iFruit Phone, Contacts, Laptops & Websites	STUBBED_ROS	12038	1	
+appmedia.c	17. iFruit Phone, Contacts, Laptops & Websites	NOT_HOOKED_YET	694	0	
+appmpemail.c	17. iFruit Phone, Contacts, Laptops & Websites	STUBBED_ROS	3251	0	
+appmpjoblistnew.c	17. iFruit Phone, Contacts, Laptops & Websites	STUBBED_ROS	411514	1	Cut:HS3_PRP_CELB; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+apporganiser.c	17. iFruit Phone, Contacts, Laptops & Websites	NOT_HOOKED_YET	576	0	
+appprogresshub.c	17. iFruit Phone, Contacts, Laptops & Websites	NOT_HOOKED_YET	93	0	
+apprepeatplay.c	17. iFruit Phone, Contacts, Laptops & Websites	NOT_HOOKED_YET	5	0	
+appsecurohack.c	17. iFruit Phone, Contacts, Laptops & Websites	NOT_HOOKED_YET	225	0	
+appsettings.c	17. iFruit Phone, Contacts, Laptops & Websites	NOT_HOOKED_YET	1630	0	
+appsidetask.c	17. iFruit Phone, Contacts, Laptops & Websites	NOT_HOOKED_YET	539	0	
+apptextmessage.c	17. iFruit Phone, Contacts, Laptops & Websites	NOT_HOOKED_YET	3476	0	
+apptrackify.c	17. iFruit Phone, Contacts, Laptops & Websites	NOT_HOOKED_YET	491	0	
+appvinewoodmenu.c	17. iFruit Phone, Contacts, Laptops & Websites	NOT_HOOKED_YET	224	0	
+appvlsi.c	17. iFruit Phone, Contacts, Laptops & Websites	NOT_HOOKED_YET	323	0	Aud:DLC_MPHEIST/HEIST_HACK_SNAKE
+appzit.c	17. iFruit Phone, Contacts, Laptops & Websites	NOT_HOOKED_YET	473	1	
+cellphone_controller.c	17. iFruit Phone, Contacts, Laptops & Websites	NATIVE_LOADED	7745	1	SF:cellphone_alert_popup
+cellphone_flashhand.c	17. iFruit Phone, Contacts, Laptops & Websites	NATIVE_LOADED	7255	1	SF:cellphone_badger,cellphone_ifruit
+dialogue_handler.c	17. iFruit Phone, Contacts, Laptops & Websites	NATIVE_LOADED	5135	1	
+am_mp_boardroom_seating.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	393967	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_mp_garage_control.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	OFFLINE_DRIVER	117970	1	
+am_mp_multistorey_garage.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	417622	1	Cut:HS3_PRP_CELB; SF:SECURITY_CAM,instructional_buttons; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_mp_property_ext.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	390130	1	Cut:HS3_PRP_CELB; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_mp_property_int.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	OFFLINE_DRIVER	783161	1	Cut:HS3_PRP_CELB; SF:BIKER_MISSION_WALL,BREAKING_NEWS; Aud:DLC_BIKER/Clubhouse_Intro
+am_mp_smpl_interior_ext.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	378025	1	Cut:HS3_PRP_CELB; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_mp_smpl_interior_int.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	393947	1	Cut:HS3_PRP_CELB; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_mp_social_club_garage.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	199	0	
+am_mp_yacht.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	386055	1	Cut:HS3_PRP_CELB; SF:YACHT_GAMERNAME,YACHT_NAME; Aud:DLC_APARTMENT/APT_Yacht_01
+armory_aircraft_carmod.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	393440	1	Aud:DLC_23_2/DLC_23_2_Drift_UG
+carmod_shop.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	393490	1	Aud:DLC_23_2/DLC_23_2_Drift_UG
+clothes_shop_mp.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	366510	1	Aud:CLOTHES_STORE
+clothes_shop_sp.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	355354	1	Aud:CLOTHES_STORE
+fm_capture_creator.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	411301	1	SF:BLIMP_TEXT,INSTRUCTIONAL_BUTTONS; Aud:DLC_MP2023_1/DLC_MP2023_1_Bicycle_Race
+fm_content_bike_shop_delivery.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	446667	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_rob_shop.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	445042	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_yacht_rob.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	159829	1	SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_APARTMENT/APT_Yacht_01
+gunclub_shop.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	188891	1	SF:MP_BIG_MESSAGE_FREEMODE; Aud:HUD_AMMO_SHOP
+hacker_truck_carmod.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	393440	1	Aud:DLC_23_2/DLC_23_2_Drift_UG
+hairdo_shop_mp.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	204451	1	
+hairdo_shop_sp.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	169404	1	
+laptop_trigger.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	6298	1	
+multistorey_garage_ext_seating.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	3007	1	
+multistorey_garage_seating.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	393207	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+ob_mp_bed_high.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	78279	1	
+ob_mp_bed_low.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	74503	1	
+ob_mp_bed_med.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	2567	1	
+ob_mp_shower_med.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	102217	1	
+ob_mp_stripper.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	5915	1	
+personal_carmod_shop.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	393440	1	Aud:DLC_23_2/DLC_23_2_Drift_UG
+player_scene_m_shopping.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	12567	1	
+re_shoprobbery.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	12514	1	
+shop_controller.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	OFFLINE_DRIVER	428522	1	Cut:HS3_PRP_CELB; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+shoprobberies.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	14975	1	Aud:SCRIPT\MARKET_CASH_REGISTER
+simeon_showroom_seating.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	3300	1	
+tattoo_shop.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	138890	1	Aud:HUD_TATTOO_SHOP
+wardrobe_mp.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	486698	1	Cut:HS3_PRP_CELB; SF:MP_MENU_GLARE; Aud:CLOTHES_STORE
+wardrobe_sp.c	18. Apartments, Garages, Yachts, Shops & Interior Systems	NOT_HOOKED_YET	486033	1	Cut:HS3_PRP_CELB; SF:MP_MENU_GLARE; Aud:CLOTHES_STORE
+fm_bj_race_controler.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	679570	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,COUNTDOWN; Aud:DLC_23_2/DLC_23_2_Drag_Race
+fm_content_ammunation.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	449325	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_armoured_truck.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	443866	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_arms_trafficking.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	466113	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_bank_shootout.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	447403	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_bar_resupply.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	452768	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_bicycle_time_trial.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	450599	1	Cut:HS3_PRP_CELB; SF:COUNTDOWN,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_cargo.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	503329	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_cerberus.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	441809	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_club_management.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	OFFLINE_DRIVER	482203	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_club_odd_jobs.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	452925	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_club_source.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	459125	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_community_outreach.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	439038	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_convoy.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	449952	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_crime_scene.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	446045	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_drone.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	10026	1	SF:DRONE_CAM
+fm_content_drug_lab_work.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	494859	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:BARRY_01_ALIEN_A
+fm_content_drug_vehicle.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	443091	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_export_cargo.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	456505	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_ghosthunt.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	447244	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_24-1/GH_DM_01
+fm_content_golden_gun.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	441750	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_hacker_cargo_finale.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	489191	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,SECURITY_CAM; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_hacker_cargo_prep.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	466941	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_hacker_house_finale.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	490240	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,instructional_buttons; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_hacker_house_prep.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	487257	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_24-2/DLC_24-2_Penthouse_Robbery_Prep_EMP
+fm_content_hacker_whistle_fin.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	489476	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_hacker_whistle_prep.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	490671	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:ALARM_KLAXON_04
+fm_content_hacker_zancudo_fin.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	493664	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_24-2/DLC_24-2_Zancudo_Finale
+fm_content_hacker_zancudo_prep.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	482691	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_hsw_setup.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	57	0	
+fm_content_hsw_time_trial.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	57	0	
+fm_content_metal_detector.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	442595	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_mp_intro.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	57	0	
+fm_content_parachuter.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	441415	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_phantom_car.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	439363	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_pizza_delivery.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	451897	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_possessed_animals.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	439520	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_robbery.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	452186	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_sightseeing.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	460217	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_skydive.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	454439	1	Cut:HS3_PRP_CELB; SF:COUNTDOWN,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_slasher.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	439003	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_source_research.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	456277	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_taxi_driver.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	454597	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_test.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	57	0	
+fm_content_ufo_abduction.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	475010	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_vehicle_list.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	440193	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_vehrob_cargo_ship.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	512663	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_vehrob_disrupt.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	482374	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_vehrob_police.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	536175	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,instructional_buttons; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_vehrob_prep.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	516020	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,HACKING_MESSAGE; Aud:DLC_23_2/DLC_23_2_Freemode_1
+fm_content_vehrob_scoping.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	479460	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_vehrob_task.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	491046	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_xmas_mugger.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	439820	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_content_xmas_truck.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	450377	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_deathmatch_controler.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	720383	1	Cut:HS3_PRP_CELB; SF:BLIMP_TEXT,BREAKING_NEWS; Aud:DLC_AIRRACES/AIR_RACE_01
+fm_deathmatch_creator.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	535964	1	SF:BLIMP_TEXT,INSTRUCTIONAL_BUTTONS; Aud:DLC_AWXM2018/Arena_Traps
+fm_hideout_controler.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	171979	1	
+fm_hold_up_tut.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	11384	1	
+fm_horde_controler.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	532332	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_CELEBRATION; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+fm_impromptu_dm_controler.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	707119	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,COUNTDOWN; Aud:DLC_AWXM2018/Arena_Traps
+fm_intro.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	24526	1	Cut:MP_INTRO_CONCAT,MP_INT_MCS_5_ALT1; SF:GTAV_ONLINE
+fm_intro_cut_dev.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	11041	1	Cut:MP_INTRO_CONCAT,MP_INT_MCS_5_ALT1; SF:GTAV_ONLINE,OPENING_CREDITS
+fm_lts_creator.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	412623	1	SF:BLIMP_TEXT,INSTRUCTIONAL_BUTTONS; Aud:DLC_MP2023_1/DLC_MP2023_1_Bicycle_Race
+fm_mission_controller.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	1087869	1	Cut:HS3_PRP_CELB,mp_intro_mcs_8_a1; SF:BLIMP_TEXT,BREAKING_NEWS; Aud:DLC_23_2/DLC_23_2_Entourage
+fm_mission_controller_2020.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	1116962	1	Cut:HS3_PRP_CELB; SF:BLIMP_TEXT,BREAKING_NEWS; Aud:ALARM_KLAXON_05
+fm_mission_creator.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	5	0	
+fm_race_controler.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	684908	1	Cut:HS3_PRP_CELB; SF:BLIMP_TEXT,BREAKING_NEWS; Aud:DLC_23_2/DLC_23_2_Drag_Race
+fm_race_creator.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	872656	1	Cut:HS3_PRP_CELB; SF:BLIMP_TEXT,COUNTDOWN; Aud:DLC_23_2/DLC_23_2_Drag_Race
+fm_survival_controller.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	572872	1	Cut:HS3_PRP_CELB; SF:BLIMP_TEXT,BREAKING_NEWS; Aud:DLC_24-1/YK_Survival
+fm_survival_creator.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	416763	1	SF:BLIMP_TEXT,INSTRUCTIONAL_BUTTONS; Aud:DLC_MP2023_1/DLC_MP2023_1_Bicycle_Race
+gb_airfreight.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	100214	1	
+gb_amphibious_assault.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	458904	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_assault.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	98478	1	SF:MP_SPECTATOR_CARD,mp_matchmaking_card
+gb_bank_job.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	187683	1	SF:BANK_JOB_LOGIN,SECURITY_CAM; Aud:SCRIPT/ALARM_BELL_02
+gb_bellybeast.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	89140	1	SF:MP_SPECTATOR_CARD,mp_matchmaking_card
+gb_carjacking.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	456306	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_cashing_out.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	457353	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_collect_money.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	446523	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_data_hack.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	457903	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_deathmatch.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	710091	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,COUNTDOWN; Aud:DLC_AWXM2018/Arena_Traps
+gb_delivery.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	208738	1	Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_finderskeepers.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	446206	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_fivestar.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	445572	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_fortified.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	455177	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_fragile_goods.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	457901	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_fully_loaded.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	459578	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_gang_ops_planning.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	30164	1	SF:IAA_HEIST_BOARD,INSTRUCTIONAL_BUTTONS; Aud:DLC_MPHEIST/HEIST_PLANNING_BOARD
+gb_headhunter.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	87922	1	SF:MP_SPECTATOR_CARD,mp_matchmaking_card
+gb_hunt_the_boss.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	86314	1	SF:MP_SPECTATOR_CARD,mp_matchmaking_card
+gb_infiltration.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	457399	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_jewel_store_grab.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	455682	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_ploughed.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	456757	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_point_to_point.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	445145	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,COUNTDOWN; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_ramped_up.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	454663	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_security_van.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	454913	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_sightseer.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	95471	1	SF:MP_SPECTATOR_CARD,mp_matchmaking_card
+gb_stockpiling.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	452934	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_target_pursuit.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	454888	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_terminate.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	67288	1	SF:MP_SPECTATOR_CARD,mp_matchmaking_card
+gb_transporter.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	454534	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_velocity.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	452258	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_SPECTATOR_CARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_airstrike.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	4536	1	
+am_ammo_drop.c	20. Ambient MP Activities, Sync & Services	OFFLINE_DRIVER	5688	1	
+am_armwrestling.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	132561	1	SF:COUNTDOWN,MP_BIG_MESSAGE_FREEMODE; Aud:DLC_GTAO/SNACKS
+am_armwrestling_apartment.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	67957	1	SF:COUNTDOWN,MIDSIZED_MESSAGE; Aud:DLC_GTAO/SNACKS
+am_armybase.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	6353	1	
+am_backup_heli.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	4469	1	
+am_beach_washup_cinematic.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	730	1	
+am_boat_taxi.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	5990	1	SF:instructional_buttons
+am_bru_box.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	10083	1	
+am_car_mod_tut.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	9926	1	
+am_challenges.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	27376	1	SF:MP_SPECTATOR_CARD,mp_matchmaking_card
+am_cp_collection.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	24685	1	SF:MP_SPECTATOR_CARD,mp_matchmaking_card
+am_crate_drop.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	50105	1	
+am_criminal_damage.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	135427	1	SF:MP_SPECTATOR_CARD,mp_matchmaking_card
+am_darts.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	133561	1	SF:MIDSIZED_MESSAGE,MP_BIG_MESSAGE_FREEMODE; Aud:DLC_GTAO/SNACKS
+am_darts_apartment.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	81667	1	SF:DARTS_SCOREBOARD_BIKER,MIDSIZED_MESSAGE; Aud:DLC_GTAO/SNACKS
+am_dead_drop.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	138354	1	SF:MP_SPECTATOR_CARD,mp_matchmaking_card
+am_destroy_veh.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	7912	1	
+am_distract_cops.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	7559	1	
+am_doors.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	5541	1	
+am_ferriswheel.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	9563	1	SF:instructional_buttons; Aud:SCRIPT\FERRIS_WHALE_01
+am_ga_pickups.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	2493	1	
+am_gang_call.c	20. Ambient MP Activities, Sync & Services	OFFLINE_DRIVER	19543	1	
+am_heli_taxi.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	21798	1	SF:instructional_buttons
+am_hi_plane_land_cinematic.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	48638	1	
+am_hi_plane_take_off_cinematic.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	48642	1	
+am_hold_up.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	22082	1	
+am_hot_property.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	138432	1	SF:MP_SPECTATOR_CARD,mp_matchmaking_card
+am_hot_target.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	141808	1	SF:MP_SPECTATOR_CARD,mp_matchmaking_card
+am_hs4_isd_take_vel.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	48645	1	
+am_hs4_lsa_land_nimb_arrive.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	48646	1	
+am_hs4_lsa_land_vel.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	48645	1	
+am_hs4_lsa_take_vel.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	48646	1	
+am_hs4_nimb_isd_lsa_leave.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	48638	1	
+am_hs4_nimb_lsa_isd_arrive.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	84693	1	
+am_hs4_nimb_lsa_isd_leave.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	48806	1	
+am_hs4_vel_lsa_isd.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	48645	1	
+am_hunt_the_beast.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	179876	1	SF:MP_CELEBRATION,MP_CELEBRATION_BG; Aud:DLC_SFX1/BEAST
+am_imp_exp.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	21403	1	
+am_joyrider.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	3317	1	
+am_kill_list.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	33728	1	SF:MP_SPECTATOR_CARD,mp_matchmaking_card
+am_king_of_the_castle.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	25271	1	SF:MP_SPECTATOR_CARD,mp_matchmaking_card
+am_launcher.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	23728	1	
+am_lester_cut.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	8899	1	SF:SECURITY_CAM
+am_lowrider_int.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	80187	1	Cut:LOW_INT
+am_lsia_take_off_cinematic.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	48671	1	
+am_luxury_showroom.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	115553	1	SF:instructional_buttons
+am_mission_launch.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	12636	1	
+am_mp_arc_cab_manager.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	367554	1	Cut:HS3_PRP_CELB; SF:VAULT_DRILL,VAULT_LASER; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_mp_armory_aircraft.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	397780	1	Cut:HS3_PRP_CELB; SF:SECURITY_CAM,instructional_buttons; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_mp_carwash_launch.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	278	1	
+am_mp_creator_aircraft.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	361792	1	Cut:HS3_PRP_CELB; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_mp_creator_trailer.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	384616	1	Cut:HS3_PRP_CELB; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_mp_drone.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	15674	1	SF:DRONE_CAM
+am_mp_hacker_truck.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	408308	1	Cut:HS3_PRP_CELB; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_mp_hotwire.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	5561	1	SF:HACKING_MESSAGE
+am_mp_peds.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	126766	1	Cut:FIX_ART_EXT,FIX_ART_INT; Aud:DLC_BATTLE/BTL_CLUB_OPEN_TRANSITION_CROWD
+am_mp_rc_vehicle.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	122328	1	SF:DRONE_CAM
+am_mp_rpa_menu.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	22796	1	
+am_mp_shooting_range.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	382380	1	Cut:HS3_PRP_CELB; SF:COUNTDOWN,MP_BIG_MESSAGE_FREEMODE; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_mp_simeon_showroom.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	455297	1	Cut:HS3_PRP_CELB; SF:instructional_buttons; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_mp_smoking_activity.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	339373	1	Cut:HS3_PRP_CELB; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_mp_vehicle_organization_menu.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	95	0	
+am_mp_vehicle_reward.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	114118	1	
+am_mp_vehicle_weapon.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	6050	1	
+am_npc_invites.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	13117	1	
+am_pass_the_parcel.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	137668	1	SF:MP_SPECTATOR_CARD,mp_matchmaking_card
+am_penned_in.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	98665	1	SF:COUNTDOWN,MP_SPECTATOR_CARD
+am_pi_menu.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	591726	1	Cut:HS3_PRP_CELB; SF:MP_MENU_GLARE,SC_LEADERBOARD; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+am_plane_takedown.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	7019	1	
+am_prison.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	2444	1	
+am_prostitute.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	2701	1	
+am_rollercoaster.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	9480	1	SF:instructional_buttons
+am_rontrevor_cut.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	122861	1	
+am_simosa.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	78744	1	
+am_taxi.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	15414	1	SF:instructional_buttons
+am_vehicle_spawn.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	411695	1	Cut:HS3_PRP_CELB; SF:DRONE_CAM,PARTY_BUS; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+golf_mp.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	170978	1	SF:MIDSIZED_MESSAGE,MP_BIG_MESSAGE_FREEMODE; Aud:DLC_GTAO/SNACKS
+mp_awards.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	18437	1	
+mp_bed_high.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	75880	1	
+mp_fm_registration.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	219	0	
+mp_gameplay_menu.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	4832	1	SF:GENERIC_INSTRUCTIONAL_BUTTONS
+mp_menuped.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	98188	1	
+mp_player_damage_numbers.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	9	0	
+mp_prop_global_block.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	6	0	
+mp_prop_special_global_block.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	3407	0	
+mp_skycam_stuck_wiggler.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	5	0	
+mp_unlocks.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	3054	1	
+mp_weapons.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	15728	1	
+net_activity_creator_ui.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	173	0	
+net_apartment_activity.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	361877	1	Cut:HS3_PRP_CELB; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+net_apartment_activity_light.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	356846	1	Cut:HS3_PRP_CELB; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+net_bot_brain.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	30	0	
+net_bot_simplebrain.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	5	0	
+net_cloud_mission_loader.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	60676	1	
+net_combat_soaktest.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	30	0	
+net_freemode_debug_2023.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	5	0	
+net_freemode_debug_stat_2023.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	5	0	
+net_jacking_soaktest.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	30	0	
+net_rank_tunable_loader.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	16454	0	
+net_session_soaktest.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	30	0	
+net_test_drive.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	373014	1	Cut:HS3_PRP_CELB; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+net_tunable_check.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	21566	1	
+pilot_school_mp.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	168289	1	SF:COUNTDOWN,MP_BIG_MESSAGE_FREEMODE; Aud:Alarms
+range_modern_mp.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	156855	1	SF:COUNTDOWN,MP_BIG_MESSAGE_FREEMODE; Aud:DLC_GTAO/SNACKS
+stripclub_mp.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	119959	1	Aud:STRIP_CLUB
+tennis_network_mp.c	20. Ambient MP Activities, Sync & Services	NOT_HOOKED_YET	145234	1	SF:INSTRUCTIONAL_BUTTONS,MIDSIZED_MESSAGE; Aud:DLC_GTAO/SNACKS
+abigail1.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	39661	1	Cut:ABIGAIL_MCS_1_CONCAT
+abigail2.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	45966	1	
+achievement_controller.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	17695	1	
+act_cinema.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	127339	1	
+activity_creator_prototype_launcher.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	317	1	
+altruist_cult.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	7762	1	Cut:ac_ig_3_p3_b; SF:MIDSIZED_MESSAGE,MP_BIG_MESSAGE_FREEMODE; Aud:OFFMISSION_WASTED
+ambient_diving.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	2482	1	SF:MIDSIZED_MESSAGE
+ambient_sonar.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	4042	1	SF:MIDSIZED_MESSAGE
+apartment_minigame_launcher.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	8779	1	
+atm_trigger.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	4927	1	SF:ATM,INSTRUCTIONAL_BUTTONS; Aud:ATM
+bailbond1.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	48193	1	
+bailbond2.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	48491	1	
+bailbond3.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	48225	1	
+bailbond4.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	48642	1	
+barry3.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	46963	1	
+barry3a.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	46608	1	
+barry4.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	43720	1	
+bootycallhandler.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	2251	1	
+carsteal3.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	121154	1	Cut:car_4_ext,car_4_mcs_1; Aud:CAR_STEAL_3_SCREAM
+carwash1.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	39937	1	Aud:SCRIPT\CARWASH
+carwash2.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	40235	1	Aud:SCRIPT\CARWASH
+celebrations.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	415249	1	Cut:HS3_PRP_CELB; SF:INSTRUCTIONAL_BUTTONS,MP_BIG_MESSAGE_FREEMODE; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+charactergoals.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	1500	1	
+cheat_controller.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	3341	1	
+dont_cross_the_line.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	8160	1	SF:dont_cross_the_line; Aud:DLC_EXEC1/OFFICE_BOARDROOM
+dreyfuss1.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	43356	1	
+drunk.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	5582	1	
+emergencycall.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	606	1	
+emergencycalllauncher.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	1151	1	
+epsilon1.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	40857	1	
+epsilon5.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	39218	1	
+epsilon7.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	95987	1	
+event_controller.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	4353	1	
+extreme4.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	39719	1	Cut:es_4_rcm_p2_concat; Aud:EXTREME_04_DOM_A
+fairgroundhub.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	3676	1	
+fake_interiors.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	921	1	
+fameorshame_eps.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	1457	1	Cut:FOS_EP_1_P6
+fameorshame_eps_1.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	1457	1	Cut:fos_ep_1_p1
+family_scene_f0.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	113492	1	
+family_scene_m.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	123243	1	
+fbi4_prep3.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	91139	1	
+fbi4_prep3amb.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	10692	1	SF:MP_BIG_MESSAGE_FREEMODE
+finale_choice.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	1522	1	
+flow_controller.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	139370	1	
+flow_help.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	597	1	
+freemode_init.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	14481	1	
+friendactivity.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	122725	1	Aud:TIME_LAPSE
+friends_controller.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	42645	1	
+heli_gun.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	14051	1	
+ingamehud.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	120399	1	SF:GTAV_ONLINE
+josh1.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	38750	1	Cut:JOSH_1_INT_CONCAT
+josh4.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	47418	1	Cut:JOSH_4_INT_CONCAT
+launcher_basejumpheli.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	6694	1	
+launcher_basejumppack.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	3795	1	
+launcher_carwash.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	1952	1	
+launcher_darts.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	5409	1	
+launcher_golf.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	2505	1	
+launcher_hunting_ambient.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	2514	1	
+launcher_pilotschool.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	2295	1	
+launcher_range.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	3317	1	
+launcher_stunts.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	3060	1	
+launcher_tennis.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	28796	1	
+launcher_yoga.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	2328	1	
+mg_race_to_point.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	20811	1	SF:COUNTDOWN,MP_MENU_GLARE; Aud:HUD_321_GO
+michael4leadout.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	35562	1	Cut:SOL_5_MCS_2_P5
+minigame_stats_tracker.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	446	1	SF:mission_complete
+mission_repeat_controller.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	128861	1	
+mission_stat_watcher.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	8872	1	SF:INSTRUCTIONAL_BUTTONS,MP_BIG_MESSAGE_FREEMODE
+mrsphilips1.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	36633	1	
+nigel1.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	40614	1	
+nigel3.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	51085	1	Cut:NMT_3_RCM; Aud:CAR_TRUNK_THUMPS
+ob_bong.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	96221	1	
+ob_cashregister.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	576	1	
+ob_drinking_shots.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	97360	1	
+ob_franklin_beer.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	95039	1	
+ob_franklin_wine.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	95835	1	
+ob_jukebox.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	10422	1	
+ob_telescope.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	77832	1	SF:observatory_scope
+ob_tv.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	2114	1	
+ob_vend1.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	79339	1	
+ob_vend2.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	79339	1	
+ob_wheatgrass.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	94588	1	
+omega1.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	45696	1	
+paparazzo3.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	46605	1	
+paparazzo3b.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	55005	1	
+paparazzo4.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	41409	1	Cut:pap_4_rcm
+pausemenu_sp_repeat.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	5672	1	
+pb_busker.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	676	1	
+pb_homeless.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	978	1	
+pb_preacher.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	662	1	
+pb_prostitute.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	18911	1	Aud:PROSTITUTE_BLOWJOB
+placementtest.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	252	1	SF:SPLASH_TEXT
+player_scene_f_lamtaunt.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	10988	1	
+player_scene_mf_traffic.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	5629	1	
+player_scene_t_chasecar.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	7803	1	
+pm_delivery.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	5770	1	Aud:Deliveries
+rampage_controller.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	1092	1	
+re_abandonedcar.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	36476	1	Aud:Train_Horn
+re_accident.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	8502	1	Aud:CONSTRUCTION_ACCIDENT_1
+re_border.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	5542	1	
+re_cultshootout.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	5661	1	
+re_dealgonewrong.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	7827	1	
+re_domestic.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	9177	1	
+re_duel.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	8298	1	
+re_lured.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	6914	1	
+re_monkey.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	5425	1	
+re_mountdance.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	1723	1	
+re_prison.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	3573	1	
+re_seaplane.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	7457	1	
+re_yetarian.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	8699	1	
+sclub_front_bouncer.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	3474	1	
+selector.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	108031	1	SF:PLAYER_SWITCH,PLAYER_SWITCH_PROLOGUE
+selling_short_1.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	1456	1	Cut:les_1b_mcs_2
+selling_short_2.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	1455	1	Cut:les_1b_mcs_2_p2_a1
+sp_menuped.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	87335	1	
+standard_global_reg.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	108319	1	
+stock_controller.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	5778	1	
+stripperhome.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	9606	1	Aud:TIME_LAPSE
+taxi_clowncar.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	14509	1	SF:MIDSIZED_MESSAGE
+taxi_deadline.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	14012	1	SF:MIDSIZED_MESSAGE
+taxi_needexcitement.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	14842	1	SF:MIDSIZED_MESSAGE
+taxi_procedural.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	15749	1	SF:MIDSIZED_MESSAGE
+taxi_takeiteasy.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	15241	1	SF:MIDSIZED_MESSAGE; Aud:Taxi_Vomit
+taxi_taketobest.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	15904	1	SF:MIDSIZED_MESSAGE
+turret_cam_script.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	3741	1	
+vehiclespawning.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	453	1	
+vehrob_planning.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	48564	1	SF:instructional_buttons; Aud:DLC_MPHEIST/HEIST_PLANNING_BOARD
+word_hack.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	3669	1	SF:instructional_buttons

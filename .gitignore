@@ -1,0 +1,16 @@
+# Build outputs
+build/
+*.o
+*.asi
+*.dll
+*.exe
+
+# Third-party decompiled scripts reference (do not redistribute Rockstar script dumps)
+vendor/
+
+# Local runtime saves, logs & temporary files
+LSO_Data/
+*.log
+*.lso
+*.tmp
+.DS_Store
