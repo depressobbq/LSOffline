@@ -80,6 +80,7 @@ struct PlayerProfile {
 
     int contractsCompleted = 0;
     int64_t totalEarned = 0;
+    bool characterCreated = false;
 
     // Authentic Boss Registration state ("NONE", "CEO", "MC") — user chooses freely via Interaction Menu!
     std::string orgRole = "NONE";
@@ -208,6 +209,7 @@ public:
         f << "spawnPropertyId=" << p.spawnPropertyId << "\n";
         f << "contractsCompleted=" << p.contractsCompleted << "\n";
         f << "totalEarned=" << p.totalEarned << "\n";
+        f << "characterCreated=" << (p.characterCreated ? 1 : 0) << "\n";
         f << "orgRole=" << p.orgRole << "\n";
         f << "ceoName=" << p.ceoName << "\n";
         f << "mcName=" << p.mcName << "\n";
@@ -305,6 +307,7 @@ public:
                 else if (k == "spawnPropertyId") p.spawnPropertyId = v;
                 else if (k == "contractsCompleted") p.contractsCompleted = std::stoi(v);
                 else if (k == "totalEarned") p.totalEarned = std::stoll(v);
+                else if (k == "characterCreated") p.characterCreated = (std::stoi(v) != 0);
                 else if (k == "orgRole") p.orgRole = (v == "CEO" || v == "MC") ? v : "NONE";
                 else if (k == "ceoName" && !v.empty()) p.ceoName = v;
                 else if (k == "mcName" && !v.empty()) p.mcName = v;

@@ -142,28 +142,32 @@ public:
             }
         }
 
-        // 4. Pin & configure interior entity sets BEFORE teleporting player inside (prevents REFRESH_INTERIOR deadlock!)
+        // 4. Pin & configure interior entity sets BEFORE teleporting player inside
+        // Only call REFRESH_INTERIOR when actually toggling entity sets (avoids RAGE rebuild stalls on base MLOs!)
         const auto& activeSets = staged ? def.entitySets : def.unsetupEntitySets;
+        bool hasAnySets = !def.unsetupEntitySets.empty() || !def.entitySets.empty();
         Interior intId = natives::GET_INTERIOR_AT_COORDS(def.interiorSpawnPos.x, def.interiorSpawnPos.y, def.interiorSpawnPos.z);
         bool refreshedPreTeleport = false;
         if (intId != 0) {
             natives::PIN_INTERIOR_IN_MEMORY(intId);
             natives::CAP_INTERIOR(intId, FALSE);
-            for (const auto& s : def.unsetupEntitySets) natives::DISABLE_INTERIOR_PROP(intId, s.c_str());
-            for (const auto& s : def.entitySets)        natives::DISABLE_INTERIOR_PROP(intId, s.c_str());
-            for (const auto& setName : activeSets)      natives::ENABLE_INTERIOR_PROP(intId, setName.c_str());
-            natives::REFRESH_INTERIOR(intId);
+            if (hasAnySets) {
+                for (const auto& s : def.unsetupEntitySets) natives::DISABLE_INTERIOR_PROP(intId, s.c_str());
+                for (const auto& s : def.entitySets)        natives::DISABLE_INTERIOR_PROP(intId, s.c_str());
+                for (const auto& setName : activeSets)      natives::ENABLE_INTERIOR_PROP(intId, setName.c_str());
+                natives::REFRESH_INTERIOR(intId);
+            }
             refreshedPreTeleport = true;
 
             uint64_t intStart = GetTickCount64();
-            while (!natives::IS_INTERIOR_READY(intId) && (GetTickCount64() - intStart) < 2000) {
+            while (!natives::IS_INTERIOR_READY(intId) && (GetTickCount64() - intStart) < 1500) {
                 Wait(20);
             }
             pinnedInteriorId = intId;
             Log("Interior %d ready pre-teleport (staged=%d, entitySets=%zu)", intId, staged ? 1 : 0, activeSets.size());
         }
 
-        // 5. Eject cleanly if in vehicle, teleport ped to interior spawn, and stream floor collision
+        // 5. Eject cleanly if in vehicle, teleport ped to interior spawn (NEVER set SET_ENTITY_LOAD_COLLISION_FLAG on ped — avoids synchronous RAGE hang!)
         Ped ped = natives::PLAYER_PED_ID();
         if (natives::IS_PED_IN_ANY_VEHICLE(ped, FALSE)) {
             Vehicle v = natives::GET_VEHICLE_PED_IS_IN(ped, FALSE);
@@ -171,7 +175,6 @@ public:
         }
         natives::CLEAR_PED_TASKS_IMMEDIATELY(ped);
         natives::FREEZE_ENTITY_POSITION(ped, TRUE);
-        natives::SET_ENTITY_LOAD_COLLISION_FLAG(ped, TRUE);
         natives::REQUEST_COLLISION_AT_COORD(def.interiorSpawnPos.x, def.interiorSpawnPos.y, def.interiorSpawnPos.z);
         natives::SET_ENTITY_COORDS(ped, def.interiorSpawnPos.x, def.interiorSpawnPos.y, def.interiorSpawnPos.z,
                                    FALSE, FALSE, FALSE, TRUE);
@@ -305,18 +308,22 @@ public:
     }
 
     void SetGpsRouteToProperty(const PropertyDef& def) {
+        SetGpsToCoord(def.exteriorPos, def.name, "walk into the blue door corona to enter");
+    }
+
+    void SetGpsToCoord(const Vector3& pos, const std::string& label, const std::string& hint = "enter the golden corona to start") {
         if (natives::DOES_BLIP_EXIST(gpsBlip)) {
             natives::REMOVE_BLIP(&gpsBlip);
             gpsBlip = 0;
         }
-        gpsBlip = natives::ADD_BLIP_FOR_COORD(def.exteriorPos.x, def.exteriorPos.y, def.exteriorPos.z);
+        gpsBlip = natives::ADD_BLIP_FOR_COORD(pos.x, pos.y, pos.z);
         natives::SET_BLIP_SPRITE(gpsBlip, 1);
-        natives::SET_BLIP_COLOUR(gpsBlip, 3);
+        natives::SET_BLIP_COLOUR(gpsBlip, 5);
         natives::SET_BLIP_ROUTE(gpsBlip, TRUE);
         natives::BEGIN_TEXT_COMMAND_SET_BLIP_NAME("STRING");
-        natives::ADD_TEXT_COMPONENT_SUBSTRING_PLAYER_NAME(def.name.c_str());
+        natives::ADD_TEXT_COMPONENT_SUBSTRING_PLAYER_NAME(label.c_str());
         natives::END_TEXT_COMMAND_SET_BLIP_NAME(gpsBlip);
-        natives::Notify("~b~GPS Set:~s~ " + def.name + " (walk into the blue door corona to enter).");
+        natives::Notify("~b~GPS Set:~s~ " + label + " (" + hint + ").");
     }
 
     void ApplyAppearance(Ped ped, const Appearance& a) {
@@ -495,8 +502,18 @@ public:
 
     void EnterPseudoOnline(SessionHost& host) {
         if (active) return;
+
+        // Require authoritative lso_backend handshake before launching session (when require_backend=1)
+        bool connected = host.ConnectToBackend();
+        if (!connected && OfflineSettings::Instance().requireBackend) {
+            natives::PLAY_SOUND_FRONTEND(-1, "ERROR", "HUD_FRONTEND_DEFAULT_SOUNDSET", TRUE);
+            natives::Notify("~r~Backend Server Required!~s~\nStart ~y~lso_backend~s~ before entering Los Santos Offline.");
+            Log("Blocked entering Los Santos Offline: lso_backend is not running (require_backend=1).");
+            return;
+        }
+
         ScopedBlockingWork blockingGuard;
-        Log("Entering Los Santos Offline (Pseudo-Online Mode)...");
+        Log("Entering Los Santos Offline (Authoritative Backend=%d)...", connected ? 1 : 0);
 
         CleanupPrologueIfActive();
         if (natives::IS_SCREEN_FADED_OUT()) {
@@ -974,7 +991,8 @@ public:
                                          0, 0, 0, 180.0f, 0, 0, 0.55f, 0.55f, 0.55f,
                                          r, g, b, 215, TRUE, TRUE, 2, FALSE, nullptr, nullptr, FALSE);
 
-                    if (dist2D < triggerDist && std::fabs(pPos.z - drawZ) < 4.5f && doorReady) {
+                    float doorTrigger = def.isPhysicalGarage ? (inVeh ? 9.5f : 6.0f) : triggerDist;
+                    if (dist2D < doorTrigger && std::fabs(pPos.z - drawZ) < 6.5f && doorReady) {
                         if (def.isPublicHub || host.profile.OwnsProperty(def.id)) {
                             auto* biz = host.profile.FindBusiness(def.id);
                             bool setupDone = (!def.isBusiness || (biz && biz->setupComplete));

@@ -49,7 +49,8 @@ public:
     DWORD openedAtMs = 0;
     DWORD closedAtMs = 0;
     DWORD lastRepeatMs = 0;
-    double priceMultiplier = 1.0;
+    double vehPriceMultiplier = 1.0;
+    double propPriceMultiplier = 1.0;
 
     std::vector<WebVehicleEntry> legendaryCars;
     std::vector<WebVehicleEntry> ssasaCars;
@@ -329,13 +330,23 @@ public:
         inp.browserOpen.store(true);
         inp.ClearNavKeys();
 
-        std::string multStr = BackendClient::Instance().QueryTunable("WEB_PRICE_MULTIPLIER", "1.0");
-        double parsed = std::strtod(multStr.c_str(), nullptr);
-        priceMultiplier = (parsed > 0.0 && parsed <= 10.0) ? parsed : 1.0;
+        BackendEconomyRates econ = BackendClient::Instance().QueryEconomy();
+        if (econ.synced) {
+            vehPriceMultiplier  = std::max(0.0, std::min(10.0, econ.vehPriceMult));
+            propPriceMultiplier = std::max(0.0, std::min(10.0, econ.propPriceMult));
+        } else {
+            std::string multStr = BackendClient::Instance().QueryTunable("WEB_PRICE_MULTIPLIER", "1.0");
+            double parsed = std::strtod(multStr.c_str(), nullptr);
+            double fb = (parsed > 0.0 && parsed <= 10.0) ? parsed : 1.0;
+            vehPriceMultiplier = fb;
+            propPriceMultiplier = fb;
+        }
 
         natives::PLAY_SOUND_FRONTEND(-1, "Click_Generic", "WEB_NAVIGATION_SOUNDS_PHONE", TRUE);
         BackendClient::Instance().Emit("WEB", "appinternet.c", "OPEN_EYEFIND", "OK",
-                                       "site=" + std::to_string(activeSiteIdx) + " mult=" + multStr);
+                                       "site=" + std::to_string(activeSiteIdx) +
+                                       " vehMult=" + std::to_string(vehPriceMultiplier) +
+                                       " propMult=" + std::to_string(propPriceMultiplier));
     }
 
     void Close() {
@@ -453,8 +464,12 @@ public:
         return out;
     }
 
-    int64_t ScaledPrice(int64_t basePrice) const {
-        return std::max<int64_t>(0, static_cast<int64_t>(std::llround(basePrice * priceMultiplier)));
+    int64_t ScaledVehiclePrice(int64_t basePrice) const {
+        return std::max<int64_t>(0, static_cast<int64_t>(std::llround(basePrice * vehPriceMultiplier)));
+    }
+
+    int64_t ScaledPropertyPrice(int64_t basePrice) const {
+        return std::max<int64_t>(0, static_cast<int64_t>(std::llround(basePrice * propPriceMultiplier)));
     }
 
     void Tick(SessionHost& host, WorldState& world, bool menuOpen) {
@@ -625,21 +640,16 @@ public:
             { 40, 125, 185}
         };
 
-        // Purchase / Set GPS action
+        // Purchase / Set GPS action (authoritatively executed through lso_backend TX_BUY_VEH / TX_BUY_PROP!)
         if (accept && rowCount > 0) {
             if (isVehicleSite) {
                 const auto& v = (*vehList)[selectedRow];
-                int64_t finalPrice = ScaledPrice(v.price);
-                std::string denyReason;
-                if (!BackendClient::Instance().AuthorizePurchase("VEHICLE", v.displayName, v.price,
-                                                                 host.TotalFunds(), finalPrice, denyReason)) {
-                    natives::PLAY_SOUND_FRONTEND(-1, "Click_Fail", "WEB_NAVIGATION_SOUNDS_PHONE", TRUE);
-                    natives::Notify("~r~Purchase Declined:~s~ " + denyReason);
-                } else {
-                    const auto& paint = paints[paintIdx];
+                const auto& paint = paints[paintIdx];
+                if (host.BuyVehicleByHash(v.modelHash, v.displayName, v.price,
+                                          paint.primary, paint.secondary, kSiteTitles[activeSiteIdx])) {
                     natives::PLAY_SOUND_FRONTEND(-1, "Click_Special", "WEB_NAVIGATION_SOUNDS_PHONE", TRUE);
-                    host.BuyVehicleByHash(v.modelHash, v.displayName, finalPrice,
-                                          paint.primary, paint.secondary, kSiteTitles[activeSiteIdx]);
+                } else {
+                    natives::PLAY_SOUND_FRONTEND(-1, "Click_Fail", "WEB_NAVIGATION_SOUNDS_PHONE", TRUE);
                 }
             } else {
                 const PropertyDef* def = propList[selectedRow];
@@ -647,23 +657,13 @@ public:
                     world.SetGpsRouteToProperty(*def);
                     natives::PLAY_SOUND_FRONTEND(-1, "WAYPOINT_SET", "HUD_FRONTEND_DEFAULT_SOUNDSET", TRUE);
                 } else {
-                    int64_t finalPrice = ScaledPrice(def->price);
-                    std::string denyReason;
-                    if (!BackendClient::Instance().AuthorizePurchase("PROPERTY", def->id, def->price,
-                                                                     host.TotalFunds(), finalPrice, denyReason)) {
-                        natives::PLAY_SOUND_FRONTEND(-1, "Click_Fail", "WEB_NAVIGATION_SOUNDS_PHONE", TRUE);
-                        natives::Notify("~r~Purchase Declined:~s~ " + denyReason);
+                    if (host.BuyProperty(def->id)) {
+                        natives::PLAY_SOUND_FRONTEND(-1, "Click_Special", "WEB_NAVIGATION_SOUNDS_PHONE", TRUE);
+                        BackendClient::Instance().Emit("WEB", "appinternet.c", "BUY_PROPERTY", "OK",
+                                                       def->id + " (" + def->name + ")");
+                        world.RefreshPropertyBlips(host.profile);
                     } else {
-                        int64_t savedDiff = def->price - finalPrice;
-                        if (savedDiff > 0) host.profile.bank += savedDiff;
-                        if (host.BuyProperty(def->id)) {
-                            natives::PLAY_SOUND_FRONTEND(-1, "Click_Special", "WEB_NAVIGATION_SOUNDS_PHONE", TRUE);
-                            BackendClient::Instance().Emit("WEB", "appinternet.c", "BUY_PROPERTY", "OK",
-                                                           def->id + " (" + def->name + ") $" + std::to_string(finalPrice));
-                            world.RefreshPropertyBlips(host.profile);
-                        } else if (savedDiff > 0) {
-                            host.profile.bank -= savedDiff;
-                        }
+                        natives::PLAY_SOUND_FRONTEND(-1, "Click_Fail", "WEB_NAVIGATION_SOUNDS_PHONE", TRUE);
                     }
                 }
             }
@@ -755,7 +755,7 @@ public:
 
             if (isVehicleSite) {
                 const auto& v = (*vehList)[i];
-                int64_t p = ScaledPrice(v.price);
+                int64_t p = ScaledVehiclePrice(v.price);
                 bool canAfford = (host.TotalFunds() >= p);
                 if (hasCommon) {
                     natives::DRAW_SPRITE("CommonMenu", "shop_garage_icon_a", 0.092f, ry, 0.018f, 0.028f, 0.0f,
@@ -770,7 +770,7 @@ public:
             } else {
                 const PropertyDef* def = propList[i];
                 bool owned = host.profile.OwnsProperty(def->id);
-                int64_t p = ScaledPrice(def->price);
+                int64_t p = ScaledPropertyPrice(def->price);
                 bool canAfford = (host.TotalFunds() >= p);
 
                 if (owned && hasCommon) {
@@ -811,7 +811,7 @@ public:
 
             if (isVehicleSite) {
                 const auto& v = (*vehList)[selectedRow];
-                int64_t p = ScaledPrice(v.price);
+                int64_t p = ScaledVehiclePrice(v.price);
 
                 // Authentic Rockstar Manufacturer Badge from MPCarHUD (when available)
                 if (const char* makeTxd = FindManufacturerTxd(v.makeSprite)) {
@@ -856,7 +856,7 @@ public:
                            cardX, 0.758f, 0.37f, 255, 255, 255, 255, 1, true, false);
             } else if (selProp) {
                 bool owned = host.profile.OwnsProperty(selProp->id);
-                int64_t p = ScaledPrice(selProp->price);
+                int64_t p = ScaledPropertyPrice(selProp->price);
                 bool canAfford = (host.TotalFunds() >= p);
 
                 DrawText2D(selProp->name, cardX - cardW * 0.45f, 0.402f, 0.39f, 255, 255, 255, 255, 1, false, false);

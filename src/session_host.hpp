@@ -1,6 +1,7 @@
 #pragma once
 
 #include "backend_client.hpp"
+#include "mission_passed.hpp"
 #include "profile.hpp"
 #include "natives.hpp"
 #include "settings.hpp"
@@ -111,14 +112,14 @@ inline const std::vector<PropertyDef>& PropertyCatalog() {
     static const std::vector<PropertyDef> catalog = {
         // --- DYNASTY 8 REAL ESTATE (Apartments, Penthouses, 10-Car Garages) ---
         {
-            "apt_del_perro", "Eclipse Towers Penthouse 3", "Safehouse", "safehouse", "dynasty8", 0,
+            "apt_del_perro", "Eclipse Towers, Apt 31", "Safehouse", "safehouse", "dynasty8", 0,
             Vector3(-773.48f, 310.63f, 84.70f), 180.0f,
-            Vector3(-784.4f, 315.76f, 217.64f), 270.0f, Vector3(-786.87f, 315.76f, 217.64f),
-            "apa_v_mp_h_01_a", {}, {}, true, false, false, false, 0, 0
+            Vector3(-774.01f, 342.04f, 196.69f), 180.0f, Vector3(-773.92f, 344.20f, 196.69f),
+            "", {}, {}, true, false, false, false, 0, 0
         },
         {
             "garage_eclipse", "Eclipse Towers 10-Car Garage", "Garage", "garage", "dynasty8", 0,
-            Vector3(-795.86f, 305.53f, 84.70f), 180.0f,
+            Vector3(-796.20f, 299.60f, 85.70f), 180.0f,
             Vector3(228.0f, -1003.2f, -99.0f), 0.0f, Vector3(240.3f, -1004.8f, -99.0f),
             "", {}, {}, true, false, true, true, 0, 0
         },
@@ -526,7 +527,38 @@ public:
     PlayerProfile profile;
     DWORD lastBusinessTickMs = 0;
     DWORD lastAutoSaveMs = 0;
+    DWORD lastHeartbeatMs = 0;
+    bool backendConnected = false;
     bool dirty = false;
+
+    void ApplyServerWallet(const BackendTxResult& res) {
+        if (!res.approved) return;
+        bool changed = (profile.bank != res.bank || profile.cash != res.cash ||
+                        profile.rp != res.rp || profile.rank != res.rank);
+        profile.bank = res.bank;
+        profile.cash = res.cash;
+        profile.rp   = res.rp;
+        profile.rank = std::max(1, res.rank);
+        if (changed) dirty = true;
+    }
+
+    bool ConnectToBackend() {
+        auto res = BackendClient::Instance().Handshake(
+            profile.playerId, profile.bank, profile.cash,
+            profile.rp, profile.rank, profile.ownedProperties);
+        if (res.approved) {
+            backendConnected = true;
+            ApplyServerWallet(res);
+            lastHeartbeatMs = natives::GET_GAME_TIMER();
+            SaveNow();
+            Log("Backend handshake OK: bank=%lld cash=%lld rp=%lld rank=%d",
+                (long long)profile.bank, (long long)profile.cash, (long long)profile.rp, profile.rank);
+            return true;
+        }
+        backendConnected = false;
+        Log("Backend handshake FAILED: %s", res.error.c_str());
+        return false;
+    }
 
     void Initialize() {
         config.Load();
@@ -557,8 +589,28 @@ public:
         return profile.bank + profile.cash;
     }
 
-    bool SpendFunds(int64_t amount) {
+    bool SpendFunds(int64_t amount, const std::string& reason = "Service Spend") {
         if (amount <= 0) return true;
+
+        auto res = BackendClient::Instance().TxSpend(profile.playerId, reason, amount);
+        if (res.backendReachable) {
+            backendConnected = true;
+            if (!res.approved) {
+                natives::Notify("~r~Transaction Declined:~s~ " + res.error);
+                return false;
+            }
+            ApplyServerWallet(res);
+            dirty = true;
+            SaveNow();
+            return true;
+        }
+
+        backendConnected = false;
+        if (OfflineSettings::Instance().requireBackend) {
+            natives::Notify("~r~Backend Offline:~s~ Start ~y~lso_backend~s~ to process transactions.");
+            return false;
+        }
+
         if (TotalFunds() < amount) return false;
         if (profile.bank >= amount) {
             profile.bank -= amount;
@@ -569,45 +621,64 @@ public:
         }
         dirty = true;
         SaveNow();
-        BackendClient::Instance().RosLocal("NETSHOPPING", "SERVICE_SPEND_LOCAL", "OK",
-                                           "-$" + std::to_string(amount) + " bank=$" + std::to_string(profile.bank));
-        BackendClient::Instance().State("PROFILE", "rank=" + std::to_string(profile.rank) +
-                                        " cash=" + std::to_string(profile.cash) +
-                                        " bank=" + std::to_string(profile.bank));
         return true;
     }
 
     void GrantReward(int64_t cashAmount, int64_t rpAmount, const std::string& reason, bool toBank = true) {
-        float payMult = OfflineSettings::Instance().payoutMultiplier;
-        int64_t finalCash = static_cast<int64_t>(cashAmount * payMult);
-        if (toBank) profile.bank += finalCash;
-        else profile.cash += finalCash;
+        int oldRank = profile.rank;
+        int64_t oldRp = profile.rp;
+        int64_t finalCash = cashAmount;
+        int64_t finalRp = rpAmount;
+        int64_t curFloor = 0;
+        int64_t nextCeil = oldRp + 800;
+
+        auto res = BackendClient::Instance().TxEarn(profile.playerId, reason, cashAmount, rpAmount, toBank);
+        if (res.backendReachable) {
+            backendConnected = true;
+            if (!res.approved) {
+                natives::Notify("~r~Reward Rejected:~s~ " + res.error);
+                return;
+            }
+            finalCash = res.finalAmount;
+            if (res.finalRp > 0) finalRp = res.finalRp;
+            curFloor = res.curRankRp;
+            nextCeil = res.nextRankRp;
+            ApplyServerWallet(res);
+        } else {
+            backendConnected = false;
+            if (OfflineSettings::Instance().requireBackend) {
+                natives::Notify("~r~Backend Offline:~s~ Start ~y~lso_backend~s~ to record rewards.");
+                return;
+            }
+            float payMult = OfflineSettings::Instance().payoutMultiplier;
+            finalCash = static_cast<int64_t>(cashAmount * payMult);
+            if (toBank) profile.bank += finalCash;
+            else profile.cash += finalCash;
+            profile.rp += finalRp;
+            profile.rank = PlayerProfile::ComputeRankFromRP(profile.rp);
+        }
 
         profile.totalEarned += finalCash;
-        int oldRank = profile.rank;
-        profile.rp += rpAmount;
-        profile.rank = PlayerProfile::ComputeRankFromRP(profile.rp);
-
         dirty = true;
         SaveNow();
 
-        BackendClient::Instance().RosLocal("NETSHOPPING", "SERVICE_EARN_LOCAL", "OK",
-                                           reason + " +$" + std::to_string(finalCash) +
-                                           " +" + std::to_string(rpAmount) + "RP bank=$" + std::to_string(profile.bank));
-        BackendClient::Instance().State("PROFILE", "rank=" + std::to_string(profile.rank) +
-                                        " cash=" + std::to_string(profile.cash) +
-                                        " bank=" + std::to_string(profile.bank));
-
         Log("Reward granted (%s): +$%lld, +%lld RP (Rank %d)", reason.c_str(),
-            (long long)finalCash, (long long)rpAmount, profile.rank);
+            (long long)finalCash, (long long)finalRp, profile.rank);
 
-        std::ostringstream oss;
-        oss << "~g~+$" << finalCash << "~s~  ~b~+" << rpAmount << " RP~s~\n" << reason;
-        natives::Notify(oss.str());
-
-        if (profile.rank > oldRank) {
-            natives::PLAY_SOUND_FRONTEND(-1, "RANK_UP", "HUD_AWARDS", TRUE);
-            natives::Notify("~b~RANK UP!~s~ You reached ~y~Rank " + std::to_string(profile.rank));
+        if (finalRp >= 100 && reason != "Bonus") {
+            MissionPassedOverlay::Instance().Show(
+                "MISSION PASSED", reason,
+                finalCash, finalRp,
+                oldRp, profile.rp, oldRank, profile.rank,
+                curFloor, nextCeil, 0);
+        } else {
+            std::ostringstream oss;
+            oss << "~g~+$" << finalCash << "~s~  ~b~+" << finalRp << " RP~s~\n" << reason;
+            natives::Notify(oss.str());
+            if (profile.rank > oldRank) {
+                natives::PLAY_SOUND_FRONTEND(-1, "RANK_UP", "HUD_AWARDS", TRUE);
+                natives::Notify("~b~RANK UP!~s~ You reached ~y~Rank " + std::to_string(profile.rank));
+            }
         }
     }
 
@@ -618,18 +689,37 @@ public:
             natives::Notify("~y~You already own " + def->name);
             return false;
         }
-        if (!OfflineSettings::Instance().enableMultiOwnership && def->isBusiness) {
-            for (const auto& other : PropertyCatalog()) {
-                if (other.businessType == def->businessType && profile.OwnsProperty(other.id)) {
-                    natives::Notify("~y~Multi-Ownership is disabled in Preferences (already own a " + def->businessType + ").");
-                    return false;
+
+        auto res = BackendClient::Instance().TxBuyProperty(profile.playerId, def->id, def->businessType, def->price);
+        if (res.backendReachable) {
+            backendConnected = true;
+            if (!res.approved) {
+                natives::PLAY_SOUND_FRONTEND(-1, "ERROR", "HUD_FRONTEND_DEFAULT_SOUNDSET", TRUE);
+                natives::Notify("~r~Purchase Declined:~s~ " + res.error);
+                return false;
+            }
+            ApplyServerWallet(res);
+        } else {
+            backendConnected = false;
+            if (OfflineSettings::Instance().requireBackend) {
+                natives::PLAY_SOUND_FRONTEND(-1, "ERROR", "HUD_FRONTEND_DEFAULT_SOUNDSET", TRUE);
+                natives::Notify("~r~Backend Offline:~s~ Start ~y~lso_backend~s~ to buy properties.");
+                return false;
+            }
+            if (!OfflineSettings::Instance().enableMultiOwnership && def->isBusiness) {
+                for (const auto& other : PropertyCatalog()) {
+                    if (other.businessType == def->businessType && profile.OwnsProperty(other.id)) {
+                        natives::Notify("~y~Multi-Ownership is disabled in Preferences.");
+                        return false;
+                    }
                 }
             }
+            if (!SpendFunds(def->price, "Buy " + def->name)) {
+                natives::Notify("~r~Insufficient funds!~s~ Need $" + std::to_string(def->price));
+                return false;
+            }
         }
-        if (!SpendFunds(def->price)) {
-            natives::Notify("~r~Insufficient funds!~s~ Need $" + std::to_string(def->price));
-            return false;
-        }
+
         profile.ownedProperties.push_back(propId);
         SyncOwnedBusinessesFromProperties();
         if (auto* b = profile.FindBusiness(propId)) {
@@ -663,10 +753,28 @@ public:
     bool BuyVehicleByHash(Hash modelHash, const std::string& displayName, int64_t price,
                           int primaryColor = 0, int secondaryColor = 0,
                           const std::string& websiteName = "eyefind") {
-        if (!SpendFunds(price)) {
-            natives::Notify("~r~Insufficient funds!~s~ Need $" + std::to_string(price));
-            return false;
+        auto res = BackendClient::Instance().TxBuyVehicle(profile.playerId, modelHash, displayName, price);
+        if (res.backendReachable) {
+            backendConnected = true;
+            if (!res.approved) {
+                natives::PLAY_SOUND_FRONTEND(-1, "ERROR", "HUD_FRONTEND_DEFAULT_SOUNDSET", TRUE);
+                natives::Notify("~r~Purchase Declined:~s~ " + res.error);
+                return false;
+            }
+            ApplyServerWallet(res);
+        } else {
+            backendConnected = false;
+            if (OfflineSettings::Instance().requireBackend) {
+                natives::PLAY_SOUND_FRONTEND(-1, "ERROR", "HUD_FRONTEND_DEFAULT_SOUNDSET", TRUE);
+                natives::Notify("~r~Backend Offline:~s~ Start ~y~lso_backend~s~ to buy vehicles.");
+                return false;
+            }
+            if (!SpendFunds(price, "Buy " + displayName)) {
+                natives::Notify("~r~Insufficient funds!~s~ Need $" + std::to_string(price));
+                return false;
+            }
         }
+
         GarageVehicle gv;
         gv.label = displayName;
         gv.modelHash = modelHash;
@@ -722,8 +830,23 @@ public:
     void DepositAllCash() {
         if (profile.cash <= 0) return;
         int64_t amt = profile.cash;
-        profile.bank += amt;
-        profile.cash = 0;
+        auto res = BackendClient::Instance().TxDeposit(profile.playerId, amt);
+        if (res.backendReachable) {
+            backendConnected = true;
+            if (!res.approved) {
+                natives::Notify("~r~Maze Bank:~s~ " + res.error);
+                return;
+            }
+            ApplyServerWallet(res);
+        } else {
+            backendConnected = false;
+            if (OfflineSettings::Instance().requireBackend) {
+                natives::Notify("~r~Backend Offline:~s~ Start ~y~lso_backend~s~ to deposit cash.");
+                return;
+            }
+            profile.bank += amt;
+            profile.cash = 0;
+        }
         dirty = true;
         SaveNow();
         natives::Notify("~g~Maze Bank:~s~ Deposited $" + std::to_string(amt));
@@ -732,6 +855,27 @@ public:
     void Tick(bool inPseudoOnline) {
         if (!inPseudoOnline) return;
         DWORD now = natives::GET_GAME_TIMER();
+
+        // Sync authoritative balance & session health with lso_backend every 5 seconds
+        if (now - lastHeartbeatMs >= 5000) {
+            lastHeartbeatMs = now;
+            auto hb = BackendClient::Instance().Heartbeat(profile.playerId);
+            if (hb.approved) {
+                if (!backendConnected) {
+                    natives::Notify("~g~Backend Reconnected:~s~ Authoritative transactions online.");
+                }
+                backendConnected = true;
+                ApplyServerWallet(hb);
+            } else if (!hb.backendReachable) {
+                if (backendConnected && OfflineSettings::Instance().requireBackend) {
+                    natives::Notify("~r~Backend Disconnected!~s~ Restart ~y~lso_backend~s~ to resume transactions.");
+                }
+                backendConnected = false;
+            } else {
+                // Backend restarted and lost session state -> re-handshake cleanly
+                ConnectToBackend();
+            }
+        }
 
         if (now - lastBusinessTickMs >= 15000) {
             float minutesElapsed = (now - lastBusinessTickMs) / 60000.0f;

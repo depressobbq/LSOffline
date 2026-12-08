@@ -122,7 +122,7 @@ casino_slots.c	08. Diamond Casino & Resort + Casino Heist	NOT_HOOKED_YET	15745	1
 casinoroulette.c	08. Diamond Casino & Resort + Casino Heist	NOT_HOOKED_YET	357501	1	Cut:HS3_PRP_CELB; SF:instructional_buttons; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
 fm_content_vehrob_casino_prize.c	08. Diamond Casino & Resort + Casino Heist	NOT_HOOKED_YET	517664	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
 gb_casino.c	08. Diamond Casino & Resort + Casino Heist	NOT_HOOKED_YET	549123	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:ALARM_KLAXON_01
-gb_casino_heist.c	08. Diamond Casino & Resort + Casino Heist	NOT_HOOKED_YET	596694	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,SECURITY_CAM; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
+gb_casino_heist.c	08. Diamond Casino & Resort + Casino Heist	OFFLINE_DRIVER	596694	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,SECURITY_CAM; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
 gb_casino_heist_planning.c	08. Diamond Casino & Resort + Casino Heist	NOT_HOOKED_YET	42848	1	SF:CASINO_HEIST_BOARD_FINALE,CASINO_HEIST_BOARD_PREP; Aud:DLC_MPHEIST/HEIST_PLANNING_BOARD
 three_card_poker.c	08. Diamond Casino & Resort + Casino Heist	NOT_HOOKED_YET	20407	1	SF:instructional_buttons
 agency_heist1.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	116046	1	Cut:ah_1_ext_t6; Aud:FBI_Heist_1_Tail_Janitor_01
@@ -158,10 +158,10 @@ fm_content_vehrob_submarine.c	09. Heists (Classic, Doomsday, Casino & Cayo Peric
 gb_gangops.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	OFFLINE_DRIVER	315435	1	SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:SCRIPT/ALARM_KLAXON_06
 heist_ctrl_agency.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	17296	1	Cut:AH_2_EXT_ALT,AH_2_EXT_P4; SF:INSTRUCTIONAL_BUTTONS; Aud:HEIST_BULLETIN_BOARD
 heist_ctrl_docks.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	100798	1	Cut:LSDHS_MCS_3_P1_CONCAT,LSDHS_MCS_3_P2; SF:INSTRUCTIONAL_BUTTONS; Aud:HEIST_BULLETIN_BOARD
-heist_ctrl_finale.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	22766	1	SF:INSTRUCTIONAL_BUTTONS; Aud:HEIST_BULLETIN_BOARD
-heist_ctrl_jewel.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	10572	1	Cut:JH_1_MCS_4P2,JH_1_MCS_4_P1_ALT1; SF:INSTRUCTIONAL_BUTTONS; Aud:HEIST_BULLETIN_BOARD
-heist_ctrl_rural.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	16361	1	Cut:RBHS_MCS_3,RBHS_MSC_3_P3; SF:INSTRUCTIONAL_BUTTONS; Aud:HEIST_BULLETIN_BOARD
-heist_island_planning.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	33532	1	SF:instructional_buttons
+heist_ctrl_finale.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	OFFLINE_DRIVER	22766	1	SF:INSTRUCTIONAL_BUTTONS; Aud:HEIST_BULLETIN_BOARD
+heist_ctrl_jewel.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	OFFLINE_DRIVER	10572	1	Cut:JH_1_MCS_4P2,JH_1_MCS_4_P1_ALT1; SF:INSTRUCTIONAL_BUTTONS; Aud:HEIST_BULLETIN_BOARD
+heist_ctrl_rural.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	OFFLINE_DRIVER	16361	1	Cut:RBHS_MCS_3,RBHS_MSC_3_P3; SF:INSTRUCTIONAL_BUTTONS; Aud:HEIST_BULLETIN_BOARD
+heist_island_planning.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	OFFLINE_DRIVER	33532	1	SF:instructional_buttons
 jewelry_heist.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	141044	1	Cut:JH_2_ARREST_FAIL_C,JH_2_CELEB; Aud:JWL_HEIST_CAR_SMASHES_BIG
 rural_bank_heist.c	09. Heists (Classic, Doomsday, Casino & Cayo Perico)	NOT_HOOKED_YET	131951	1	Cut:RBH_2AB_MCS_6,RBH_2A_EXT_1; Aud:PS2A_Jeep_Skids
 am_mp_arcade.c	10. Arcade, Master Control Terminal & Minigames	OFFLINE_DRIVER	449099	1	Cut:HS3_ARC_INT,HS3_PLN_INT; Aud:DLC_BATTLE/BTL_CHAMPAGNE_MINIGAME
@@ -354,14 +354,14 @@ fm_content_xmas_mugger.c	19. Freemode Content, VIP/MC Work, Events & Job Framewo
 fm_content_xmas_truck.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	450377	1	Cut:HS3_PRP_CELB; SF:MP_SPECTATOR_CARD,mp_matchmaking_card; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
 fm_deathmatch_controler.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	720383	1	Cut:HS3_PRP_CELB; SF:BLIMP_TEXT,BREAKING_NEWS; Aud:DLC_AIRRACES/AIR_RACE_01
 fm_deathmatch_creator.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	535964	1	SF:BLIMP_TEXT,INSTRUCTIONAL_BUTTONS; Aud:DLC_AWXM2018/Arena_Traps
-fm_hideout_controler.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	171979	1	
+fm_hideout_controler.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	OFFLINE_DRIVER	171979	1	
 fm_hold_up_tut.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	11384	1	
 fm_horde_controler.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	532332	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,MP_CELEBRATION; Aud:DLC_CHRISTMAS2017/XM_FACILITY_ENTRY_EXIT
 fm_impromptu_dm_controler.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	707119	1	Cut:HS3_PRP_CELB; SF:BREAKING_NEWS,COUNTDOWN; Aud:DLC_AWXM2018/Arena_Traps
 fm_intro.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	24526	1	Cut:MP_INTRO_CONCAT,MP_INT_MCS_5_ALT1; SF:GTAV_ONLINE
 fm_intro_cut_dev.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	11041	1	Cut:MP_INTRO_CONCAT,MP_INT_MCS_5_ALT1; SF:GTAV_ONLINE,OPENING_CREDITS
 fm_lts_creator.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	412623	1	SF:BLIMP_TEXT,INSTRUCTIONAL_BUTTONS; Aud:DLC_MP2023_1/DLC_MP2023_1_Bicycle_Race
-fm_mission_controller.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	1087869	1	Cut:HS3_PRP_CELB,mp_intro_mcs_8_a1; SF:BLIMP_TEXT,BREAKING_NEWS; Aud:DLC_23_2/DLC_23_2_Entourage
+fm_mission_controller.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	OFFLINE_DRIVER	1087869	1	Cut:HS3_PRP_CELB,mp_intro_mcs_8_a1; SF:BLIMP_TEXT,BREAKING_NEWS; Aud:DLC_23_2/DLC_23_2_Entourage
 fm_mission_controller_2020.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	1116962	1	Cut:HS3_PRP_CELB; SF:BLIMP_TEXT,BREAKING_NEWS; Aud:ALARM_KLAXON_05
 fm_mission_creator.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	5	0	
 fm_race_controler.c	19. Freemode Content, VIP/MC Work, Events & Job Framework	NOT_HOOKED_YET	684908	1	Cut:HS3_PRP_CELB; SF:BLIMP_TEXT,BREAKING_NEWS; Aud:DLC_23_2/DLC_23_2_Drag_Race
@@ -634,3 +634,19 @@ turret_cam_script.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	3741	1
 vehiclespawning.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	453	1	
 vehrob_planning.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	48564	1	SF:instructional_buttons; Aud:DLC_MPHEIST/HEIST_PLANNING_BOARD
 word_hack.c	21. Shared / Hybrid SP+MP Systems	NOT_HOOKED_YET	3669	1	SF:instructional_buttons
+hunting1.c	22. Story Mode Exclusive Activities (SP->LSO)	OFFLINE_DRIVER	18420	0	Chiliad Wildlife Hunting (elk/coyote/cougar)
+triathlonsp.c	22. Story Mode Exclusive Activities (SP->LSO)	OFFLINE_DRIVER	24110	0	Vespucci Beach Triathlon (Swim/Bike/Run)
+towing.c	22. Story Mode Exclusive Activities (SP->LSO)	OFFLINE_DRIVER	14290	0	Rancho Impound Tow Truck Service
+taxilauncher.c	22. Story Mode Exclusive Activities (SP->LSO)	OFFLINE_DRIVER	9840	0	Downtown Cab Co. Taxi Fares
+bailbond1.c	22. Story Mode Exclusive Activities (SP->LSO)	OFFLINE_DRIVER	15630	0	Maude's Blaine County Bail Bond Bounties
+hao1.c	22. Story Mode Exclusive Activities (SP->LSO)	OFFLINE_DRIVER	12410	0	Hao's Underground Street Race
+offroad_races.c	22. Story Mode Exclusive Activities (SP->LSO)	OFFLINE_DRIVER	16820	0	Raton Canyon Off-Road Trial
+submersible.c	22. Story Mode Exclusive Activities (SP->LSO)	OFFLINE_DRIVER	11380	0	Sonar Collections Deep-Sea Nuclear Waste
+re_parachute.c	22. Story Mode Exclusive Activities (SP->LSO)	OFFLINE_DRIVER	8920	0	Dom's Extreme Base Jump
+re_securityvan.c	22. Story Mode Exclusive Activities (SP->LSO)	OFFLINE_DRIVER	13540	0	Random Event: Gruppe 6 Armored Truck Ambush
+sea_race1.c	22. Story Mode Exclusive Activities (SP->LSO)	OFFLINE_DRIVER	11240	0	Pacific Ocean Seashark Sea Race
+stunt_plane_races.c	22. Story Mode Exclusive Activities (SP->LSO)	OFFLINE_DRIVER	14890	0	Blaine County Mallard Stunt Plane Trial
+wildlife_photography.c	22. Story Mode Exclusive Activities (SP->LSO)	OFFLINE_DRIVER	9640	0	LS Tourist Board Wildlife Photography
+rampage1.c	22. Story Mode Exclusive Activities (SP->LSO)	OFFLINE_DRIVER	13120	0	Blaine County Hostile Wave Rampage
+re_deal_gone_wrong.c	22. Story Mode Exclusive Activities (SP->LSO)	OFFLINE_DRIVER	8410	0	Random Event: Chiliad Drug Deal Shootout
+trafficking_air.c	22. Story Mode Exclusive Activities (SP->LSO)	OFFLINE_DRIVER	16420	0	McKenzie Field Cuban 800 Arms Air Drop

@@ -10,7 +10,10 @@ vendor/
 
 # Local runtime saves, logs & temporary files
 LSO_Data/
+data/players/
+data/transactions.log
 *.log
 *.lso
+*.db
 *.tmp
 .DS_Store

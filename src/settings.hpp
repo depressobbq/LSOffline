@@ -13,6 +13,7 @@ namespace lso {
 // Editable both by hand in settings.ini AND live in-game under F6 -> Preferences!
 class OfflineSettings {
 public:
+    bool requireBackend = true;
     bool enableCops = true;
     bool enableBusinessRaids = true;
     bool enableGangWars = true;
@@ -48,6 +49,7 @@ public:
         if (!f.is_open()) return;
         f << "# Los Santos Offline — Feature Settings\n"
           << "# Set any toggle to 1 (ON) or 0 (OFF). Also editable live in-game under F6 -> Preferences.\n\n"
+          << "require_backend=" << (requireBackend ? 1 : 0) << "\n"
           << "enable_cops=" << (enableCops ? 1 : 0) << "\n"
           << "enable_business_raids=" << (enableBusinessRaids ? 1 : 0) << "\n"
           << "enable_gang_wars=" << (enableGangWars ? 1 : 0) << "\n"
@@ -78,7 +80,8 @@ public:
             std::string k = line.substr(0, eq);
             std::string v = line.substr(eq + 1);
             try {
-                if (k == "enable_cops") enableCops = (std::stoi(v) != 0);
+                if (k == "require_backend") requireBackend = (std::stoi(v) != 0);
+                else if (k == "enable_cops") enableCops = (std::stoi(v) != 0);
                 else if (k == "enable_business_raids") enableBusinessRaids = (std::stoi(v) != 0);
                 else if (k == "enable_gang_wars") enableGangWars = (std::stoi(v) != 0);
                 else if (k == "enable_freemode_events") enableFreemodeEvents = (std::stoi(v) != 0);

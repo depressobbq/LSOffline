@@ -1,14 +1,18 @@
+#include "character_creator.hpp"
 #include "contacts.hpp"
 #include "contracts.hpp"
 #include "freemode_events.hpp"
+#include "heists.hpp"
 #include "ifruit_phone.hpp"
 #include "menu.hpp"
+#include "mission_passed.hpp"
 #include "mp_traffic.hpp"
 #include "natives.hpp"
 #include "pause_hook.hpp"
 #include "profile.hpp"
 #include "session_host.hpp"
 #include "shv_bridge.hpp"
+#include "sp_activities.hpp"
 #include "web_browser.hpp"
 #include "world_state.hpp"
 
@@ -20,12 +24,15 @@ void LsoScriptMain() {
     lso::SessionHost host;
     lso::WorldState world;
     lso::ContractManager contracts;
+    lso::SpActivityManager spActivities;
+    lso::HeistManager heists;
     lso::FreemodeEvents events;
     lso::MpWorldVehicles mpTraffic;
     lso::NativeIFruitPhone ifruitPhone;
     lso::NativePauseMenuHook pauseHook;
     lso::InteractionMenu menu;
     lso::InGameWebBrowser webBrowser;
+    lso::PoliceLineupCreator charCreator;
 
     host.Initialize();
     lso::ScriptLoader::OnPluginAttach();
@@ -33,6 +40,24 @@ void LsoScriptMain() {
 
     while (true) {
         lso::PauseRuntime::Instance().Heartbeat();
+        if (charCreator.active) {
+            charCreator.Tick(host, world);
+            lso::Wait(0);
+            continue;
+        }
+        if (world.active && !host.profile.characterCreated) {
+            charCreator.EnterCreator(host, world);
+            lso::Wait(0);
+            continue;
+        }
+        if (menu.openCharCreatorRequested) {
+            menu.openCharCreatorRequested = false;
+            if (!world.currentInteriorPropId.empty()) world.ExitPropertyInterior();
+            charCreator.EnterCreator(host, world);
+            lso::Wait(0);
+            continue;
+        }
+
         pauseHook.Tick(host, world, contracts, events);
         host.Tick(world.active);
         world.Tick(host, menu.open || webBrowser.open);
@@ -57,6 +82,9 @@ void LsoScriptMain() {
         webBrowser.Tick(host, world, menu.open);
         ifruitPhone.Tick(host, world, contracts, menu.open || webBrowser.open);
         contracts.Tick(host, world.active, inInterior);
+        spActivities.Tick(host, world.active, inInterior, menu.open || webBrowser.open);
+        heists.Tick(host, world.active);
+        lso::MissionPassedOverlay::Instance().Tick();
 
         if (!contracts.justTriggeredRaidBizId.empty()) {
             std::string raidBiz = contracts.justTriggeredRaidBizId;
@@ -86,11 +114,11 @@ void LsoScriptMain() {
             ifruitPhone.QueueSetupCompleteCall(doneBiz);
         }
 
-        // Pause ambient DLC traffic while a mission is active so 100% of streaming pool serves mission vehicles & guards!
-        mpTraffic.Tick(world.active && lso::OfflineSettings::Instance().enableDlcTraffic && !contracts.IsActive(), inInterior);
+        // Pause ambient DLC traffic while a mission, story activity, or heist is active so 100% of streaming pool serves mission assets!
+        mpTraffic.Tick(world.active && lso::OfflineSettings::Instance().enableDlcTraffic && !contracts.IsActive() && !spActivities.IsActive() && !heists.IsActive(), inInterior);
         events.Tick(host, world.active, inInterior);
         if (!webBrowser.open) {
-            menu.Tick(host, world, contracts, events);
+            menu.Tick(host, world, contracts, events, spActivities, heists);
         }
         lso::Wait(0);
     }

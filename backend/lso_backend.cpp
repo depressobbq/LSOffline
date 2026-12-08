@@ -1,20 +1,31 @@
-// Los Santos Offline — Standalone Local Authoritative Backend & Live GTAO Script Inspector
+// Los Santos Offline — Standalone Authoritative Multi-Player Local Backend Server
 // Runs natively on Linux alongside GTA V (Story Mode -nobattleye):
-//   - 127.0.0.1:47510 (UDP Telemetry): receives live GTAO script calls, ROS->Local swaps,
-//     audio/cutscene/interior/web events, and unhandled misses from LSO.asi.
-//   - 127.0.0.1:47511 (UDP Local RPC): two-way authoritative local host serving tunables
-//     (`GET_TUNABLE`), verifying Eyefind Web Browser purchases (`BUY_CHECK`), and health checks (`PING`).
+//   - 127.0.0.1:47510 (UDP Telemetry): receives live script calls, audio/cutscene/interior/web
+//     events, and ROS->Local telemetry from LSO.asi.
+//   - 127.0.0.1:47511 (UDP Authoritative RPC): required session, economy, RP, Story Activity,
+//     and Heist authority with multi-player / multi-character UUID persistence:
+//       HELLO / HEARTBEAT / PING / LIST_CHARS
+//       TX_SPEND / TX_EARN / TX_BUY_PROP / TX_BUY_VEH / TX_DEPOSIT
+//       GET_ECONOMY / GET_TUNABLE / GET_ACTIVITIES / ACT_START / ACT_COMPLETE
+//       HEIST_LIST / HEIST_START_PREP / HEIST_COMPLETE_PREP / HEIST_START_FINALE / HEIST_COMPLETE_FINALE
 //
-// Strictly offline Story Mode architecture: zero Shark Cards, zero ROS auth, zero Social Club,
-// zero anti-cheat interaction.
+// Editable config files in data/config/ (hot-reloadable via 'reload' console command):
+//   - data/config/server.ini      (ports, server name, logging, persistence paths)
+//   - data/config/economy.ini     (global prices, payouts, real-world RP rates, rules)
+//   - data/config/activities.ini  (17 Story Mode & side activities: enabled, payout, RP, cooldown)
+//   - data/config/heists.ini      (6 scaffolded Heists: setup cost, preps, finale cash & RP)
 
 #include <arpa/inet.h>
+#include <dirent.h>
+#include <limits.h>
 #include <netinet/in.h>
 #include <poll.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <cmath>
 #include <csignal>
@@ -27,6 +38,7 @@
 #include <iomanip>
 #include <iostream>
 #include <map>
+#include <set>
 #include <sstream>
 #include <string>
 #include <unordered_map>
@@ -56,7 +68,6 @@ struct GtaoModuleInfo {
     bool hasRosNet = false;
     std::string assets;
 
-    // Live runtime counters from LSO.asi
     uint64_t callCount = 0;
     std::string lastDetail;
     std::string lastResult;
@@ -70,12 +81,78 @@ struct RosCallRecord {
     std::string lastPayload;
 };
 
-struct WebPurchaseRecord {
+struct TransactionRecord {
+    uint64_t id = 0;
     std::string time;
-    std::string kind;   // VEHICLE or PROPERTY
-    std::string itemId;
-    int64_t price = 0;
-    std::string decision; // APPROVED / DENIED
+    std::string playerUuid;
+    std::string type;     // SPEND, EARN, BUY_PROP, BUY_VEH, DEPOSIT, SP_ACT, HEIST_PREP, HEIST_FIN, ADMIN
+    std::string item;
+    int64_t deltaCash = 0;
+    int64_t deltaRp = 0;
+    int64_t balanceAfter = 0;
+    std::string status;   // APPROVED / DENIED
+};
+
+struct SpActivityConfig {
+    std::string id;
+    std::string name;
+    std::string script;
+    bool enabled = true;
+    int64_t payout = 15000;
+    int64_t rp = 1500;
+    int cooldownSec = 15;
+    uint64_t totalServerRuns = 0;
+};
+
+struct HeistConfig {
+    std::string id;
+    std::string name;
+    std::string script;
+    bool enabled = true;
+    int64_t setupCost = 25000;
+    int prepCount = 2;
+    int64_t prepPayout = 25000;
+    int64_t prepRp = 2500;
+    int64_t finalePayout = 250000;
+    int64_t finaleRp = 6000;
+    int cooldownSec = 60;
+    std::vector<std::string> prepNames;
+};
+
+struct PlayerActivityStat {
+    int completions = 0;
+    int64_t bestScore = 0;
+    int bestTimeSec = 0;
+    uint64_t lastCompletedEpoch = 0;
+};
+
+struct PlayerHeistState {
+    uint32_t prepMask = 0;
+    bool setupPaid = false;
+    int completions = 0;
+    int bestTimeSec = 0;
+    uint64_t lastFinaleEpoch = 0;
+};
+
+struct PlayerRecord {
+    std::string uuid;        // Deterministic hash UUID: lso-xxxxxxxx-xxxxxxxx
+    std::string playerId;    // Client profile identifier
+    std::string accountId;   // Owner account key (supports multiple characters per player)
+    std::string displayName = "Los Santos Citizen";
+    int charSlot = 0;
+
+    int64_t bank = 250000;
+    int64_t cash = 25000;
+    int64_t rp = 0;
+    int rank = 1;
+
+    std::set<std::string> ownedProps;
+    std::map<std::string, std::string> propTypeById;
+    std::map<std::string, PlayerActivityStat> activityStats;
+    std::map<std::string, PlayerHeistState> heistStats;
+
+    uint64_t lastHeartbeatEpoch = 0;
+    bool online = false;
 };
 
 std::string NowTimeStr() {
@@ -87,6 +164,19 @@ std::string NowTimeStr() {
     return buf;
 }
 
+bool FileExists(const std::string& p) {
+    struct stat st{};
+    return (::stat(p.c_str(), &st) == 0);
+}
+
+std::string Trim(const std::string& s) {
+    size_t a = 0;
+    while (a < s.size() && std::isspace(static_cast<unsigned char>(s[a]))) a++;
+    size_t b = s.size();
+    while (b > a && std::isspace(static_cast<unsigned char>(s[b - 1]))) b--;
+    return s.substr(a, b - a);
+}
+
 std::vector<std::string> Split(const std::string& s, char delim) {
     std::vector<std::string> out;
     std::stringstream ss(s);
@@ -95,36 +185,166 @@ std::vector<std::string> Split(const std::string& s, char delim) {
     return out;
 }
 
+// Deterministic 64-bit UUID hash (FNV-1a + SplitMix64 avalanche) for player/character differentiation
+std::string HashPlayerUuid(const std::string& rawKey) {
+    if (rawKey.rfind("lso-", 0) == 0 && rawKey.size() == 21 && rawKey[12] == '-') {
+        return rawKey;
+    }
+    uint64_t h = 14695981039346656037ULL;
+    for (unsigned char c : rawKey) {
+        h ^= static_cast<uint64_t>(c);
+        h *= 1099511628211ULL;
+    }
+    h ^= (h >> 30);
+    h *= 0xbf58476d1ce4e5b9ULL;
+    h ^= (h >> 27);
+    h *= 0x94d049bb133111ebULL;
+    h ^= (h >> 31);
+    char buf[32];
+    std::snprintf(buf, sizeof(buf), "lso-%08x-%08x",
+                  static_cast<uint32_t>(h >> 32),
+                  static_cast<uint32_t>(h & 0xFFFFFFFFULL));
+    return buf;
+}
+
+// Authentic GTA Online cumulative RP thresholds!
+// Rank 1..20 use the exact real GTAO table; Rank 21+ follows GTAO's real quadratic progression curve.
+int64_t RpThresholdForRank(int rank) {
+    static constexpr int64_t kExactLow[21] = {
+        0,      // unused
+        0,      // Rank 1
+        800,    // Rank 2
+        2100,   // Rank 3
+        3800,   // Rank 4
+        6100,   // Rank 5
+        9500,   // Rank 6
+        12500,  // Rank 7
+        16000,  // Rank 8
+        19800,  // Rank 9
+        24000,  // Rank 10
+        28500,  // Rank 11
+        33400,  // Rank 12
+        38700,  // Rank 13
+        44200,  // Rank 14
+        50200,  // Rank 15
+        56400,  // Rank 16
+        63000,  // Rank 17
+        69900,  // Rank 18
+        77100,  // Rank 19
+        84700   // Rank 20
+    };
+    if (rank <= 1) return 0;
+    if (rank <= 20) return kExactLow[rank];
+    int64_t r = rank;
+    // Matches GTA Online closely: Rank 50 ~= 448,800 RP, Rank 100 ~= 1,584,350 RP
+    int64_t delta = r - 20;
+    return 84700 + delta * 7900 + (delta * (delta - 1) / 2) * 300;
+}
+
+int ComputeRankFromRP(int64_t totalRp) {
+    if (totalRp < 800) return 1;
+    int lo = 1, hi = 8000;
+    while (lo < hi) {
+        int mid = lo + (hi - lo + 1) / 2;
+        if (RpThresholdForRank(mid) <= totalRp) lo = mid;
+        else hi = mid - 1;
+    }
+    return lo;
+}
+
+std::string ResolveDataDir(const std::string& cliArg) {
+    if (!cliArg.empty() && FileExists(cliArg + "/gtao_modules.tsv")) return cliArg;
+    if (FileExists("./data/gtao_modules.tsv")) return "./data";
+    if (FileExists("../data/gtao_modules.tsv")) return "../data";
+
+    char exeBuf[PATH_MAX] = {};
+    ssize_t len = ::readlink("/proc/self/exe", exeBuf, sizeof(exeBuf) - 1);
+    if (len > 0) {
+        exeBuf[len] = '\0';
+        std::string exePath(exeBuf);
+        auto slash = exePath.find_last_of('/');
+        if (slash != std::string::npos) {
+            std::string exeDir = exePath.substr(0, slash);
+            if (FileExists(exeDir + "/data/gtao_modules.tsv")) return exeDir + "/data";
+            if (FileExists(exeDir + "/../data/gtao_modules.tsv")) return exeDir + "/../data";
+        }
+    }
+    return cliArg.empty() ? "./data" : cliArg;
+}
+
 class BackendServer {
 public:
-    static constexpr uint16_t kPort = 47510;
-    static constexpr uint16_t kRpcPort = 47511;
+    static constexpr uint16_t kDefaultPort = 47510;
+    static constexpr uint16_t kDefaultRpcPort = 47511;
 
+    uint16_t telemetryPort = kDefaultPort;
+    uint16_t rpcPort = kDefaultRpcPort;
+    std::string serverName = "Los Santos Offline Local Server";
+    std::string motd = "Welcome to Los Santos Offline";
+    bool allowAdminCommands = true;
+    bool trackSpActivities = true;
+    bool verboseStream = true;
+
+    std::string resolvedDataDir;
+    std::string configDir;
+    std::string serverConfigPath;
+    std::string economyConfigPath;
+    std::string activitiesConfigPath;
+    std::string heistsConfigPath;
     std::string tunablesPath;
+    std::string playersDir;
+    std::string txLogPath;
+
     std::vector<GtaoModuleInfo> modules;
     std::unordered_map<std::string, size_t> moduleByName;
+    std::map<std::string, std::string> serverCfg;
     std::map<std::string, std::string> tunables;
-    std::map<std::string, RosCallRecord> rosCalls;
-    std::vector<WebPurchaseRecord> webLedger;
+    std::map<std::string, SpActivityConfig> spActivities;
+    std::vector<std::string> spActivityOrder;
+    std::map<std::string, HeistConfig> heists;
+    std::vector<std::string> heistOrder;
 
-    bool clientConnected = false;
-    bool verboseStream = true;
-    std::string activeMode = "Story Mode (waiting for LSO.asi)";
+    // Multi-Player / Multi-Character Database keyed by deterministic UUID (`lso-xxxxxxxx-xxxxxxxx`)
+    std::map<std::string, PlayerRecord> playersByUuid;
+    std::unordered_map<std::string, std::string> playerIdToUuid;
+    std::string activePlayerUuid;
+
+    std::map<std::string, RosCallRecord> rosCalls;
+    std::vector<TransactionRecord> txLedger;
+
+    std::string activeMode = "Waiting for LSO.asi handshake";
     std::string activeInterior = "Exterior";
     std::string activeMission = "None";
-    int64_t cash = 0;
-    int64_t bank = 0;
-    int rank = 0;
 
     uint64_t totalEvents = 0;
     uint64_t totalRosSwapped = 0;
     uint64_t totalRpcServed = 0;
+    uint64_t totalTxApproved = 0;
+    uint64_t totalTxDenied = 0;
     uint64_t totalMisses = 0;
+    uint64_t nextTxId = 1;
     std::string lastPacketTime = "never";
+
+    bool LoadKeyValueFile(const std::string& path, std::map<std::string, std::string>& dest) {
+        std::ifstream f(path);
+        if (!f) return false;
+        std::string line;
+        while (std::getline(f, line)) {
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            std::string t = Trim(line);
+            if (t.empty() || t[0] == '#' || t[0] == ';') continue;
+            auto eq = t.find('=');
+            if (eq == std::string::npos) continue;
+            dest[Trim(t.substr(0, eq))] = Trim(t.substr(eq + 1));
+        }
+        return true;
+    }
 
     bool LoadManifest(const std::string& path) {
         std::ifstream f(path);
         if (!f) return false;
+        modules.clear();
+        moduleByName.clear();
         std::string line;
         while (std::getline(f, line)) {
             if (line.empty() || line[0] == '#') continue;
@@ -148,30 +368,205 @@ public:
         return !modules.empty();
     }
 
-    bool LoadTunables(const std::string& path) {
-        tunablesPath = path;
+    void LoadServerConfig(const std::string& path) {
+        serverConfigPath = path;
+        serverCfg.clear();
+        if (!LoadKeyValueFile(path, serverCfg)) return;
+        if (serverCfg.count("SERVER_NAME")) serverName = serverCfg["SERVER_NAME"];
+        if (serverCfg.count("MOTD")) motd = serverCfg["MOTD"];
+        if (serverCfg.count("TELEMETRY_PORT")) {
+            int p = std::atoi(serverCfg["TELEMETRY_PORT"].c_str());
+            if (p > 1024 && p < 65535) telemetryPort = static_cast<uint16_t>(p);
+        }
+        if (serverCfg.count("RPC_PORT")) {
+            int p = std::atoi(serverCfg["RPC_PORT"].c_str());
+            if (p > 1024 && p < 65535) rpcPort = static_cast<uint16_t>(p);
+        }
+        if (serverCfg.count("VERBOSE_LOG")) verboseStream = (std::atoi(serverCfg["VERBOSE_LOG"].c_str()) != 0);
+        if (serverCfg.count("ALLOW_ADMIN_COMMANDS")) allowAdminCommands = (std::atoi(serverCfg["ALLOW_ADMIN_COMMANDS"].c_str()) != 0);
+        if (serverCfg.count("TRACK_SP_ACTIVITIES")) trackSpActivities = (std::atoi(serverCfg["TRACK_SP_ACTIVITIES"].c_str()) != 0);
+        if (serverCfg.count("SAVE_PLAYERS_DIR") && !serverCfg["SAVE_PLAYERS_DIR"].empty()) {
+            playersDir = resolvedDataDir + "/" + serverCfg["SAVE_PLAYERS_DIR"];
+        }
+        if (serverCfg.count("TX_LOG_FILE") && !serverCfg["TX_LOG_FILE"].empty()) {
+            txLogPath = resolvedDataDir + "/" + serverCfg["TX_LOG_FILE"];
+        }
+    }
+
+    void LoadActivitiesConfig(const std::string& path) {
+        activitiesConfigPath = path;
+        std::map<std::string, uint64_t> prevRuns;
+        for (const auto& kv : spActivities) prevRuns[kv.first] = kv.second.totalServerRuns;
+        spActivities.clear();
+        spActivityOrder.clear();
+
         std::ifstream f(path);
-        if (!f) return false;
+        if (!f) return;
         std::string line;
         while (std::getline(f, line)) {
-            if (line.empty() || line[0] == '#') continue;
-            auto eq = line.find('=');
-            if (eq == std::string::npos) continue;
-            tunables[line.substr(0, eq)] = line.substr(eq + 1);
+            std::string t = Trim(line);
+            if (t.empty() || t[0] == '#' || t[0] == ';') continue;
+            auto dot = t.find('.');
+            auto eq = t.find('=');
+            if (dot == std::string::npos || eq == std::string::npos || dot > eq) continue;
+            std::string id = Trim(t.substr(0, dot));
+            std::string field = Trim(t.substr(dot + 1, eq - dot - 1));
+            std::string val = Trim(t.substr(eq + 1));
+            if (id.empty()) continue;
+
+            if (!spActivities.count(id)) {
+                SpActivityConfig cfg;
+                cfg.id = id;
+                cfg.name = id;
+                cfg.script = id + ".c";
+                if (prevRuns.count(id)) cfg.totalServerRuns = prevRuns[id];
+                spActivities[id] = cfg;
+                spActivityOrder.push_back(id);
+            }
+            auto& a = spActivities[id];
+            if (field == "enabled") a.enabled = (std::atoi(val.c_str()) != 0);
+            else if (field == "name") a.name = val;
+            else if (field == "script") a.script = val;
+            else if (field == "payout") a.payout = std::max<int64_t>(0, std::strtoll(val.c_str(), nullptr, 10));
+            else if (field == "rp") a.rp = std::max<int64_t>(0, std::strtoll(val.c_str(), nullptr, 10));
+            else if (field == "cooldown_sec") a.cooldownSec = std::max(0, std::atoi(val.c_str()));
+        }
+    }
+
+    bool SaveActivitiesConfig() const {
+        if (activitiesConfigPath.empty()) return false;
+        std::ofstream f(activitiesConfigPath, std::ios::trunc);
+        if (!f) return false;
+        f << "# Los Santos Offline — Story Mode & Side Activities (data/config/activities.ini)\n"
+          << "# Edit enabled (1/0), payout ($), rp, or cooldown_sec and type 'reload' in lso_backend!\n\n";
+        for (const auto& id : spActivityOrder) {
+            auto it = spActivities.find(id);
+            if (it == spActivities.end()) continue;
+            const auto& a = it->second;
+            f << a.id << ".enabled=" << (a.enabled ? 1 : 0) << "\n"
+              << a.id << ".name=" << a.name << "\n"
+              << a.id << ".script=" << a.script << "\n"
+              << a.id << ".payout=" << a.payout << "\n"
+              << a.id << ".rp=" << a.rp << "\n"
+              << a.id << ".cooldown_sec=" << a.cooldownSec << "\n\n";
+        }
+        return true;
+    }
+
+    void LoadHeistsConfig(const std::string& path) {
+        heistsConfigPath = path;
+        heists.clear();
+        heistOrder.clear();
+
+        std::ifstream f(path);
+        if (!f) return;
+        std::string line;
+        while (std::getline(f, line)) {
+            std::string t = Trim(line);
+            if (t.empty() || t[0] == '#' || t[0] == ';') continue;
+            auto dot = t.find('.');
+            auto eq = t.find('=');
+            if (dot == std::string::npos || eq == std::string::npos || dot > eq) continue;
+            std::string id = Trim(t.substr(0, dot));
+            std::string field = Trim(t.substr(dot + 1, eq - dot - 1));
+            std::string val = Trim(t.substr(eq + 1));
+            if (id.empty()) continue;
+
+            if (!heists.count(id)) {
+                HeistConfig hc;
+                hc.id = id;
+                hc.name = id;
+                hc.script = "fm_mission_controller.c";
+                heists[id] = hc;
+                heistOrder.push_back(id);
+            }
+            auto& h = heists[id];
+            if (field == "enabled") h.enabled = (std::atoi(val.c_str()) != 0);
+            else if (field == "name") h.name = val;
+            else if (field == "script") h.script = val;
+            else if (field == "setup_cost") h.setupCost = std::max<int64_t>(0, std::strtoll(val.c_str(), nullptr, 10));
+            else if (field == "prep_count") h.prepCount = std::max(1, std::min(6, std::atoi(val.c_str())));
+            else if (field == "prep_payout") h.prepPayout = std::max<int64_t>(0, std::strtoll(val.c_str(), nullptr, 10));
+            else if (field == "prep_rp") h.prepRp = std::max<int64_t>(0, std::strtoll(val.c_str(), nullptr, 10));
+            else if (field == "finale_payout") h.finalePayout = std::max<int64_t>(0, std::strtoll(val.c_str(), nullptr, 10));
+            else if (field == "finale_rp") h.finaleRp = std::max<int64_t>(0, std::strtoll(val.c_str(), nullptr, 10));
+            else if (field == "cooldown_sec") h.cooldownSec = std::max(0, std::atoi(val.c_str()));
+            else if (field == "preps") h.prepNames = Split(val, '|');
+        }
+        for (auto& kv : heists) {
+            auto& h = kv.second;
+            while (static_cast<int>(h.prepNames.size()) < h.prepCount) {
+                h.prepNames.push_back("Prep Mission " + std::to_string(h.prepNames.size() + 1));
+            }
+        }
+    }
+
+    bool SaveHeistsConfig() const {
+        if (heistsConfigPath.empty()) return false;
+        std::ofstream f(heistsConfigPath, std::ios::trunc);
+        if (!f) return false;
+        f << "# Los Santos Offline — Heists Scaffolding Config (data/config/heists.ini)\n"
+          << "# Edit anytime and type 'reload' in lso_backend!\n\n";
+        for (const auto& id : heistOrder) {
+            auto it = heists.find(id);
+            if (it == heists.end()) continue;
+            const auto& h = it->second;
+            f << h.id << ".enabled=" << (h.enabled ? 1 : 0) << "\n"
+              << h.id << ".name=" << h.name << "\n"
+              << h.id << ".script=" << h.script << "\n"
+              << h.id << ".setup_cost=" << h.setupCost << "\n"
+              << h.id << ".prep_count=" << h.prepCount << "\n"
+              << h.id << ".prep_payout=" << h.prepPayout << "\n"
+              << h.id << ".prep_rp=" << h.prepRp << "\n"
+              << h.id << ".finale_payout=" << h.finalePayout << "\n"
+              << h.id << ".finale_rp=" << h.finaleRp << "\n"
+              << h.id << ".cooldown_sec=" << h.cooldownSec << "\n"
+              << h.id << ".preps=";
+            for (size_t i = 0; i < h.prepNames.size(); ++i) {
+                if (i) f << "|";
+                f << h.prepNames[i];
+            }
+            f << "\n\n";
         }
         return true;
     }
 
     bool SaveTunables() const {
-        if (tunablesPath.empty()) return false;
-        std::ofstream f(tunablesPath, std::ios::trunc);
-        if (!f) return false;
-        f << "# Los Santos Offline - Local Replacement for GTA Online Cloud Tunables (Global_262145)\n"
-          << "# Served locally via 127.0.0.1:47511 without Rockstar Online Services (ROS)\n";
-        for (const auto& kv : tunables) {
-            f << kv.first << "=" << kv.second << "\n";
+        bool ok = false;
+        if (!economyConfigPath.empty()) {
+            std::ofstream f(economyConfigPath, std::ios::trunc);
+            if (f) {
+                f << "# Los Santos Offline — Global Economy & RP Rates (data/config/economy.ini)\n"
+                  << "# Edit anytime and type 'reload' in lso_backend!\n";
+                for (const auto& kv : tunables) f << kv.first << "=" << kv.second << "\n";
+                ok = true;
+            }
         }
-        return true;
+        if (!tunablesPath.empty()) {
+            std::ofstream f(tunablesPath, std::ios::trunc);
+            if (f) {
+                f << "# Los Santos Offline - Local Tunables\n";
+                for (const auto& kv : tunables) f << kv.first << "=" << kv.second << "\n";
+                ok = true;
+            }
+        }
+        return ok;
+    }
+
+    void ReloadAllConfigs() {
+        configDir = resolvedDataDir + "/config";
+        ::mkdir(configDir.c_str(), 0755);
+        LoadServerConfig(configDir + "/server.ini");
+        ::mkdir(playersDir.c_str(), 0755);
+
+        tunables.clear();
+        tunablesPath = resolvedDataDir + "/tunables.ini";
+        LoadKeyValueFile(tunablesPath, tunables);
+        economyConfigPath = configDir + "/economy.ini";
+        LoadKeyValueFile(economyConfigPath, tunables);
+
+        LoadActivitiesConfig(configDir + "/activities.ini");
+        LoadHeistsConfig(configDir + "/heists.ini");
     }
 
     double GetTunableDouble(const std::string& key, double fallback) const {
@@ -179,121 +574,826 @@ public:
         if (it == tunables.end()) return fallback;
         char* endp = nullptr;
         double v = std::strtod(it->second.c_str(), &endp);
-        if (endp == it->second.c_str()) return fallback;
-        return v;
+        return (endp == it->second.c_str()) ? fallback : v;
+    }
+
+    bool GetTunableBool(const std::string& key, bool fallback) const {
+        auto it = tunables.find(key);
+        if (it == tunables.end()) return fallback;
+        return (std::atoi(it->second.c_str()) != 0);
+    }
+
+    double GetVehiclePriceMult() const {
+        return std::max(0.0, GetTunableDouble("WEB_PRICE_MULTIPLIER", 1.0)) *
+               std::max(0.0, GetTunableDouble("VEH_PRICE_MULTIPLIER", 1.0));
+    }
+
+    double GetPropertyPriceMult() const {
+        return std::max(0.0, GetTunableDouble("WEB_PRICE_MULTIPLIER", 1.0)) *
+               std::max(0.0, GetTunableDouble("PROP_PRICE_MULTIPLIER", 1.0));
+    }
+
+    void TouchModule(const std::string& mod, const std::string& action,
+                     const std::string& result, const std::string& detail) {
+        auto it = moduleByName.find(mod);
+        if (it != moduleByName.end()) {
+            auto& m = modules[it->second];
+            m.callCount++;
+            m.lastDetail = action + (detail.empty() ? "" : (" (" + detail + ")"));
+            m.lastResult = result;
+            m.lastTime = NowTimeStr();
+        }
+    }
+
+    // --- MULTI-PLAYER / MULTI-CHARACTER UUID DATABASE ---
+    std::string PlayerDbPathByUuid(const std::string& uuid) const {
+        return playersDir + "/" + uuid + ".db";
+    }
+
+    bool LoadPlayerFile(const std::string& path, PlayerRecord& out) const {
+        std::ifstream f(path);
+        if (!f.is_open()) return false;
+        out = PlayerRecord{};
+        std::string line;
+        while (std::getline(f, line)) {
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            auto eq = line.find('=');
+            if (eq == std::string::npos) continue;
+            std::string k = line.substr(0, eq);
+            std::string v = line.substr(eq + 1);
+            if (k == "uuid") out.uuid = v;
+            else if (k == "playerId") out.playerId = v;
+            else if (k == "accountId") out.accountId = v;
+            else if (k == "displayName") out.displayName = v;
+            else if (k == "charSlot") out.charSlot = std::atoi(v.c_str());
+            else if (k == "bank") out.bank = std::strtoll(v.c_str(), nullptr, 10);
+            else if (k == "cash") out.cash = std::strtoll(v.c_str(), nullptr, 10);
+            else if (k == "rp") out.rp = std::strtoll(v.c_str(), nullptr, 10);
+            else if (k == "rank") out.rank = std::max(1, std::atoi(v.c_str()));
+            else if (k == "prop") {
+                auto kv = Split(v, ':');
+                if (!kv.empty() && !kv[0].empty()) {
+                    out.ownedProps.insert(kv[0]);
+                    if (kv.size() >= 2 && !kv[1].empty()) out.propTypeById[kv[0]] = kv[1];
+                }
+            }
+            else if (k == "act") {
+                auto kv = Split(v, ':');
+                if (kv.size() >= 2 && !kv[0].empty()) {
+                    PlayerActivityStat st;
+                    st.completions = std::atoi(kv[1].c_str());
+                    if (kv.size() >= 3) st.bestScore = std::strtoll(kv[2].c_str(), nullptr, 10);
+                    if (kv.size() >= 4) st.bestTimeSec = std::atoi(kv[3].c_str());
+                    out.activityStats[kv[0]] = st;
+                }
+            }
+            else if (k == "heist") {
+                auto kv = Split(v, ':');
+                if (kv.size() >= 4 && !kv[0].empty()) {
+                    PlayerHeistState hs;
+                    hs.prepMask = static_cast<uint32_t>(std::strtoul(kv[1].c_str(), nullptr, 10));
+                    hs.setupPaid = (std::atoi(kv[2].c_str()) != 0);
+                    hs.completions = std::atoi(kv[3].c_str());
+                    if (kv.size() >= 5) hs.bestTimeSec = std::atoi(kv[4].c_str());
+                    out.heistStats[kv[0]] = hs;
+                }
+            }
+        }
+        if (out.uuid.empty() && !out.playerId.empty()) {
+            out.uuid = HashPlayerUuid(out.playerId);
+        }
+        if (out.accountId.empty()) out.accountId = out.playerId;
+        out.rank = ComputeRankFromRP(out.rp);
+        return !out.uuid.empty();
+    }
+
+    void SavePlayerIndex() const {
+        if (playersDir.empty()) return;
+        std::string idxPath = playersDir + "/index.db";
+        std::string tmp = idxPath + ".tmp";
+        std::ofstream f(tmp, std::ios::trunc);
+        if (!f) return;
+        f << "# Los Santos Offline — Multi-Player / Multi-Character UUID Index\n"
+          << "# uuid\tplayerId\taccountId\tcharSlot\tdisplayName\trank\trp\tbank\tcash\n";
+        for (const auto& kv : playersByUuid) {
+            const auto& p = kv.second;
+            f << p.uuid << "\t" << p.playerId << "\t" << p.accountId << "\t"
+              << p.charSlot << "\t" << p.displayName << "\t"
+              << p.rank << "\t" << p.rp << "\t" << p.bank << "\t" << p.cash << "\n";
+        }
+        f.flush();
+        f.close();
+        ::rename(tmp.c_str(), idxPath.c_str());
+    }
+
+    void SavePlayerDb(const PlayerRecord& p) const {
+        if (p.uuid.empty() || playersDir.empty()) return;
+        ::mkdir(playersDir.c_str(), 0755);
+        std::string path = PlayerDbPathByUuid(p.uuid);
+        std::string tmp = path + ".tmp";
+        std::ofstream f(tmp, std::ios::trunc);
+        if (!f.is_open()) return;
+        f << "uuid=" << p.uuid << "\n"
+          << "playerId=" << p.playerId << "\n"
+          << "accountId=" << p.accountId << "\n"
+          << "displayName=" << p.displayName << "\n"
+          << "charSlot=" << p.charSlot << "\n"
+          << "bank=" << p.bank << "\n"
+          << "cash=" << p.cash << "\n"
+          << "rp=" << p.rp << "\n"
+          << "rank=" << p.rank << "\n";
+        for (const auto& pid : p.ownedProps) {
+            auto it = p.propTypeById.find(pid);
+            std::string btype = (it != p.propTypeById.end()) ? it->second : "";
+            f << "prop=" << pid << ":" << btype << "\n";
+        }
+        for (const auto& kv : p.activityStats) {
+            f << "act=" << kv.first << ":" << kv.second.completions
+              << ":" << kv.second.bestScore << ":" << kv.second.bestTimeSec << "\n";
+        }
+        for (const auto& kv : p.heistStats) {
+            f << "heist=" << kv.first << ":" << kv.second.prepMask
+              << ":" << (kv.second.setupPaid ? 1 : 0)
+              << ":" << kv.second.completions
+              << ":" << kv.second.bestTimeSec << "\n";
+        }
+        f.flush();
+        f.close();
+        ::rename(tmp.c_str(), path.c_str());
+        SavePlayerIndex();
+    }
+
+    void LoadAllPlayersFromDisk() {
+        playersByUuid.clear();
+        playerIdToUuid.clear();
+        DIR* dir = ::opendir(playersDir.c_str());
+        if (!dir) return;
+        while (dirent* ent = ::readdir(dir)) {
+            std::string name(ent->d_name);
+            if (name == "index.db" || name.size() < 4 || name.substr(name.size() - 3) != ".db") continue;
+            PlayerRecord rec;
+            if (LoadPlayerFile(playersDir + "/" + name, rec)) {
+                playersByUuid[rec.uuid] = rec;
+                if (!rec.playerId.empty()) playerIdToUuid[rec.playerId] = rec.uuid;
+            }
+        }
+        ::closedir(dir);
+    }
+
+    PlayerRecord* FindPlayer(const std::string& rawId) {
+        if (rawId.empty()) {
+            if (!activePlayerUuid.empty() && playersByUuid.count(activePlayerUuid)) {
+                return &playersByUuid[activePlayerUuid];
+            }
+            return nullptr;
+        }
+        auto direct = playersByUuid.find(rawId);
+        if (direct != playersByUuid.end()) return &direct->second;
+
+        auto mapIt = playerIdToUuid.find(rawId);
+        if (mapIt != playerIdToUuid.end() && playersByUuid.count(mapIt->second)) {
+            return &playersByUuid[mapIt->second];
+        }
+
+        std::string hashed = HashPlayerUuid(rawId);
+        auto hit = playersByUuid.find(hashed);
+        if (hit != playersByUuid.end()) return &hit->second;
+        return nullptr;
+    }
+
+    bool DeductPlayerFunds(PlayerRecord& p, int64_t amount) {
+        if (amount <= 0) return true;
+        if (p.bank + p.cash < amount) return false;
+        if (p.bank >= amount) {
+            p.bank -= amount;
+        } else {
+            int64_t rem = amount - p.bank;
+            p.bank = 0;
+            p.cash -= rem;
+        }
+        return true;
+    }
+
+    void AppendTxLog(const TransactionRecord& rec, const std::string& detail) const {
+        if (txLogPath.empty()) return;
+        std::ofstream f(txLogPath, std::ios::app);
+        if (!f.is_open()) return;
+        f << rec.time << "\t#" << rec.id << "\t" << rec.playerUuid << "\t"
+          << rec.type << "\t" << rec.item << "\t" << rec.deltaCash << "\t"
+          << rec.deltaRp << "\t" << rec.balanceAfter << "\t" << rec.status;
+        if (!detail.empty()) f << "\t" << detail;
+        f << "\n";
+    }
+
+    void RecordTx(PlayerRecord& p, const std::string& type, const std::string& item,
+                  int64_t deltaCash, int64_t deltaRp, bool approved, const std::string& detail = "") {
+        std::string ts = NowTimeStr();
+        TransactionRecord rec;
+        rec.id = nextTxId++;
+        rec.time = ts;
+        rec.playerUuid = p.uuid;
+        rec.type = type;
+        rec.item = item;
+        rec.deltaCash = deltaCash;
+        rec.deltaRp = deltaRp;
+        rec.balanceAfter = p.bank + p.cash;
+        rec.status = approved ? "APPROVED" : "DENIED";
+        txLedger.push_back(rec);
+
+        if (approved) {
+            totalTxApproved++;
+            SavePlayerDb(p);
+        } else {
+            totalTxDenied++;
+        }
+        AppendTxLog(rec, detail);
+
+        if (verboseStream || !approved) {
+            std::cout << C_DIM << "[" << ts << "] " << C_RESET
+                      << (approved ? C_GREEN : C_RED) << "[TX #" << std::setw(4) << std::left << rec.id << "]" << C_RESET << " "
+                      << C_CYAN << p.uuid << C_RESET << " "
+                      << C_BOLD << std::setw(10) << std::left << type << C_RESET << " "
+                      << item
+                      << " => " << (approved ? C_GREEN : C_RED) << rec.status << C_RESET
+                      << " (cash=" << (deltaCash >= 0 ? "+" : "") << deltaCash
+                      << (deltaRp != 0 ? (", rp=+" + std::to_string(deltaRp)) : "")
+                      << ", bank=$" << p.bank << ", wallet=$" << p.cash << ", rank=" << p.rank << ")";
+            if (!detail.empty()) std::cout << C_DIM << " [" << detail << "]" << C_RESET;
+            std::cout << "\n" << std::flush;
+        }
+    }
+
+    std::string FormatTxOkReply(const PlayerRecord& p, int64_t finalCash, int64_t finalRp, const std::string& extra = "") const {
+        int64_t curThresh = RpThresholdForRank(p.rank);
+        int64_t nextThresh = RpThresholdForRank(p.rank + 1);
+        std::ostringstream oss;
+        oss << "TX_OK|" << p.bank << "|" << p.cash << "|" << p.rp << "|" << p.rank
+            << "|" << finalCash << "|" << finalRp << "|" << curThresh << "|" << nextThresh;
+        if (!extra.empty()) oss << "|" << extra;
+        return oss.str();
     }
 
     void PrintBanner() const {
-        int cNative = 0, cDriver = 0, cStub = 0, cUnhooked = 0;
+        int cNative = 0, cDriver = 0, cStub = 0;
         for (const auto& m : modules) {
             if (m.status == "NATIVE_LOADED") cNative++;
             else if (m.status == "OFFLINE_DRIVER") cDriver++;
             else if (m.status == "STUBBED_ROS") cStub++;
-            else cUnhooked++;
         }
+        int enabledActs = 0, enabledHeists = 0;
+        for (const auto& kv : spActivities) if (kv.second.enabled) enabledActs++;
+        for (const auto& kv : heists) if (kv.second.enabled) enabledHeists++;
 
         std::cout << C_BOLD << C_CYAN
                   << "======================================================================\n"
-                  << "  LOS SANTOS OFFLINE — TWO-WAY LOCAL BACKEND & SCRIPT INSPECTOR\n"
+                  << "  " << serverName << "\n"
                   << "======================================================================\n"
                   << C_RESET;
-        std::cout << "  Telemetry Stream:           " << C_GREEN << "udp://127.0.0.1:" << kPort << C_RESET << "\n";
-        std::cout << "  Authoritative Local RPC:    " << C_GREEN << "udp://127.0.0.1:" << kRpcPort << C_RESET
-                  << "  (Tunables, Eyefind Web Ledger, Multi-Ownership)\n";
-        std::cout << "  Decompiled GTAO Catalog:    " << C_BOLD << modules.size() << C_RESET << " scripts loaded\n"
-                  << "    " << C_GREEN  << "NATIVE_LOADED:  " << cNative   << C_RESET << "  (Rockstar SP-safe scripts)\n"
-                  << "    " << C_CYAN   << "OFFLINE_DRIVER: " << cDriver   << C_RESET << "  (ROS stripped, driven by LSO local backend)\n"
-                  << "    " << C_YELLOW << "STUBBED_ROS:    " << cStub     << C_RESET << "  (Shark Cards / Store / Cloud cleanly stubbed)\n"
-                  << "    " << C_DIM    << "NOT_HOOKED_YET: " << cUnhooked << C_RESET << "  (Available in v-decompiled-scripts catalog)\n";
-        std::cout << "  Local Tunables Loaded:      " << C_BOLD << tunables.size() << C_RESET
-                  << " (Unlimited Multi-Ownership=" << (tunables.count("ALLOW_MULTI_OWNERSHIP") ? tunables.at("ALLOW_MULTI_OWNERSHIP") : "1")
-                  << ", Shark Cards=DISABLED)\n";
-        std::cout << "  Commands: " << C_BOLD << "status | called | notcalled | unhooked [filter] | ros | web | tunables | set <K> <V> | quiet | verbose | quit\n"
+        std::cout << "  Data & Config Dir:          " << C_BOLD << resolvedDataDir << C_RESET
+                  << C_DIM << " (config/{server,economy,activities,heists}.ini)" << C_RESET << "\n";
+        std::cout << "  Telemetry / RPC Ports:      " << C_GREEN << "udp://127.0.0.1:" << telemetryPort
+                  << "  |  RPC udp://127.0.0.1:" << rpcPort << C_RESET << "\n";
+        std::cout << "  Script Catalog:             " << C_BOLD << modules.size() << C_RESET << " scripts "
+                  << "(" << C_GREEN << cNative << " native" << C_RESET << ", "
+                  << C_CYAN << cDriver << " active drivers" << C_RESET << ", "
+                  << C_YELLOW << cStub << " ROS stubs" << C_RESET << ")\n";
+        std::cout << "  Player UUID Database:       " << C_BOLD << playersByUuid.size() << C_RESET
+                  << " saved character(s) in " << playersDir << "\n";
+        std::cout << "  Side Activities / Heists:   " << C_GREEN << enabledActs << "/" << spActivities.size() << " activities" << C_RESET
+                  << "  |  " << C_MAG << enabledHeists << "/" << heists.size() << " heists scaffolded" << C_RESET << "\n";
+        std::cout << "  Global Rates:               "
+                  << "Veh x" << GetVehiclePriceMult()
+                  << " | Prop x" << GetPropertyPriceMult()
+                  << " | Cash x" << GetTunableDouble("PAYOUT_MULTIPLIER", 1.0)
+                  << " | RP x" << GetTunableDouble("RP_MULTIPLIER", 1.0) << "\n";
+        std::cout << "  Commands: " << C_BOLD
+                  << "status | players | activities | heists | toggle <id> | toggle_heist <id> | config | reload | tx | set <K> <V> | give [uuid] <$> [rp] | quit\n"
                   << C_CYAN << "----------------------------------------------------------------------\n" << C_RESET;
     }
 
-    // Handle two-way local RPC on 127.0.0.1:47511
     std::string HandleRpc(const std::string& raw) {
         std::string msg = raw;
         while (!msg.empty() && (msg.back() == '\n' || msg.back() == '\r')) msg.pop_back();
         if (msg.empty()) return "ERR|EMPTY";
 
         std::string ts = NowTimeStr();
-        clientConnected = true;
         lastPacketTime = ts;
         totalRpcServed++;
 
         auto parts = Split(msg, '|');
         std::string op = parts.empty() ? "" : parts[0];
 
-        if (op == "PING") {
-            return "PONG|LSO_BACKEND|OK";
+        if (op == "PING") return "PONG|LSO_BACKEND|OK";
+
+        // HELLO|playerId|bank|cash|rp|rank|ownedPropCsv[|displayName|charSlot|accountId]
+        if (op == "HELLO" && parts.size() >= 6) {
+            std::string rawPid = parts[1];
+            int64_t cBank = std::strtoll(parts[2].c_str(), nullptr, 10);
+            int64_t cCash = std::strtoll(parts[3].c_str(), nullptr, 10);
+            int64_t cRp   = std::strtoll(parts[4].c_str(), nullptr, 10);
+            std::string dispName = (parts.size() >= 8 && !parts[7].empty()) ? parts[7] : "Los Santos Citizen";
+            int charSlot = (parts.size() >= 9) ? std::atoi(parts[8].c_str()) : 0;
+            std::string accountId = (parts.size() >= 10 && !parts[9].empty()) ? parts[9] : rawPid;
+
+            std::string uuid = HashPlayerUuid(rawPid);
+            bool existed = (playersByUuid.count(uuid) > 0);
+            auto& p = playersByUuid[uuid];
+            if (!existed) {
+                p = PlayerRecord{};
+                p.uuid = uuid;
+                p.playerId = rawPid;
+                p.accountId = accountId;
+                p.displayName = dispName;
+                p.charSlot = charSlot;
+                p.bank = (cBank > 0) ? cBank : static_cast<int64_t>(GetTunableDouble("STARTING_BANK", 250000));
+                p.cash = (cCash >= 0) ? cCash : static_cast<int64_t>(GetTunableDouble("STARTING_CASH", 25000));
+                p.rp   = std::max<int64_t>(0, cRp);
+                p.rank = ComputeRankFromRP(p.rp);
+                if (parts.size() >= 7 && !parts[6].empty()) {
+                    for (const auto& propId : Split(parts[6], ',')) {
+                        if (!propId.empty()) p.ownedProps.insert(propId);
+                    }
+                }
+                SavePlayerDb(p);
+                std::cout << C_DIM << "[" << ts << "] " << C_RESET
+                          << C_CYAN << "[PERSIST  ] " << C_RESET
+                          << "Registered new UUID " << C_BOLD << p.uuid << C_RESET
+                          << " (profile=" << p.playerId << ", slot=" << p.charSlot << ")\n" << std::flush;
+            } else {
+                if (parts.size() >= 8 && !parts[7].empty()) p.displayName = dispName;
+                p.rank = ComputeRankFromRP(p.rp);
+                std::cout << C_DIM << "[" << ts << "] " << C_RESET
+                          << C_CYAN << "[PERSIST  ] " << C_RESET
+                          << "Loaded UUID " << C_BOLD << p.uuid << C_RESET
+                          << " (Bank $" << p.bank << " | Cash $" << p.cash
+                          << " | Rank " << p.rank << " [" << p.rp << " RP])\n" << std::flush;
+            }
+            p.online = true;
+            p.lastHeartbeatEpoch = static_cast<uint64_t>(std::time(nullptr));
+            playerIdToUuid[rawPid] = uuid;
+            activePlayerUuid = uuid;
+            activeMode = "Los Santos Offline (" + std::to_string(CountOnlinePlayers()) + " player active)";
+            TouchModule("freemode", "SESSION_HELLO", "OK", p.uuid);
+
+            int64_t curTh = RpThresholdForRank(p.rank);
+            int64_t nextTh = RpThresholdForRank(p.rank + 1);
+            return "WELCOME|" + std::to_string(p.bank) + "|" + std::to_string(p.cash) + "|" +
+                   std::to_string(p.rp) + "|" + std::to_string(p.rank) + "|" +
+                   p.uuid + "|" + std::to_string(curTh) + "|" + std::to_string(nextTh);
         }
 
+        // LIST_CHARS|accountId (multi-character & multi-player roster query)
+        if (op == "LIST_CHARS") {
+            std::string filterAcc = (parts.size() >= 2) ? parts[1] : "";
+            std::ostringstream oss;
+            oss << "CHARS|";
+            bool first = true;
+            for (const auto& kv : playersByUuid) {
+                const auto& p = kv.second;
+                if (!filterAcc.empty() && p.accountId != filterAcc) continue;
+                if (!first) oss << ";";
+                first = false;
+                oss << p.uuid << "~" << p.playerId << "~" << p.displayName << "~"
+                    << p.charSlot << "~" << p.rank << "~" << p.bank << "~" << (p.online ? 1 : 0);
+            }
+            return oss.str();
+        }
+
+        // HEARTBEAT|playerId
+        if (op == "HEARTBEAT" && parts.size() >= 2) {
+            PlayerRecord* p = FindPlayer(parts[1]);
+            if (!p) return "ERR|NO_SESSION";
+            p->online = true;
+            p->lastHeartbeatEpoch = static_cast<uint64_t>(std::time(nullptr));
+            return "SYNC|" + std::to_string(p->bank) + "|" + std::to_string(p->cash) + "|" +
+                   std::to_string(p->rp) + "|" + std::to_string(p->rank);
+        }
+
+        // GET_ECONOMY
+        if (op == "GET_ECONOMY") {
+            std::ostringstream oss;
+            oss << "ECON|" << GetVehiclePriceMult()
+                << "|" << GetPropertyPriceMult()
+                << "|" << std::max(0.1, GetTunableDouble("PAYOUT_MULTIPLIER", 1.0))
+                << "|" << std::max(0.1, GetTunableDouble("RP_MULTIPLIER", 1.0))
+                << "|" << std::max(0.1, GetTunableDouble("SP_ACTIVITY_PAYOUT_MULT", 1.0))
+                << "|" << std::max(0.1, GetTunableDouble("BUSINESS_PRODUCTION_MULT", 1.0));
+            return oss.str();
+        }
+
+        // GET_ACTIVITIES[|playerId]
+        if (op == "GET_ACTIVITIES") {
+            PlayerRecord* p = FindPlayer(parts.size() >= 2 ? parts[1] : "");
+            double spCashMult = std::max(0.1, GetTunableDouble("SP_ACTIVITY_PAYOUT_MULT", 1.0)) *
+                                std::max(0.1, GetTunableDouble("PAYOUT_MULTIPLIER", 1.0));
+            double spRpMult   = std::max(0.1, GetTunableDouble("SP_ACTIVITY_RP_MULT", 1.0)) *
+                                std::max(0.1, GetTunableDouble("RP_MULTIPLIER", 1.0));
+            std::ostringstream oss;
+            oss << "ACTIVITIES|";
+            bool first = true;
+            for (const auto& id : spActivityOrder) {
+                auto it = spActivities.find(id);
+                if (it == spActivities.end()) continue;
+                const auto& a = it->second;
+                int comps = 0;
+                int64_t bestScore = 0;
+                if (p && p->activityStats.count(id)) {
+                    comps = p->activityStats.at(id).completions;
+                    bestScore = p->activityStats.at(id).bestScore;
+                }
+                int64_t effPay = static_cast<int64_t>(std::llround(a.payout * spCashMult));
+                int64_t effRp  = static_cast<int64_t>(std::llround(a.rp * spRpMult));
+                if (!first) oss << ";";
+                first = false;
+                oss << a.id << "~" << a.name << "~" << (a.enabled ? 1 : 0) << "~"
+                    << effPay << "~" << effRp << "~" << comps << "~" << bestScore;
+            }
+            return oss.str();
+        }
+
+        // ACT_START|playerId|activityId
+        if (op == "ACT_START" && parts.size() >= 3) {
+            PlayerRecord* p = FindPlayer(parts[1]);
+            if (!p) return "ACT_DENY|No active backend session";
+            if (!trackSpActivities) return "ACT_DENY|Story activities disabled in server.ini";
+            std::string actId = parts[2];
+            auto it = spActivities.find(actId);
+            if (it == spActivities.end()) return "ACT_DENY|Unknown activity: " + actId;
+            auto& a = it->second;
+            if (!a.enabled) return "ACT_DENY|" + a.name + " is disabled in activities.ini";
+
+            uint64_t nowEpoch = static_cast<uint64_t>(std::time(nullptr));
+            auto& pst = p->activityStats[actId];
+            if (a.cooldownSec > 0 && pst.lastCompletedEpoch > 0 &&
+                nowEpoch < pst.lastCompletedEpoch + static_cast<uint64_t>(a.cooldownSec)) {
+                uint64_t rem = (pst.lastCompletedEpoch + static_cast<uint64_t>(a.cooldownSec)) - nowEpoch;
+                return "ACT_DENY|Cooldown active (" + std::to_string(rem) + "s remaining)";
+            }
+
+            double spCashMult = std::max(0.1, GetTunableDouble("SP_ACTIVITY_PAYOUT_MULT", 1.0)) *
+                                std::max(0.1, GetTunableDouble("PAYOUT_MULTIPLIER", 1.0));
+            double spRpMult   = std::max(0.1, GetTunableDouble("SP_ACTIVITY_RP_MULT", 1.0)) *
+                                std::max(0.1, GetTunableDouble("RP_MULTIPLIER", 1.0));
+            int64_t effPay = static_cast<int64_t>(std::llround(a.payout * spCashMult));
+            int64_t effRp  = static_cast<int64_t>(std::llround(a.rp * spRpMult));
+
+            a.totalServerRuns++;
+            activeMission = "Activity: " + a.name;
+            TouchModule(a.script, "ACT_START", "OK", p->uuid + " " + a.name);
+            return "ACT_OK|" + std::to_string(effPay) + "|" + std::to_string(effRp) + "|" + a.name;
+        }
+
+        // ACT_COMPLETE|playerId|activityId|score|elapsedSec
+        if (op == "ACT_COMPLETE" && parts.size() >= 5) {
+            PlayerRecord* p = FindPlayer(parts[1]);
+            if (!p) return "TX_DENY|No active backend session";
+            std::string actId = parts[2];
+            int64_t score = std::strtoll(parts[3].c_str(), nullptr, 10);
+            int elapsedSec = std::max(1, std::atoi(parts[4].c_str()));
+
+            auto it = spActivities.find(actId);
+            if (it == spActivities.end()) return "TX_DENY|Unknown activity: " + actId;
+            auto& a = it->second;
+
+            double spCashMult = std::max(0.1, GetTunableDouble("SP_ACTIVITY_PAYOUT_MULT", 1.0)) *
+                                std::max(0.1, GetTunableDouble("PAYOUT_MULTIPLIER", 1.0));
+            double spRpMult   = std::max(0.1, GetTunableDouble("SP_ACTIVITY_RP_MULT", 1.0)) *
+                                std::max(0.1, GetTunableDouble("RP_MULTIPLIER", 1.0));
+            int64_t finalCash = std::max<int64_t>(0, static_cast<int64_t>(std::llround(a.payout * spCashMult)));
+            int64_t finalRp   = std::max<int64_t>(0, static_cast<int64_t>(std::llround(a.rp * spRpMult)));
+
+            p->bank += finalCash;
+            p->rp   += finalRp;
+            p->rank = ComputeRankFromRP(p->rp);
+
+            auto& st = p->activityStats[actId];
+            st.completions++;
+            st.lastCompletedEpoch = static_cast<uint64_t>(std::time(nullptr));
+            if (score > st.bestScore) st.bestScore = score;
+            if (st.bestTimeSec == 0 || elapsedSec < st.bestTimeSec) st.bestTimeSec = elapsedSec;
+
+            activeMission = "None";
+            TouchModule(a.script, "ACT_COMPLETE", "OK", p->uuid + " " + std::to_string(elapsedSec) + "s");
+            totalRosSwapped++;
+            auto& r = rosCalls["SP_ACTIVITY::" + actId];
+            r.category = "SP_ACTIVITY"; r.name = actId; r.count++;
+            r.lastPayload = "COMPLETED #" + std::to_string(st.completions) + " (+$" + std::to_string(finalCash) + ", +" + std::to_string(finalRp) + " RP)";
+            RecordTx(*p, "SP_ACT", a.name, finalCash, finalRp, true,
+                     "runs=" + std::to_string(st.completions) + " time=" + std::to_string(elapsedSec) + "s");
+
+            return FormatTxOkReply(*p, finalCash, finalRp, std::to_string(st.completions));
+        }
+
+        // --- HEIST SCAFFOLDING RPCs ---
+        // HEIST_LIST[|playerId]
+        if (op == "HEIST_LIST") {
+            PlayerRecord* p = FindPlayer(parts.size() >= 2 ? parts[1] : "");
+            double hCashMult = std::max(0.1, GetTunableDouble("HEIST_PAYOUT_MULT", 1.0)) *
+                               std::max(0.1, GetTunableDouble("PAYOUT_MULTIPLIER", 1.0));
+            double hRpMult   = std::max(0.1, GetTunableDouble("HEIST_RP_MULT", 1.0)) *
+                               std::max(0.1, GetTunableDouble("RP_MULTIPLIER", 1.0));
+            bool reqPreps = GetTunableBool("HEIST_REQUIRE_PREPS", true);
+
+            std::ostringstream oss;
+            oss << "HEISTS|" << (reqPreps ? 1 : 0) << "|";
+            bool first = true;
+            for (const auto& id : heistOrder) {
+                const auto& h = heists.at(id);
+                uint32_t mask = 0;
+                int comps = 0;
+                if (p && p->heistStats.count(id)) {
+                    mask = p->heistStats.at(id).prepMask;
+                    comps = p->heistStats.at(id).completions;
+                }
+                int64_t effPrepPay = static_cast<int64_t>(std::llround(h.prepPayout * hCashMult));
+                int64_t effPrepRp  = static_cast<int64_t>(std::llround(h.prepRp * hRpMult));
+                int64_t effFinPay  = static_cast<int64_t>(std::llround(h.finalePayout * hCashMult));
+                int64_t effFinRp   = static_cast<int64_t>(std::llround(h.finaleRp * hRpMult));
+
+                if (!first) oss << ";";
+                first = false;
+                oss << h.id << "~" << h.name << "~" << (h.enabled ? 1 : 0) << "~"
+                    << h.setupCost << "~" << mask << "~" << h.prepCount << "~"
+                    << effPrepPay << "~" << effPrepRp << "~"
+                    << effFinPay << "~" << effFinRp << "~" << comps << "~";
+                for (size_t i = 0; i < h.prepNames.size(); ++i) {
+                    if (i) oss << ",";
+                    oss << h.prepNames[i];
+                }
+            }
+            return oss.str();
+        }
+
+        // HEIST_START_PREP|playerId|heistId|prepIdx
+        if (op == "HEIST_START_PREP" && parts.size() >= 4) {
+            PlayerRecord* p = FindPlayer(parts[1]);
+            if (!p) return "HEIST_DENY|No active backend session";
+            std::string hid = parts[2];
+            int prepIdx = std::atoi(parts[3].c_str());
+            if (!heists.count(hid)) return "HEIST_DENY|Unknown heist: " + hid;
+            const auto& h = heists.at(hid);
+            if (!h.enabled) return "HEIST_DENY|" + h.name + " is disabled in heists.ini";
+            if (prepIdx < 0 || prepIdx >= h.prepCount) return "HEIST_DENY|Invalid prep index";
+
+            auto& hs = p->heistStats[hid];
+            int64_t setupCharged = 0;
+            if (!hs.setupPaid && h.setupCost > 0) {
+                if (!DeductPlayerFunds(*p, h.setupCost)) {
+                    RecordTx(*p, "HEIST_FEE", h.name + " Setup", -h.setupCost, 0, false, "Insufficient funds");
+                    return "HEIST_DENY|Need $" + std::to_string(h.setupCost) + " setup fee";
+                }
+                hs.setupPaid = true;
+                setupCharged = h.setupCost;
+                RecordTx(*p, "HEIST_FEE", h.name + " Setup", -h.setupCost, 0, true);
+            }
+
+            double hCashMult = std::max(0.1, GetTunableDouble("HEIST_PAYOUT_MULT", 1.0)) *
+                               std::max(0.1, GetTunableDouble("PAYOUT_MULTIPLIER", 1.0));
+            double hRpMult   = std::max(0.1, GetTunableDouble("HEIST_RP_MULT", 1.0)) *
+                               std::max(0.1, GetTunableDouble("RP_MULTIPLIER", 1.0));
+            int64_t effPay = static_cast<int64_t>(std::llround(h.prepPayout * hCashMult));
+            int64_t effRp  = static_cast<int64_t>(std::llround(h.prepRp * hRpMult));
+            std::string pName = h.prepNames[prepIdx];
+
+            activeMission = "Heist Prep: " + pName;
+            TouchModule(h.script, "HEIST_START_PREP", "OK", p->uuid + " " + pName);
+            return "HEIST_OK|" + std::to_string(effPay) + "|" + std::to_string(effRp) + "|" +
+                   pName + "|" + std::to_string(setupCharged) + "|" + std::to_string(p->bank) + "|" + std::to_string(p->cash);
+        }
+
+        // HEIST_COMPLETE_PREP|playerId|heistId|prepIdx|elapsedSec
+        if (op == "HEIST_COMPLETE_PREP" && parts.size() >= 5) {
+            PlayerRecord* p = FindPlayer(parts[1]);
+            if (!p) return "TX_DENY|No active backend session";
+            std::string hid = parts[2];
+            int prepIdx = std::atoi(parts[3].c_str());
+            int elapsedSec = std::max(1, std::atoi(parts[4].c_str()));
+            if (!heists.count(hid)) return "TX_DENY|Unknown heist";
+            const auto& h = heists.at(hid);
+            if (prepIdx < 0 || prepIdx >= h.prepCount) return "TX_DENY|Invalid prep index";
+
+            double hCashMult = std::max(0.1, GetTunableDouble("HEIST_PAYOUT_MULT", 1.0)) *
+                               std::max(0.1, GetTunableDouble("PAYOUT_MULTIPLIER", 1.0));
+            double hRpMult   = std::max(0.1, GetTunableDouble("HEIST_RP_MULT", 1.0)) *
+                               std::max(0.1, GetTunableDouble("RP_MULTIPLIER", 1.0));
+            int64_t finalCash = static_cast<int64_t>(std::llround(h.prepPayout * hCashMult));
+            int64_t finalRp   = static_cast<int64_t>(std::llround(h.prepRp * hRpMult));
+
+            p->bank += finalCash;
+            p->rp   += finalRp;
+            p->rank = ComputeRankFromRP(p->rp);
+
+            auto& hs = p->heistStats[hid];
+            hs.prepMask |= (1u << prepIdx);
+
+            activeMission = "None";
+            TouchModule(h.script, "HEIST_COMPLETE_PREP", "OK", h.prepNames[prepIdx]);
+            RecordTx(*p, "HEIST_PREP", h.name + ": " + h.prepNames[prepIdx], finalCash, finalRp, true,
+                     "mask=" + std::to_string(hs.prepMask) + " time=" + std::to_string(elapsedSec) + "s");
+            return FormatTxOkReply(*p, finalCash, finalRp, std::to_string(hs.prepMask));
+        }
+
+        // HEIST_START_FINALE|playerId|heistId
+        if (op == "HEIST_START_FINALE" && parts.size() >= 3) {
+            PlayerRecord* p = FindPlayer(parts[1]);
+            if (!p) return "HEIST_DENY|No active backend session";
+            std::string hid = parts[2];
+            if (!heists.count(hid)) return "HEIST_DENY|Unknown heist";
+            const auto& h = heists.at(hid);
+            if (!h.enabled) return "HEIST_DENY|" + h.name + " is disabled in heists.ini";
+
+            auto& hs = p->heistStats[hid];
+            uint32_t fullMask = (1u << h.prepCount) - 1u;
+            if (GetTunableBool("HEIST_REQUIRE_PREPS", true) && ((hs.prepMask & fullMask) != fullMask)) {
+                return "HEIST_DENY|Complete all " + std::to_string(h.prepCount) + " prep missions first";
+            }
+
+            uint64_t nowEpoch = static_cast<uint64_t>(std::time(nullptr));
+            if (h.cooldownSec > 0 && hs.lastFinaleEpoch > 0 &&
+                nowEpoch < hs.lastFinaleEpoch + static_cast<uint64_t>(h.cooldownSec)) {
+                uint64_t rem = (hs.lastFinaleEpoch + static_cast<uint64_t>(h.cooldownSec)) - nowEpoch;
+                return "HEIST_DENY|Heist cooldown active (" + std::to_string(rem) + "s)";
+            }
+
+            double hCashMult = std::max(0.1, GetTunableDouble("HEIST_PAYOUT_MULT", 1.0)) *
+                               std::max(0.1, GetTunableDouble("PAYOUT_MULTIPLIER", 1.0));
+            double hRpMult   = std::max(0.1, GetTunableDouble("HEIST_RP_MULT", 1.0)) *
+                               std::max(0.1, GetTunableDouble("RP_MULTIPLIER", 1.0));
+            int64_t effPay = static_cast<int64_t>(std::llround(h.finalePayout * hCashMult));
+            int64_t effRp  = static_cast<int64_t>(std::llround(h.finaleRp * hRpMult));
+
+            activeMission = "Heist Finale: " + h.name;
+            TouchModule(h.script, "HEIST_START_FINALE", "OK", p->uuid + " " + h.name);
+            return "HEIST_OK|" + std::to_string(effPay) + "|" + std::to_string(effRp) + "|" + h.name;
+        }
+
+        // HEIST_COMPLETE_FINALE|playerId|heistId|elapsedSec
+        if (op == "HEIST_COMPLETE_FINALE" && parts.size() >= 4) {
+            PlayerRecord* p = FindPlayer(parts[1]);
+            if (!p) return "TX_DENY|No active backend session";
+            std::string hid = parts[2];
+            int elapsedSec = std::max(1, std::atoi(parts[3].c_str()));
+            if (!heists.count(hid)) return "TX_DENY|Unknown heist";
+            const auto& h = heists.at(hid);
+
+            double hCashMult = std::max(0.1, GetTunableDouble("HEIST_PAYOUT_MULT", 1.0)) *
+                               std::max(0.1, GetTunableDouble("PAYOUT_MULTIPLIER", 1.0));
+            double hRpMult   = std::max(0.1, GetTunableDouble("HEIST_RP_MULT", 1.0)) *
+                               std::max(0.1, GetTunableDouble("RP_MULTIPLIER", 1.0));
+            int64_t finalCash = static_cast<int64_t>(std::llround(h.finalePayout * hCashMult));
+            int64_t finalRp   = static_cast<int64_t>(std::llround(h.finaleRp * hRpMult));
+
+            p->bank += finalCash;
+            p->rp   += finalRp;
+            p->rank = ComputeRankFromRP(p->rp);
+
+            auto& hs = p->heistStats[hid];
+            hs.prepMask = 0;
+            hs.setupPaid = false;
+            hs.completions++;
+            hs.lastFinaleEpoch = static_cast<uint64_t>(std::time(nullptr));
+            if (hs.bestTimeSec == 0 || elapsedSec < hs.bestTimeSec) hs.bestTimeSec = elapsedSec;
+
+            activeMission = "None";
+            TouchModule(h.script, "HEIST_COMPLETE_FINALE", "OK", h.name + " #" + std::to_string(hs.completions));
+            RecordTx(*p, "HEIST_FIN", h.name + " Finale", finalCash, finalRp, true,
+                     "runs=" + std::to_string(hs.completions) + " time=" + std::to_string(elapsedSec) + "s");
+            return FormatTxOkReply(*p, finalCash, finalRp, std::to_string(hs.completions));
+        }
+
+        // GET_TUNABLE|key
         if (op == "GET_TUNABLE" && parts.size() >= 2) {
             const std::string& key = parts[1];
             auto it = tunables.find(key);
             std::string val = (it != tunables.end()) ? it->second : "NOT_FOUND";
             totalRosSwapped++;
             auto& rec = rosCalls["TUNABLES::" + key];
-            rec.category = "TUNABLES";
-            rec.name = key;
-            rec.count++;
-            rec.lastPayload = "RPC -> " + val;
+            rec.category = "TUNABLES"; rec.name = key; rec.count++; rec.lastPayload = "RPC -> " + val;
             return "TUNABLE|" + key + "|" + val;
         }
 
-        if (op == "BUY_CHECK" && parts.size() >= 5) {
-            std::string kind = parts[1];
-            std::string id = parts[2];
-            int64_t basePrice = std::strtoll(parts[3].c_str(), nullptr, 10);
-            int64_t funds = std::strtoll(parts[4].c_str(), nullptr, 10);
-
-            // Hard-block any Shark Card / Store / cash-pack request
-            std::string lowId = id;
-            std::transform(lowId.begin(), lowId.end(), lowId.begin(), ::tolower);
-            if (lowId.find("shark") != std::string::npos || lowId.find("store") != std::string::npos) {
-                webLedger.push_back({ts, kind, id, basePrice, "BLOCKED_STORE"});
-                std::cout << C_DIM << "[" << ts << "] " << C_RESET
-                          << C_YELLOW << "[RPC_BLOCK] " << C_RESET
-                          << "Blocked Rockstar Store/Shark Card item: " << id << "\n" << std::flush;
-                return "BUY_DENY|Rockstar Store and Shark Cards are disabled offline";
-            }
-
-            double mult = std::max(0.0, GetTunableDouble("WEB_PRICE_MULTIPLIER", 1.0));
-            int64_t finalPrice = static_cast<int64_t>(std::llround(basePrice * mult));
-            if (finalPrice < 0) finalPrice = 0;
-
+        // TX_SPEND|playerId|reason|amount
+        if (op == "TX_SPEND" && parts.size() >= 4) {
+            PlayerRecord* p = FindPlayer(parts[1]);
+            if (!p) return "TX_DENY|No active backend session";
+            std::string reason = parts[2];
+            int64_t amount = std::strtoll(parts[3].c_str(), nullptr, 10);
+            TouchModule("shop_controller", "TX_SPEND", "OK", reason);
             totalRosSwapped++;
-            auto& rec = rosCalls["NETSHOPPING::BUY_" + kind];
-            rec.category = "NETSHOPPING";
-            rec.name = "BUY_" + kind;
-            rec.count++;
 
-            if (funds < finalPrice) {
-                rec.lastPayload = "DENY " + id + " (need $" + std::to_string(finalPrice) + ")";
-                webLedger.push_back({ts, kind, id, finalPrice, "DENIED_FUNDS"});
-                if (verboseStream) {
-                    std::cout << C_DIM << "[" << ts << "] " << C_RESET
-                              << C_RED << "[RPC_BUY  ] " << C_RESET
-                              << kind << " " << C_BOLD << id << C_RESET
-                              << " => " << C_RED << "DENIED (need $" << finalPrice << ", have $" << funds << ")" << C_RESET << "\n" << std::flush;
-                }
-                return "BUY_DENY|Insufficient funds (need $" + std::to_string(finalPrice) + ")";
+            if (amount < 0 || !DeductPlayerFunds(*p, amount)) {
+                RecordTx(*p, "SPEND", reason, -amount, 0, false, "Insufficient funds");
+                return "TX_DENY|Insufficient funds (need $" + std::to_string(amount) + ")";
             }
-
-            rec.lastPayload = "OK " + id + " ($" + std::to_string(finalPrice) + ")";
-            webLedger.push_back({ts, kind, id, finalPrice, "APPROVED"});
-            if (verboseStream) {
-                std::cout << C_DIM << "[" << ts << "] " << C_RESET
-                          << C_GREEN << "[RPC_BUY  ] " << C_RESET
-                          << kind << " " << C_BOLD << id << C_RESET
-                          << " => " << C_GREEN << "APPROVED ($" << finalPrice << ")" << C_RESET << "\n" << std::flush;
-            }
-            return "BUY_OK|" + std::to_string(finalPrice);
+            RecordTx(*p, "SPEND", reason, -amount, 0, true);
+            return FormatTxOkReply(*p, amount, 0);
         }
 
-        return "ERR|UNKNOWN_OP";
+        // TX_EARN|playerId|reason|baseCash|rp|toBank
+        if (op == "TX_EARN" && parts.size() >= 6) {
+            PlayerRecord* p = FindPlayer(parts[1]);
+            if (!p) return "TX_DENY|No active backend session";
+            std::string reason = parts[2];
+            int64_t baseCash = std::strtoll(parts[3].c_str(), nullptr, 10);
+            int64_t rpDelta  = std::strtoll(parts[4].c_str(), nullptr, 10);
+            bool toBank      = (std::atoi(parts[5].c_str()) != 0);
+
+            double payMult = std::max(0.1, GetTunableDouble("PAYOUT_MULTIPLIER", 1.0));
+            double rpMult  = std::max(0.1, GetTunableDouble("RP_MULTIPLIER", 1.0));
+            int64_t finalCash = std::max<int64_t>(0, static_cast<int64_t>(std::llround(baseCash * payMult)));
+            int64_t finalRp   = std::max<int64_t>(0, static_cast<int64_t>(std::llround(rpDelta * rpMult)));
+
+            if (toBank) p->bank += finalCash;
+            else p->cash += finalCash;
+            p->rp += finalRp;
+            p->rank = ComputeRankFromRP(p->rp);
+
+            TouchModule("freemode", "TX_EARN", "OK", reason);
+            totalRosSwapped++;
+            RecordTx(*p, "EARN", reason, finalCash, finalRp, true);
+            return FormatTxOkReply(*p, finalCash, finalRp);
+        }
+
+        // TX_BUY_PROP|playerId|propId|bizType|basePrice
+        if (op == "TX_BUY_PROP" && parts.size() >= 5) {
+            PlayerRecord* p = FindPlayer(parts[1]);
+            if (!p) return "TX_DENY|No active backend session";
+            std::string propId  = parts[2];
+            std::string bizType = parts[3];
+            int64_t basePrice   = std::strtoll(parts[4].c_str(), nullptr, 10);
+            TouchModule("appinternet", "TX_BUY_PROP", "OK", propId);
+
+            if (p->ownedProps.count(propId)) {
+                RecordTx(*p, "BUY_PROP", propId, 0, 0, false, "Already owned");
+                return "TX_DENY|Property already owned";
+            }
+            if (!GetTunableBool("ALLOW_MULTI_OWNERSHIP", true) && bizType != "safehouse" && bizType != "garage") {
+                for (const auto& kv : p->propTypeById) {
+                    if (kv.second == bizType) {
+                        RecordTx(*p, "BUY_PROP", propId, 0, 0, false, "Multi-ownership disabled");
+                        return "TX_DENY|Multi-ownership disabled for " + bizType;
+                    }
+                }
+            }
+
+            int64_t finalPrice = std::max<int64_t>(0, static_cast<int64_t>(std::llround(basePrice * GetPropertyPriceMult())));
+            if (!DeductPlayerFunds(*p, finalPrice)) {
+                RecordTx(*p, "BUY_PROP", propId, -finalPrice, 0, false, "Insufficient funds");
+                return "TX_DENY|Insufficient funds (need $" + std::to_string(finalPrice) + ")";
+            }
+
+            p->ownedProps.insert(propId);
+            p->propTypeById[propId] = bizType;
+            totalRosSwapped++;
+            RecordTx(*p, "BUY_PROP", propId, -finalPrice, 0, true);
+            return FormatTxOkReply(*p, finalPrice, 0);
+        }
+
+        // TX_BUY_VEH|playerId|modelHash|displayName|basePrice
+        if (op == "TX_BUY_VEH" && parts.size() >= 5) {
+            PlayerRecord* p = FindPlayer(parts[1]);
+            if (!p) return "TX_DENY|No active backend session";
+            std::string displayName = parts[3];
+            int64_t basePrice = std::strtoll(parts[4].c_str(), nullptr, 10);
+            TouchModule("appinternet", "TX_BUY_VEH", "OK", displayName);
+
+            std::string low = displayName;
+            std::transform(low.begin(), low.end(), low.begin(), ::tolower);
+            if (low.find("shark") != std::string::npos || low.find("store") != std::string::npos) {
+                RecordTx(*p, "BUY_VEH", displayName, 0, 0, false, "Store/SharkCard blocked");
+                return "TX_DENY|Store and Shark Cards are disabled";
+            }
+
+            int64_t finalPrice = std::max<int64_t>(0, static_cast<int64_t>(std::llround(basePrice * GetVehiclePriceMult())));
+            if (!DeductPlayerFunds(*p, finalPrice)) {
+                RecordTx(*p, "BUY_VEH", displayName, -finalPrice, 0, false, "Insufficient funds");
+                return "TX_DENY|Insufficient funds (need $" + std::to_string(finalPrice) + ")";
+            }
+
+            totalRosSwapped++;
+            RecordTx(*p, "BUY_VEH", displayName, -finalPrice, 0, true);
+            return FormatTxOkReply(*p, finalPrice, 0);
+        }
+
+        // TX_DEPOSIT|playerId|amount
+        if (op == "TX_DEPOSIT" && parts.size() >= 3) {
+            PlayerRecord* p = FindPlayer(parts[1]);
+            if (!p) return "TX_DENY|No active backend session";
+            int64_t amt = std::strtoll(parts[2].c_str(), nullptr, 10);
+            if (amt <= 0 || p->cash < amt) return "TX_DENY|No wallet cash to deposit";
+            p->cash -= amt;
+            p->bank += amt;
+            RecordTx(*p, "DEPOSIT", "Maze Bank Deposit", 0, 0, true, "$" + std::to_string(amt));
+            return FormatTxOkReply(*p, amt, 0);
+        }
+
+        return "ERR|UNKNOWN_RPC|" + op;
+    }
+
+    int CountOnlinePlayers() const {
+        int c = 0;
+        for (const auto& kv : playersByUuid) if (kv.second.online) c++;
+        return c;
     }
 
     void HandlePacket(const std::string& raw) {
@@ -302,14 +1402,13 @@ public:
         if (msg.empty()) return;
 
         auto parts = Split(msg, '|');
-        std::string kind   = parts.size() > 0 ? parts[0] : "EVENT";
-        std::string mod    = parts.size() > 1 ? parts[1] : "core";
+        std::string kind   = parts.size() > 0 ? parts[0] : "INFO";
+        std::string mod    = parts.size() > 1 ? parts[1] : "unknown";
         std::string action = parts.size() > 2 ? parts[2] : "";
-        std::string result = parts.size() > 3 ? parts[3] : "OK";
+        std::string result = parts.size() > 3 ? parts[3] : "";
         std::string detail = parts.size() > 4 ? parts[4] : "";
 
         std::string ts = NowTimeStr();
-        clientConnected = true;
         lastPacketTime = ts;
         totalEvents++;
 
@@ -317,41 +1416,26 @@ public:
             if (action == "MODE") activeMode = detail;
             else if (action == "INTERIOR") activeInterior = detail;
             else if (action == "MISSION") activeMission = detail;
-            else if (action == "PROFILE") {
-                std::sscanf(detail.c_str(), "rank=%d cash=%ld bank=%ld", &rank, &cash, &bank);
-            }
         }
-
-        auto it = moduleByName.find(mod);
-        if (it != moduleByName.end()) {
-            auto& m = modules[it->second];
-            m.callCount++;
-            m.lastDetail = action + (detail.empty() ? "" : (" (" + detail + ")"));
-            m.lastResult = result;
-            m.lastTime = ts;
-        }
+        TouchModule(mod, action, result, detail);
 
         if (kind == "ROS_LOCAL" || kind == "ROS_STUB") {
             totalRosSwapped++;
             std::string key = mod + "::" + action;
             auto& rec = rosCalls[key];
-            rec.category = mod;
-            rec.name = action;
-            rec.count++;
+            rec.category = mod; rec.name = action; rec.count++;
             rec.lastPayload = result + (detail.empty() ? "" : (" -> " + detail));
         }
 
-        bool isMiss = (kind == "MISS" || result == "FAIL" || result == "UNHANDLED" || result == "LOADED=0");
+        bool isMiss = (kind == "MISS" || result == "FAIL" || result == "UNHANDLED");
         if (isMiss) totalMisses++;
-
         if (!verboseStream && !isMiss && kind != "STATE") return;
 
         const char* color = C_GREEN;
-        if (kind == "ROS_LOCAL") color = C_CYAN;
+        if (kind == "ROS_LOCAL" || kind == "WEB") color = C_CYAN;
         else if (kind == "ROS_STUB") color = C_YELLOW;
         else if (kind == "AUDIO" || kind == "PHONE") color = C_MAG;
         else if (kind == "CUTSCENE" || kind == "INTERIOR") color = C_BLUE;
-        else if (kind == "WEB") color = C_CYAN;
         else if (isMiss) color = C_RED;
         else if (kind == "STATE") color = C_BOLD;
 
@@ -359,46 +1443,76 @@ public:
                   << color << "[" << std::setw(9) << std::left << kind << "]" << C_RESET << " "
                   << C_BOLD << mod << C_RESET;
         if (!action.empty()) std::cout << " :: " << action;
-        if (!result.empty()) {
-            const char* rc = isMiss ? C_RED : C_GREEN;
-            std::cout << " => " << rc << result << C_RESET;
-        }
+        if (!result.empty()) std::cout << " => " << (isMiss ? C_RED : C_GREEN) << result << C_RESET;
         if (!detail.empty()) std::cout << C_DIM << "  (" << detail << ")" << C_RESET;
         std::cout << "\n" << std::flush;
     }
 
     void HandleCommand(const std::string& cmdLine) {
         std::stringstream ss(cmdLine);
-        std::string cmd, arg1, arg2;
-        ss >> cmd >> arg1 >> arg2;
+        std::string cmd, arg1, arg2, arg3;
+        ss >> cmd >> arg1 >> arg2 >> arg3;
         if (cmd.empty()) return;
 
-        if (cmd == "quit" || cmd == "exit" || cmd == "q") {
-            g_running = 0;
-            return;
-        }
+        if (cmd == "quit" || cmd == "exit" || cmd == "q") { g_running = 0; return; }
         if (cmd == "help" || cmd == "?") {
             std::cout << "Commands:\n"
-                      << "  status             Show live connection, player economy, RPC & module stats\n"
-                      << "  called             List EVERY GTAO script/module actually called this session\n"
-                      << "  notcalled          List hooked/native modules NOT yet called this session\n"
-                      << "  unhooked [filter]  List unhooked GTAO scripts from v-decompiled-scripts\n"
-                      << "  ros                Show all ROS/Online calls swapped out for local code\n"
-                      << "  web                Show Eyefind Web Browser purchase ledger\n"
-                      << "  tunables           Show local Global_262145 tunables\n"
-                      << "  set <KEY> <VAL>    Hot-update a local tunable and save to tunables.ini\n"
-                      << "  quiet / verbose    Toggle live event printing\n"
-                      << "  quit               Stop backend\n";
+                      << "  status                   Show server summary, active player, tx & module stats\n"
+                      << "  players                  List all characters/players in the multi-player UUID DB\n"
+                      << "  activities               List all 17 Story/Side activities, cash/RP & completions\n"
+                      << "  heists                   List all 6 scaffolded Heists, preps, payouts & completions\n"
+                      << "  toggle <act_id>          Enable/disable an activity & save to config/activities.ini\n"
+                      << "  toggle_heist <heist_id>  Enable/disable a heist & save to config/heists.ini\n"
+                      << "  config                   Show loaded config files and live multipliers\n"
+                      << "  reload                   Hot-reload all 4 config INI files from disk\n"
+                      << "  tx                       Show authoritative transaction ledger\n"
+                      << "  called / notcalled       Inspect hooked modules called / not called this session\n"
+                      << "  unhooked [filter]        Search unhooked GTAO scripts in manifest\n"
+                      << "  tunables / set <K> <V>   Inspect or hot-edit economy & RP rates\n"
+                      << "  give [uuid] <$> [rp]     Grant bank cash & RP to active player or specific UUID\n"
+                      << "  quiet / verbose / quit   Toggle stream verbosity or exit\n";
             return;
         }
-        if (cmd == "quiet") {
-            verboseStream = false;
-            std::cout << C_YELLOW << "Live stream muted (errors/misses & state changes still shown)." << C_RESET << "\n";
+        if (cmd == "quiet") { verboseStream = false; std::cout << C_YELLOW << "Live stream muted." << C_RESET << "\n"; return; }
+        if (cmd == "verbose") { verboseStream = true; std::cout << C_GREEN << "Live stream enabled." << C_RESET << "\n"; return; }
+        if (cmd == "reload") {
+            ReloadAllConfigs();
+            std::cout << C_GREEN << "Reloaded server.ini, economy.ini (" << tunables.size()
+                      << " keys), activities.ini (" << spActivities.size()
+                      << " activities), heists.ini (" << heists.size() << " heists)." << C_RESET << "\n";
             return;
         }
-        if (cmd == "verbose") {
-            verboseStream = true;
-            std::cout << C_GREEN << "Live stream enabled." << C_RESET << "\n";
+        if (cmd == "config") {
+            std::cout << C_CYAN << "--- SERVER CONFIG FILES ---" << C_RESET << "\n"
+                      << "  Server:     " << serverConfigPath << "\n"
+                      << "  Economy:    " << economyConfigPath << "\n"
+                      << "  Activities: " << activitiesConfigPath << "\n"
+                      << "  Heists:     " << heistsConfigPath << "\n"
+                      << "  Players DB: " << playersDir << " (" << playersByUuid.size() << " UUIDs)\n"
+                      << "  Rates:      Veh x" << GetVehiclePriceMult()
+                      << " | Prop x" << GetPropertyPriceMult()
+                      << " | Cash x" << GetTunableDouble("PAYOUT_MULTIPLIER", 1.0)
+                      << " | RP x" << GetTunableDouble("RP_MULTIPLIER", 1.0)
+                      << " | SP Act RP x" << GetTunableDouble("SP_ACTIVITY_RP_MULT", 1.0)
+                      << " | Heist x" << GetTunableDouble("HEIST_PAYOUT_MULT", 1.0) << "\n";
+            return;
+        }
+        if (cmd == "players") {
+            std::cout << C_CYAN << "--- MULTI-PLAYER / MULTI-CHARACTER UUID DATABASE ---" << C_RESET << "\n";
+            if (playersByUuid.empty()) { std::cout << "  (No players registered yet.)\n"; return; }
+            for (const auto& kv : playersByUuid) {
+                const auto& p = kv.second;
+                int actRuns = 0, heistRuns = 0;
+                for (const auto& a : p.activityStats) actRuns += a.second.completions;
+                for (const auto& h : p.heistStats) heistRuns += h.second.completions;
+                std::cout << "  " << (p.online ? C_GREEN : C_DIM) << (p.online ? "[ONLINE ] " : "[OFFLINE] ") << C_RESET
+                          << C_BOLD << p.uuid << C_RESET << "  slot=" << p.charSlot
+                          << "  " << std::setw(18) << std::left << p.displayName
+                          << " Rank " << std::setw(3) << std::left << p.rank
+                          << " (" << p.rp << " RP)  Bank $" << p.bank
+                          << "  Props=" << p.ownedProps.size()
+                          << "  Acts=" << actRuns << "  Heists=" << heistRuns << "\n";
+            }
             return;
         }
         if (cmd == "status") {
@@ -407,39 +1521,164 @@ public:
                 if (m.status == "NATIVE_LOADED" || m.status == "OFFLINE_DRIVER") hookedMods++;
                 if (m.callCount > 0) calledMods++;
             }
-            std::cout << C_CYAN << "--- LSO BACKEND STATUS ---" << C_RESET << "\n"
-                      << "  Game Link:     " << (clientConnected ? (std::string(C_GREEN) + "CONNECTED") : (std::string(C_YELLOW) + "WAITING FOR LSO.asi")) << C_RESET
-                      << " (last packet: " << lastPacketTime << ")\n"
-                      << "  Mode:          " << activeMode << "\n"
-                      << "  Interior:      " << activeInterior << "\n"
-                      << "  Active Job:    " << activeMission << "\n"
-                      << "  Profile:       Rank " << rank << " | Cash $" << cash << " | Bank $" << bank << "\n"
-                      << "  Modules:       " << calledMods << " called this session / " << hookedMods << " hooked / " << modules.size() << " total GTAO scripts\n"
-                      << "  Events Seen:   " << totalEvents << " telemetry | " << C_GREEN << totalRpcServed << " RPC served" << C_RESET
-                      << " | " << C_CYAN << totalRosSwapped << " ROS->LOCAL swapped" << C_RESET
-                      << " | " << (totalMisses ? C_RED : C_GREEN) << totalMisses << " misses" << C_RESET << "\n";
+            PlayerRecord* p = FindPlayer("");
+            std::cout << C_CYAN << "--- LSO AUTHORITATIVE BACKEND STATUS ---" << C_RESET << "\n"
+                      << "  Players DB:    " << playersByUuid.size() << " registered (" << CountOnlinePlayers() << " online, last pkt: " << lastPacketTime << ")\n"
+                      << "  Active UUID:   " << (p ? (p->uuid + " (" + p->displayName + ")") : "None") << "\n"
+                      << "  Mode / Job:    " << activeMode << "  |  " << activeMission << "\n";
+            if (p) {
+                std::cout << "  Auth Wallet:   Rank " << p->rank << " (" << p->rp << "/" << RpThresholdForRank(p->rank + 1)
+                          << " RP) | Cash $" << p->cash << " | Bank $" << p->bank << " | Props " << p->ownedProps.size() << "\n";
+            }
+            std::cout << "  Transactions:  " << C_GREEN << totalTxApproved << " approved" << C_RESET
+                      << " | " << (totalTxDenied ? C_RED : C_DIM) << totalTxDenied << " denied" << C_RESET
+                      << " | " << totalRpcServed << " RPCs\n"
+                      << "  Modules:       " << calledMods << " called / " << hookedMods << " hooked / " << modules.size() << " total\n";
+            return;
+        }
+        if (cmd == "activities") {
+            PlayerRecord* p = FindPlayer("");
+            double spCash = std::max(0.1, GetTunableDouble("SP_ACTIVITY_PAYOUT_MULT", 1.0)) *
+                            std::max(0.1, GetTunableDouble("PAYOUT_MULTIPLIER", 1.0));
+            double spRp   = std::max(0.1, GetTunableDouble("SP_ACTIVITY_RP_MULT", 1.0)) *
+                            std::max(0.1, GetTunableDouble("RP_MULTIPLIER", 1.0));
+            std::cout << C_CYAN << "--- STORY & SIDE ACTIVITIES (config/activities.ini) ---" << C_RESET << "\n";
+            for (const auto& id : spActivityOrder) {
+                const auto& a = spActivities.at(id);
+                int comps = (p && p->activityStats.count(id)) ? p->activityStats.at(id).completions : 0;
+                int64_t effPay = static_cast<int64_t>(std::llround(a.payout * spCash));
+                int64_t effRp  = static_cast<int64_t>(std::llround(a.rp * spRp));
+                std::cout << "  " << (a.enabled ? C_GREEN : C_RED) << (a.enabled ? "[ON ] " : "[OFF] ") << C_RESET
+                          << C_BOLD << std::setw(16) << std::left << a.id << C_RESET
+                          << std::setw(32) << std::left << a.name
+                          << " $" << std::setw(7) << std::left << effPay
+                          << " +" << std::setw(5) << std::left << effRp << "RP"
+                          << " done=" << std::setw(3) << std::left << comps
+                          << C_DIM << " (" << a.script << ")" << C_RESET << "\n";
+            }
+            return;
+        }
+        if (cmd == "heists") {
+            PlayerRecord* p = FindPlayer("");
+            double hCash = std::max(0.1, GetTunableDouble("HEIST_PAYOUT_MULT", 1.0)) *
+                           std::max(0.1, GetTunableDouble("PAYOUT_MULTIPLIER", 1.0));
+            double hRp   = std::max(0.1, GetTunableDouble("HEIST_RP_MULT", 1.0)) *
+                           std::max(0.1, GetTunableDouble("RP_MULTIPLIER", 1.0));
+            std::cout << C_CYAN << "--- HEISTS SCAFFOLDING (config/heists.ini) ---" << C_RESET << "\n";
+            for (const auto& id : heistOrder) {
+                const auto& h = heists.at(id);
+                uint32_t mask = (p && p->heistStats.count(id)) ? p->heistStats.at(id).prepMask : 0;
+                int comps = (p && p->heistStats.count(id)) ? p->heistStats.at(id).completions : 0;
+                int donePreps = 0;
+                for (int i = 0; i < h.prepCount; ++i) if (mask & (1u << i)) donePreps++;
+                std::cout << "  " << (h.enabled ? C_GREEN : C_RED) << (h.enabled ? "[ON ] " : "[OFF] ") << C_RESET
+                          << C_BOLD << std::setw(17) << std::left << h.id << C_RESET
+                          << std::setw(29) << std::left << h.name
+                          << " preps=" << donePreps << "/" << h.prepCount
+                          << "  fin=$" << std::setw(8) << std::left << static_cast<int64_t>(std::llround(h.finalePayout * hCash))
+                          << " +" << std::setw(5) << std::left << static_cast<int64_t>(std::llround(h.finaleRp * hRp)) << "RP"
+                          << " done=" << comps << "\n";
+            }
+            return;
+        }
+        if (cmd == "toggle") {
+            if (arg1.empty() || !spActivities.count(arg1)) {
+                std::cout << C_YELLOW << "Usage: toggle <activity_id>  (run 'activities' to list IDs)" << C_RESET << "\n";
+                return;
+            }
+            auto& a = spActivities[arg1];
+            a.enabled = !a.enabled;
+            SaveActivitiesConfig();
+            std::cout << (a.enabled ? C_GREEN : C_YELLOW) << a.name << " is now "
+                      << (a.enabled ? "ENABLED" : "DISABLED") << " (saved to config/activities.ini)" << C_RESET << "\n";
+            return;
+        }
+        if (cmd == "toggle_heist") {
+            if (arg1.empty() || !heists.count(arg1)) {
+                std::cout << C_YELLOW << "Usage: toggle_heist <heist_id>  (run 'heists' to list IDs)" << C_RESET << "\n";
+                return;
+            }
+            auto& h = heists[arg1];
+            h.enabled = !h.enabled;
+            SaveHeistsConfig();
+            std::cout << (h.enabled ? C_GREEN : C_YELLOW) << h.name << " is now "
+                      << (h.enabled ? "ENABLED" : "DISABLED") << " (saved to config/heists.ini)" << C_RESET << "\n";
+            return;
+        }
+        if (cmd == "tx") {
+            std::cout << C_CYAN << "--- AUTHORITATIVE TRANSACTION LEDGER ---" << C_RESET << "\n";
+            if (txLedger.empty()) { std::cout << "  (No transactions yet.)\n"; return; }
+            for (const auto& t : txLedger) {
+                std::cout << "  #" << std::setw(4) << std::left << t.id << " [" << t.time << "] "
+                          << t.playerUuid << " " << std::setw(10) << std::left << t.type << " "
+                          << std::setw(26) << std::left << t.item
+                          << " " << std::setw(10) << std::right << (t.deltaCash >= 0 ? ("+$" + std::to_string(t.deltaCash)) : ("-$" + std::to_string(-t.deltaCash)))
+                          << " +" << t.deltaRp << "RP  "
+                          << (t.status == "APPROVED" ? C_GREEN : C_RED) << t.status << C_RESET << "\n";
+            }
+            return;
+        }
+        if (cmd == "give") {
+            if (!allowAdminCommands) {
+                std::cout << C_RED << "Admin commands disabled in server.ini" << C_RESET << "\n";
+                return;
+            }
+            PlayerRecord* target = nullptr;
+            int64_t addCash = 0, addRp = 0;
+            if (arg1.rfind("lso-", 0) == 0) {
+                target = FindPlayer(arg1);
+                addCash = std::strtoll(arg2.c_str(), nullptr, 10);
+                addRp   = arg3.empty() ? 0 : std::strtoll(arg3.c_str(), nullptr, 10);
+            } else {
+                target = FindPlayer("");
+                addCash = std::strtoll(arg1.c_str(), nullptr, 10);
+                addRp   = arg2.empty() ? 0 : std::strtoll(arg2.c_str(), nullptr, 10);
+            }
+            if (!target || arg1.empty()) {
+                std::cout << C_YELLOW << "Usage: give [uuid] <bankCash> [rp]" << C_RESET << "\n";
+                return;
+            }
+            target->bank = std::max<int64_t>(0, target->bank + addCash);
+            target->rp   = std::max<int64_t>(0, target->rp + addRp);
+            target->rank = ComputeRankFromRP(target->rp);
+            RecordTx(*target, "ADMIN", "Backend Grant", addCash, addRp, true, "Synced on heartbeat");
+            return;
+        }
+        if (cmd == "tunables") {
+            std::cout << C_CYAN << "--- GLOBAL ECONOMY & RP TUNABLES ---" << C_RESET << "\n";
+            for (const auto& kv : tunables) {
+                std::cout << "  " << std::setw(34) << std::left << kv.first << " = " << kv.second << "\n";
+            }
+            return;
+        }
+        if (cmd == "set") {
+            if (arg1.empty() || arg2.empty()) {
+                std::cout << C_YELLOW << "Usage: set <KEY> <VALUE>" << C_RESET << "\n";
+                return;
+            }
+            tunables[arg1] = arg2;
+            SaveTunables();
+            std::cout << C_GREEN << "Updated " << arg1 << " = " << arg2 << " (saved to config/economy.ini)" << C_RESET << "\n";
             return;
         }
         if (cmd == "called") {
-            std::cout << C_GREEN << "--- GTAO SCRIPTS / MODULES CALLED THIS SESSION ---" << C_RESET << "\n";
+            std::cout << C_GREEN << "--- MODULES CALLED THIS SESSION ---" << C_RESET << "\n";
             int shown = 0;
             for (const auto& m : modules) {
                 if (m.callCount == 0) continue;
                 std::cout << "  " << std::setw(34) << std::left << m.script
-                          << " [" << std::setw(14) << m.status << "]"
-                          << " calls=" << std::setw(5) << m.callCount
-                          << " last=" << m.lastTime << " " << m.lastResult << " " << m.lastDetail << "\n";
+                          << " [" << std::setw(14) << m.status << "] calls=" << m.callCount
+                          << " last=" << m.lastTime << " " << m.lastDetail << "\n";
                 shown++;
             }
-            if (shown == 0) std::cout << "  (None yet — launch GTA V and enter Los Santos Offline!)\n";
+            if (!shown) std::cout << "  (None yet.)\n";
             return;
         }
         if (cmd == "notcalled") {
-            std::cout << C_YELLOW << "--- HOOKED / NATIVE MODULES NOT YET CALLED THIS SESSION ---" << C_RESET << "\n";
+            std::cout << C_YELLOW << "--- HOOKED MODULES NOT YET CALLED ---" << C_RESET << "\n";
             for (const auto& m : modules) {
                 if ((m.status == "NATIVE_LOADED" || m.status == "OFFLINE_DRIVER") && m.callCount == 0) {
-                    std::cout << "  " << std::setw(34) << std::left << m.script
-                              << " [" << std::setw(14) << m.status << "] " << m.subsystem << "\n";
+                    std::cout << "  " << std::setw(34) << std::left << m.script << " " << m.subsystem << "\n";
                 }
             }
             return;
@@ -447,68 +1686,19 @@ public:
         if (cmd == "unhooked") {
             std::string filt = arg1;
             std::transform(filt.begin(), filt.end(), filt.begin(), ::tolower);
-            std::cout << C_DIM << "--- UNHOOKED GTAO SCRIPTS IN v-decompiled-scripts"
-                      << (filt.empty() ? "" : (" (filter: " + filt + ")")) << " ---" << C_RESET << "\n";
             int shown = 0, total = 0;
             for (const auto& m : modules) {
                 if (m.status != "NOT_HOOKED_YET") continue;
-                std::string low = m.script + " " + m.subsystem + " " + m.assets;
+                std::string low = m.script + " " + m.subsystem;
                 std::transform(low.begin(), low.end(), low.begin(), ::tolower);
                 if (!filt.empty() && low.find(filt) == std::string::npos) continue;
                 total++;
                 if (shown < 40) {
-                    std::cout << "  " << std::setw(36) << std::left << m.script
-                              << " (" << std::setw(7) << std::right << m.lines << " ln)  "
-                              << m.subsystem << "\n";
+                    std::cout << "  " << std::setw(36) << std::left << m.script << " " << m.subsystem << "\n";
                     shown++;
                 }
             }
-            std::cout << "  Showing " << shown << " of " << total << " matching unhooked scripts.\n";
-            return;
-        }
-        if (cmd == "ros") {
-            std::cout << C_CYAN << "--- ROS / ONLINE CALLS SWAPPED FOR LOCAL BACKEND CODE ---" << C_RESET << "\n";
-            if (rosCalls.empty()) {
-                std::cout << "  (None received yet.)\n";
-                return;
-            }
-            for (const auto& kv : rosCalls) {
-                const auto& r = kv.second;
-                std::cout << "  " << std::setw(44) << std::left << (r.category + "::" + r.name)
-                          << " count=" << std::setw(5) << r.count
-                          << " last: " << r.lastPayload << "\n";
-            }
-            return;
-        }
-        if (cmd == "web") {
-            std::cout << C_CYAN << "--- EYEFIND WEB BROWSER LOCAL PURCHASE LEDGER ---" << C_RESET << "\n";
-            if (webLedger.empty()) {
-                std::cout << "  (No web purchases yet — open Internet on your 3D iFruit Phone!)\n";
-                return;
-            }
-            for (const auto& w : webLedger) {
-                std::cout << "  [" << w.time << "] " << std::setw(9) << std::left << w.kind
-                          << " " << std::setw(28) << std::left << w.itemId
-                          << " $" << std::setw(10) << std::right << w.price
-                          << "  " << (w.decision == "APPROVED" ? C_GREEN : C_RED) << w.decision << C_RESET << "\n";
-            }
-            return;
-        }
-        if (cmd == "tunables") {
-            std::cout << C_CYAN << "--- LOCAL OFFLINE TUNABLES (Global_262145 REPLACEMENTS) ---" << C_RESET << "\n";
-            for (const auto& kv : tunables) {
-                std::cout << "  " << std::setw(38) << std::left << kv.first << " = " << kv.second << "\n";
-            }
-            return;
-        }
-        if (cmd == "set") {
-            if (arg1.empty() || arg2.empty()) {
-                std::cout << C_YELLOW << "Usage: set <TUNABLE_KEY> <VALUE>  (e.g. set WEB_PRICE_MULTIPLIER 0.5)" << C_RESET << "\n";
-                return;
-            }
-            tunables[arg1] = arg2;
-            SaveTunables();
-            std::cout << C_GREEN << "Updated tunable: " << arg1 << " = " << arg2 << " (saved to tunables.ini)" << C_RESET << "\n";
+            std::cout << "  Showing " << shown << " of " << total << " unhooked scripts.\n";
             return;
         }
         std::cout << C_RED << "Unknown command: " << cmd << C_RESET << " (type 'help')\n";
@@ -521,7 +1711,7 @@ public:
         ::setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse));
         sockaddr_in addr{};
         addr.sin_family = AF_INET;
-        addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK); // 127.0.0.1 ONLY!
+        addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
         addr.sin_port = htons(port);
         if (::bind(s, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) < 0) {
             ::close(s);
@@ -530,32 +1720,26 @@ public:
         return s;
     }
 
-    int Run(const std::string& dataDir) {
-        LoadManifest(dataDir + "/gtao_modules.tsv");
-        LoadTunables(dataDir + "/tunables.ini");
+    int Run(const std::string& cliDataDir) {
+        resolvedDataDir = ResolveDataDir(cliDataDir);
+        playersDir = resolvedDataDir + "/players";
+        txLogPath = resolvedDataDir + "/transactions.log";
+        LoadManifest(resolvedDataDir + "/gtao_modules.tsv");
+        ReloadAllConfigs();
+        LoadAllPlayersFromDisk();
 
-        int sock = BindLoopbackUdp(kPort);
-        if (sock < 0) {
-            std::perror("bind 127.0.0.1:47510");
-            return 1;
-        }
-        int rpcSock = BindLoopbackUdp(kRpcPort);
-        if (rpcSock < 0) {
-            std::perror("bind 127.0.0.1:47511");
-            ::close(sock);
-            return 1;
-        }
+        int sock = BindLoopbackUdp(telemetryPort);
+        if (sock < 0) { std::perror("bind telemetry UDP port"); return 1; }
+        int rpcSock = BindLoopbackUdp(rpcPort);
+        if (rpcSock < 0) { std::perror("bind RPC UDP port"); ::close(sock); return 1; }
 
         PrintBanner();
 
         bool stdinIsTty = (::isatty(STDIN_FILENO) != 0);
         pollfd fds[3]{};
-        fds[0].fd = sock;
-        fds[0].events = POLLIN;
-        fds[1].fd = rpcSock;
-        fds[1].events = POLLIN;
-        fds[2].fd = STDIN_FILENO;
-        fds[2].events = POLLIN;
+        fds[0].fd = sock;         fds[0].events = POLLIN;
+        fds[1].fd = rpcSock;      fds[1].events = POLLIN;
+        fds[2].fd = STDIN_FILENO; fds[2].events = POLLIN;
 
         char buf[4096];
         while (g_running) {
@@ -565,10 +1749,7 @@ public:
 
             if (fds[0].revents & POLLIN) {
                 ssize_t n = ::recvfrom(sock, buf, sizeof(buf) - 1, 0, nullptr, nullptr);
-                if (n > 0) {
-                    buf[n] = '\0';
-                    HandlePacket(std::string(buf, static_cast<size_t>(n)));
-                }
+                if (n > 0) { buf[n] = '\0'; HandlePacket(std::string(buf, static_cast<size_t>(n))); }
             }
             if (fds[1].revents & POLLIN) {
                 sockaddr_in peer{};
@@ -584,11 +1765,8 @@ public:
             }
             if (stdinIsTty && (fds[2].revents & POLLIN)) {
                 std::string line;
-                if (!std::getline(std::cin, line)) {
-                    stdinIsTty = false;
-                } else {
-                    HandleCommand(line);
-                }
+                if (!std::getline(std::cin, line)) stdinIsTty = false;
+                else HandleCommand(line);
             }
         }
 
@@ -604,12 +1782,7 @@ public:
 int main(int argc, char** argv) {
     std::signal(SIGINT, OnSignal);
     std::signal(SIGTERM, OnSignal);
-
-    std::string dataDir = "./data";
-    if (argc >= 2 && argv[1][0] != '\0') {
-        dataDir = argv[1];
-    }
-
+    std::string cliDir = (argc >= 2 && argv[1][0] != '\0') ? argv[1] : "";
     BackendServer server;
-    return server.Run(dataDir);
+    return server.Run(cliDir);
 }

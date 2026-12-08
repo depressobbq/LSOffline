@@ -2,10 +2,12 @@
 
 #include "contracts.hpp"
 #include "freemode_events.hpp"
+#include "heists.hpp"
 #include "natives.hpp"
 #include "pause_hook.hpp"
 #include "session_host.hpp"
 #include "settings.hpp"
+#include "sp_activities.hpp"
 #include "world_state.hpp"
 #include <atomic>
 #include <cstdio>
@@ -117,6 +119,9 @@ enum class MenuPage {
     Garage,
     Dealership,
     Contracts,
+    StoryActivities,
+    Heists,
+    HeistDetail,
     Preferences,
     DirectorTools,
     DirectorVehicles
@@ -127,6 +132,8 @@ public:
     bool open = false;
     bool showHud = true;
     bool openWebBrowserRequested = false;
+    bool openCharCreatorRequested = false;
+    std::string selectedHeistId;
     MenuPage page = MenuPage::Main;
     int selected = 0;
 
@@ -181,7 +188,8 @@ public:
     }
 
     void DrawOnlineHud(const SessionHost& host, const WorldState& world,
-                       const ContractManager& contracts, const FreemodeEvents& events) {
+                       const ContractManager& contracts, const FreemodeEvents& events,
+                       const SpActivityManager& spActivities, const HeistManager& heists) {
         if (!world.active || !showHud || natives::IS_PAUSE_MENU_ACTIVE()) return;
 
         natives::DRAW_RECT(0.905f, 0.068f, 0.175f, 0.095f, 10, 12, 18, 175);
@@ -200,9 +208,15 @@ public:
             DrawText2D(badge, 0.985f, 0.119f, 0.25f, isCeo ? 110 : 215, isCeo ? 215 : 145, 255, 255, 4, false, true, 0.985f);
         }
 
-        if (contracts.IsActive()) {
+        if (heists.IsActive()) {
+            natives::DRAW_RECT(0.50f, 0.945f, 0.42f, 0.042f, 14, 18, 26, 205);
+            DrawText2D(heists.activeTitle, 0.50f, 0.932f, 0.33f, 110, 245, 145, 255, 4, true, false);
+        } else if (contracts.IsActive()) {
             natives::DRAW_RECT(0.50f, 0.945f, 0.38f, 0.042f, 12, 14, 20, 195);
             DrawText2D(contracts.activeTitle, 0.50f, 0.932f, 0.33f, 255, 215, 80, 255, 4, true, false);
+        } else if (spActivities.IsActive()) {
+            natives::DRAW_RECT(0.50f, 0.945f, 0.40f, 0.042f, 14, 16, 22, 200);
+            DrawText2D(spActivities.activeName, 0.50f, 0.932f, 0.33f, 255, 190, 70, 255, 4, true, false);
         } else if (events.activeEvent != AmbientEventType::None) {
             natives::DRAW_RECT(0.50f, 0.945f, 0.38f, 0.040f, 12, 14, 20, 175);
             DrawText2D(events.eventTitle, 0.50f, 0.933f, 0.31f, 120, 225, 255, 255, 4, true, false);
@@ -210,7 +224,8 @@ public:
     }
 
     std::vector<MenuItem> BuildItems(SessionHost& host, WorldState& world,
-                                     ContractManager& contracts, FreemodeEvents& events) {
+                                     ContractManager& contracts, FreemodeEvents& events,
+                                     SpActivityManager& spActivities, HeistManager& heists) {
         std::vector<MenuItem> items;
 
         if (page == MenuPage::Main) {
@@ -247,6 +262,16 @@ public:
             items.push_back({"Vehicles", ">", [&]() { page = MenuPage::Garage; selected = 0; }, nullptr});
             items.push_back({"Auto Dealership", ">", [&]() { page = MenuPage::Dealership; selected = 0; }, nullptr});
             items.push_back({"Jobs & Freemode", ">", [&]() { page = MenuPage::Contracts; selected = 0; }, nullptr});
+            items.push_back({"Story Activities", ">", [&]() {
+                spActivities.SyncFromBackend(true, host.profile.playerId);
+                page = MenuPage::StoryActivities;
+                selected = 0;
+            }, nullptr});
+            items.push_back({"Heists", ">", [&]() {
+                heists.SyncFromBackend(host.profile.playerId, true);
+                page = MenuPage::Heists;
+                selected = 0;
+            }, nullptr});
             items.push_back({"Maze Bank Deposit", FormatMoney(host.profile.cash), [&]() {
                 host.DepositAllCash();
             }, nullptr});
@@ -466,6 +491,12 @@ public:
             items.push_back({"Save Current Appearance", "SAVE", [&]() {
                 world.SnapshotCurrentPedToProfile(host.profile);
             }, nullptr});
+            if (world.active) {
+                items.push_back({"Open LSPD Mugshot Creator", "LINEUP >", [&]() {
+                    SetOpen(false);
+                    openCharCreatorRequested = true;
+                }, nullptr});
+            }
         } else if (page == MenuPage::Properties) {
             if (!world.currentInteriorPropId.empty()) {
                 items.push_back({"Exit Current Interior to Street", "EXIT", [&]() {
@@ -632,6 +663,9 @@ public:
                 return std::string(b);
             };
             items.push_back({"Display HUD", showHud ? "ON" : "OFF", [&]() { showHud = !showHud; }, nullptr});
+            items.push_back({"Require Backend Server", cfg.requireBackend ? "ON" : "OFF",
+                [&]() { cfg.requireBackend = !cfg.requireBackend; cfg.Save(); },
+                [&](int) { cfg.requireBackend = !cfg.requireBackend; cfg.Save(); }});
             items.push_back({"Police / Wanted Level", cfg.enableCops ? "ON" : "OFF",
                 [&]() { cfg.enableCops = !cfg.enableCops; cfg.Save(); },
                 [&](int) { cfg.enableCops = !cfg.enableCops; cfg.Save(); }});
@@ -711,6 +745,97 @@ public:
             items.push_back({"Add $1,000,000 & 2500 RP", "", [&]() {
                 host.GrantReward(1000000, 2500, "Bonus", true);
             }, nullptr});
+        } else if (page == MenuPage::StoryActivities) {
+            if (spActivities.IsActive()) {
+                items.push_back({"Cancel Active Story Activity", spActivities.activeName, [&]() {
+                    spActivities.Cleanup();
+                    natives::Notify("~y~Story Activity cancelled.");
+                }, nullptr});
+            }
+            for (const auto& spot : SpActivityManager::Spots()) {
+                bool on = spActivities.IsEnabledOnServer(spot.id);
+                int64_t pay = spActivities.GetServerPayout(spot.id);
+                int done = spActivities.GetCompletions(spot.id);
+                std::string right = on
+                    ? (FormatMoney(pay) + (done > 0 ? ("  (x" + std::to_string(done) + ")") : "  < GO | GPS >"))
+                    : "DISABLED";
+                items.push_back({
+                    spot.defaultName,
+                    right,
+                    [&, spot]() {
+                        if (!world.active) {
+                            natives::Notify("~y~Enter Los Santos Offline first.");
+                            return;
+                        }
+                        if (!world.currentInteriorPropId.empty()) world.ExitPropertyInterior();
+                        SetOpen(false);
+                        spActivities.StartActivity(host, spot.id);
+                    },
+                    [&, spot](int dir) {
+                        if (dir > 0) {
+                            world.SetGpsToCoord(spot.startPos, spot.defaultName);
+                        } else if (world.active) {
+                            if (!world.currentInteriorPropId.empty()) world.ExitPropertyInterior();
+                            SetOpen(false);
+                            spActivities.StartActivity(host, spot.id);
+                        }
+                    }
+                });
+            }
+        } else if (page == MenuPage::Heists) {
+            if (heists.IsActive()) {
+                items.push_back({"Cancel Active Heist", heists.activeTitle, [&]() {
+                    heists.Cleanup();
+                    natives::Notify("~y~Active Heist cancelled.");
+                }, nullptr});
+            }
+            for (const auto& h : heists.catalog) {
+                int done = 0;
+                for (int i = 0; i < h.prepCount; ++i) if (h.prepMask & (1u << i)) done++;
+                std::string right = h.enabled
+                    ? ("Preps " + std::to_string(done) + "/" + std::to_string(h.prepCount) + "  ·  " + FormatMoney(h.finalePayout))
+                    : "DISABLED";
+                items.push_back({h.name, right, [&, h]() {
+                    selectedHeistId = h.id;
+                    page = MenuPage::HeistDetail;
+                    selected = 0;
+                }, nullptr});
+            }
+            if (heists.catalog.empty()) {
+                items.push_back({"Sync Heists from Backend", "Refresh", [&]() {
+                    heists.SyncFromBackend(host.profile.playerId, true);
+                }, nullptr});
+            }
+        } else if (page == MenuPage::HeistDetail) {
+            for (const auto& h : heists.catalog) {
+                if (h.id != selectedHeistId) continue;
+                int done = 0;
+                for (int i = 0; i < h.prepCount; ++i) {
+                    bool isDone = ((h.prepMask & (1u << i)) != 0);
+                    if (isDone) done++;
+                    std::string pTitle = (i < static_cast<int>(h.prepNames.size())) ? h.prepNames[i] : ("Prep " + std::to_string(i + 1));
+                    std::string right = isDone
+                        ? ("DONE  (Replay " + FormatMoney(h.prepPayout) + ")")
+                        : (FormatMoney(h.prepPayout) + "  +" + std::to_string(h.prepRp) + " RP");
+                    items.push_back({std::string(isDone ? "[x] " : "[ ] ") + pTitle, right, [&, h, i]() {
+                        if (!world.active) { natives::Notify("~y~Enter Los Santos Offline first."); return; }
+                        if (!world.currentInteriorPropId.empty()) world.ExitPropertyInterior();
+                        SetOpen(false);
+                        heists.StartPrep(host, h.id, i);
+                    }, nullptr});
+                }
+                bool unlocked = (!heists.requirePreps || done >= h.prepCount);
+                std::string finRight = unlocked
+                    ? (FormatMoney(h.finalePayout) + "  +" + std::to_string(h.finaleRp) + " RP")
+                    : ("LOCKED (" + std::to_string(done) + "/" + std::to_string(h.prepCount) + " Preps)");
+                items.push_back({"LAUNCH FINALE: " + h.name, finRight, [&, h]() {
+                    if (!world.active) { natives::Notify("~y~Enter Los Santos Offline first."); return; }
+                    if (!world.currentInteriorPropId.empty()) world.ExitPropertyInterior();
+                    SetOpen(false);
+                    heists.StartFinale(host, h.id);
+                }, nullptr});
+                break;
+            }
         } else if (page == MenuPage::DirectorVehicles && host.CheatsAllowed()) {
             for (const auto& dv : DealershipCatalog()) {
                 items.push_back({dv.name, "", [&, dv]() {
@@ -740,6 +865,9 @@ public:
             case MenuPage::Garage:           return "VEHICLES";
             case MenuPage::Dealership:       return "AUTO DEALERSHIP";
             case MenuPage::Contracts:        return "JOBS & FREEMODE";
+            case MenuPage::StoryActivities:  return "STORY ACTIVITIES";
+            case MenuPage::Heists:           return "HEISTS";
+            case MenuPage::HeistDetail:      return "HEIST PLANNING";
             case MenuPage::Preferences:      return "PREFERENCES";
             case MenuPage::DirectorTools:    return "DIRECTOR TOOLS";
             case MenuPage::DirectorVehicles: return "VEHICLE CATALOG";
@@ -747,7 +875,8 @@ public:
         return "INTERACTION MENU";
     }
 
-    void Tick(SessionHost& host, WorldState& world, ContractManager& contracts, FreemodeEvents& events) {
+    void Tick(SessionHost& host, WorldState& world, ContractManager& contracts,
+              FreemodeEvents& events, SpActivityManager& spActivities, HeistManager& heists) {
         auto& inp = InputState::Instance();
         bool paused = (natives::IS_PAUSE_MENU_ACTIVE() != FALSE);
         bool usingGamepad = (natives::IS_USING_KEYBOARD_AND_MOUSE(2) == FALSE);
@@ -795,6 +924,8 @@ public:
             natives::PLAY_SOUND_FRONTEND(-1, "SELECT", "HUD_FRONTEND_DEFAULT_SOUNDSET", TRUE);
             if (world.active) {
                 contracts.Cleanup();
+                spActivities.Cleanup();
+                heists.Cleanup();
                 events.Cleanup();
                 world.ExitPseudoOnline();
             } else {
@@ -812,7 +943,7 @@ public:
             }
         }
 
-        DrawOnlineHud(host, world, contracts, events);
+        DrawOnlineHud(host, world, contracts, events, spActivities, heists);
         if (!open || paused) return;
 
         // Suppress conflicting game controls on BOTH keyboard and controller while menu is open
@@ -839,7 +970,7 @@ public:
             selected = 0;
         }
 
-        auto items = BuildItems(host, world, contracts, events);
+        auto items = BuildItems(host, world, contracts, events, spActivities, heists);
         if (items.empty()) return;
         if (selected >= static_cast<int>(items.size())) selected = static_cast<int>(items.size()) - 1;
         if (selected < 0) selected = 0;
@@ -904,6 +1035,10 @@ public:
             if (page == MenuPage::DirectorVehicles) {
                 page = MenuPage::DirectorTools;
                 selected = 0;
+            } else if (page == MenuPage::HeistDetail) {
+                heists.SyncFromBackend(host.profile.playerId, true);
+                page = MenuPage::Heists;
+                selected = 0;
             } else if (page != MenuPage::Main) {
                 page = MenuPage::Main;
                 selected = 0;
@@ -916,7 +1051,7 @@ public:
         if (!open) return;
 
         if (stateChanged) {
-            items = BuildItems(host, world, contracts, events);
+            items = BuildItems(host, world, contracts, events, spActivities, heists);
             if (items.empty()) return;
             if (selected >= static_cast<int>(items.size())) selected = static_cast<int>(items.size()) - 1;
             if (selected < 0) selected = 0;

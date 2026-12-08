@@ -292,6 +292,9 @@ inline int GET_DEFAULT_SCRIPT_RENDERTARGET_RENDER_ID() { return Invoke<int>(0x52
 inline void DRAW_SCALEFORM_MOVIE(int handle, float x, float y, float w, float h, int r, int g, int b, int a, int unk) {
     Invoke<void>(0x54972ADAF0294A93ULL, handle, x, y, w, h, r, g, b, a, unk);
 }
+inline void DRAW_SCALEFORM_MOVIE_FULLSCREEN(int handle, int r, int g, int b, int a, int unk) {
+    Invoke<void>(0x0DF606929C105BE1ULL, handle, r, g, b, a, unk);
+}
 
 // --- HUD / GRAPHICS / BLIPS ---
 inline void DRAW_RECT(float x, float y, float w, float h, int r, int g, int b, int a) { Invoke<void>(0x3A618A217E5154F0ULL, x, y, w, h, r, g, b, a); }
@@ -379,6 +382,36 @@ inline void SET_FOCUS_ENTITY(Entity e) { Invoke<void>(0x198F77705FA0931DULL, e);
 inline void SET_TIME_SCALE(float scale) { Invoke<void>(0x1D408577D440E81EULL, scale); }
 inline void STOP_ALL_SCREEN_EFFECTS() { Invoke<void>(0xB4EDDC19532BFB85ULL); }
 inline void DESTROY_ALL_CAMS(BOOL destroy) { Invoke<void>(0x8E5FB15663F79120ULL, destroy); }
+inline int CREATE_CAM_WITH_PARAMS(const char* camName, float posX, float posY, float posZ, float rotX, float rotY, float rotZ, float fov, BOOL p8, int p9) {
+    return Invoke<int>(0xB51194800B257161ULL, camName, posX, posY, posZ, rotX, rotY, rotZ, fov, p8, p9);
+}
+inline void SET_CAM_ACTIVE(int cam, BOOL active) { Invoke<void>(0x026FB97D0A425F84ULL, cam, active); }
+inline void POINT_CAM_AT_COORD(int cam, float x, float y, float z) { Invoke<void>(0xF75497BB865F0803ULL, cam, x, y, z); }
+inline int CREATE_OBJECT(Hash modelHash, float x, float y, float z, BOOL isNetwork, BOOL netMissionEntity, BOOL doorFlag) {
+    return Invoke<int>(0x509D5878EB39E842ULL, modelHash, x, y, z, isNetwork, netMissionEntity, doorFlag);
+}
+inline void DELETE_OBJECT(int* obj) { Invoke<void>(0x539E0AE3E6634B9FULL, obj); }
+inline int GET_PED_BONE_INDEX(Ped ped, int boneId) { return Invoke<int>(0x3F428D08BE5AAE31ULL, ped, boneId); }
+inline void ATTACH_ENTITY_TO_ENTITY(Entity e1, Entity e2, int boneIndex, float x, float y, float z, float rx, float ry, float rz,
+                                    BOOL p9, BOOL useSoftPinning, BOOL collision, BOOL isPed, int vertexIndex, BOOL fixedRot) {
+    Invoke<void>(0x6B9BBD38AB0796DFULL, e1, e2, boneIndex, x, y, z, rx, ry, rz, p9, useSoftPinning, collision, isPed, vertexIndex, fixedRot);
+}
+
+inline void TASK_ENTER_VEHICLE(Ped ped, Vehicle veh, int timeout, int seat, float speed, int flag, Any p6) {
+    Invoke<void>(0xC20E50AA46D09CA8ULL, ped, veh, timeout, seat, speed, flag, p6);
+}
+inline void TASK_LEAVE_VEHICLE(Ped ped, Vehicle veh, int flags) {
+    Invoke<void>(0xD3DBCE61A490BE02ULL, ped, veh, flags);
+}
+inline void TASK_WANDER_STANDARD(Ped ped, float p1, int p2) {
+    Invoke<void>(0xBB9CE077274F6A1BULL, ped, p1, p2);
+}
+inline void ATTACH_VEHICLE_TO_TOW_TRUCK(Vehicle towTruck, Vehicle vehicle, BOOL rear, float hookOffsetX, float hookOffsetY, float hookOffsetZ) {
+    Invoke<void>(0x29A16F8D621C4508ULL, towTruck, vehicle, rear, hookOffsetX, hookOffsetY, hookOffsetZ);
+}
+inline BOOL DETACH_VEHICLE_FROM_ANY_TOW_TRUCK(Vehicle vehicle) {
+    return Invoke<BOOL>(0xC2DB6B6708350ED8ULL, vehicle);
+}
 
 // --- HELPERS ---
 inline void Notify(const std::string& msg) {
