@@ -107,8 +107,9 @@ public:
         natives::REQUEST_COLLISION_AT_COORD(pos.x, pos.y, pos.z);
     }
 
-    // Properly loads, pins, populates entity sets (un-setup vs staged), plays real GTAO intro cutscene
-    // on first visit, activates offline InteriorRunners, and streams solid floor collision!
+    // Properly loads, pins, and configures interior MLOs BEFORE teleporting the player inside
+    // (never calls REFRESH_INTERIOR while standing inside the MLO, preventing RAGE deadlocks!)
+    // Uses wall-clock GetTickCount64() timeouts so it is IMPOSSIBLE to hang on a loading screen.
     bool EnterPropertyInterior(const PropertyDef& def, bool isSetupComplete = true, PlayerProfile* profileRef = nullptr) {
         if (!def.hasInterior) return false;
         ScopedBlockingWork blockingGuard;
@@ -116,16 +117,15 @@ public:
         Log("Entering interior: %s (IPL=%s, staged=%d)", def.name.c_str(), def.primaryIpl.c_str(), staged ? 1 : 0);
 
         LoadOnlineWorldIPLs();
-        if (!def.primaryIpl.empty()) {
-            natives::REQUEST_IPL(def.primaryIpl.c_str());
-        }
 
-        natives::DO_SCREEN_FADE_OUT(350);
-        DWORD fadeStart = natives::GET_GAME_TIMER();
-        while (!natives::IS_SCREEN_FADED_OUT() && (natives::GET_GAME_TIMER() - fadeStart) < 1200) {
+        // 1. Fade screen out (strict 800ms wall-clock cap)
+        natives::DO_SCREEN_FADE_OUT(300);
+        uint64_t t0 = GetTickCount64();
+        while (!natives::IS_SCREEN_FADED_OUT() && (GetTickCount64() - t0) < 800) {
             Wait(0);
         }
 
+        // 2. Clean up any previous interior state BEFORE requesting the new MLO
         runners.ClearInterior();
         ClearGarageDisplayCars();
         if (pinnedInteriorId != 0) {
@@ -133,42 +133,73 @@ public:
             pinnedInteriorId = 0;
         }
 
-        Ped ped = natives::PLAYER_PED_ID();
-        natives::CLEAR_PED_TASKS_IMMEDIATELY(ped);
-        natives::FREEZE_ENTITY_POSITION(ped, TRUE);
-        natives::SET_ENTITY_LOAD_COLLISION_FLAG(ped, TRUE);
-        natives::REQUEST_COLLISION_AT_COORD(def.interiorSpawnPos.x, def.interiorSpawnPos.y, def.interiorSpawnPos.z);
+        // 3. Stream the interior IPL WHILE player is still safely on the street!
+        if (!def.primaryIpl.empty()) {
+            natives::REQUEST_IPL(def.primaryIpl.c_str());
+            uint64_t iplStart = GetTickCount64();
+            while (!natives::IS_IPL_ACTIVE(def.primaryIpl.c_str()) && (GetTickCount64() - iplStart) < 1200) {
+                Wait(10);
+            }
+        }
 
-        natives::SET_ENTITY_COORDS(ped, def.interiorSpawnPos.x, def.interiorSpawnPos.y, def.interiorSpawnPos.z,
-                                   FALSE, FALSE, FALSE, TRUE);
-        natives::SET_ENTITY_HEADING(ped, def.interiorHeading);
-        Wait(100);
-
+        // 4. Pin & configure interior entity sets BEFORE teleporting player inside (prevents REFRESH_INTERIOR deadlock!)
+        const auto& activeSets = staged ? def.entitySets : def.unsetupEntitySets;
         Interior intId = natives::GET_INTERIOR_AT_COORDS(def.interiorSpawnPos.x, def.interiorSpawnPos.y, def.interiorSpawnPos.z);
+        bool refreshedPreTeleport = false;
         if (intId != 0) {
             natives::PIN_INTERIOR_IN_MEMORY(intId);
             natives::CAP_INTERIOR(intId, FALSE);
             for (const auto& s : def.unsetupEntitySets) natives::DISABLE_INTERIOR_PROP(intId, s.c_str());
             for (const auto& s : def.entitySets)        natives::DISABLE_INTERIOR_PROP(intId, s.c_str());
-
-            const auto& activeSets = staged ? def.entitySets : def.unsetupEntitySets;
-            for (const auto& setName : activeSets) {
-                natives::ENABLE_INTERIOR_PROP(intId, setName.c_str());
-            }
+            for (const auto& setName : activeSets)      natives::ENABLE_INTERIOR_PROP(intId, setName.c_str());
             natives::REFRESH_INTERIOR(intId);
+            refreshedPreTeleport = true;
 
-            DWORD waitStart = natives::GET_GAME_TIMER();
-            while (!natives::IS_INTERIOR_READY(intId) && (natives::GET_GAME_TIMER() - waitStart) < 3500) {
+            uint64_t intStart = GetTickCount64();
+            while (!natives::IS_INTERIOR_READY(intId) && (GetTickCount64() - intStart) < 2000) {
                 Wait(20);
             }
             pinnedInteriorId = intId;
-            Log("Interior %d ready (staged=%d, entitySets=%zu)", intId, staged ? 1 : 0, activeSets.size());
-        } else {
-            Log("WARN: GET_INTERIOR_AT_COORDS returned 0 for %s", def.name.c_str());
+            Log("Interior %d ready pre-teleport (staged=%d, entitySets=%zu)", intId, staged ? 1 : 0, activeSets.size());
         }
 
-        DWORD colStart = natives::GET_GAME_TIMER();
-        while (!natives::HAS_COLLISION_LOADED_AROUND_ENTITY(ped) && (natives::GET_GAME_TIMER() - colStart) < 2500) {
+        // 5. Eject cleanly if in vehicle, teleport ped to interior spawn, and stream floor collision
+        Ped ped = natives::PLAYER_PED_ID();
+        if (natives::IS_PED_IN_ANY_VEHICLE(ped, FALSE)) {
+            Vehicle v = natives::GET_VEHICLE_PED_IS_IN(ped, FALSE);
+            natives::SET_VEHICLE_FORWARD_SPEED(v, 0.0f);
+        }
+        natives::CLEAR_PED_TASKS_IMMEDIATELY(ped);
+        natives::FREEZE_ENTITY_POSITION(ped, TRUE);
+        natives::SET_ENTITY_LOAD_COLLISION_FLAG(ped, TRUE);
+        natives::REQUEST_COLLISION_AT_COORD(def.interiorSpawnPos.x, def.interiorSpawnPos.y, def.interiorSpawnPos.z);
+        natives::SET_ENTITY_COORDS(ped, def.interiorSpawnPos.x, def.interiorSpawnPos.y, def.interiorSpawnPos.z,
+                                   FALSE, FALSE, FALSE, TRUE);
+        natives::SET_ENTITY_HEADING(ped, def.interiorHeading);
+        Wait(50);
+
+        // Fallback pin if interior ID only became resolvable after moving into streaming range (no REFRESH deadlock)
+        if (!refreshedPreTeleport) {
+            intId = natives::GET_INTERIOR_AT_COORDS(def.interiorSpawnPos.x, def.interiorSpawnPos.y, def.interiorSpawnPos.z);
+            if (intId != 0) {
+                natives::PIN_INTERIOR_IN_MEMORY(intId);
+                natives::CAP_INTERIOR(intId, FALSE);
+                for (const auto& setName : activeSets) {
+                    natives::ENABLE_INTERIOR_PROP(intId, setName.c_str());
+                }
+                uint64_t intStart = GetTickCount64();
+                while (!natives::IS_INTERIOR_READY(intId) && (GetTickCount64() - intStart) < 1500) {
+                    Wait(20);
+                }
+                pinnedInteriorId = intId;
+                Log("Interior %d pinned post-teleport (staged=%d, entitySets=%zu)", intId, staged ? 1 : 0, activeSets.size());
+            } else {
+                Log("WARN: GET_INTERIOR_AT_COORDS returned 0 for %s", def.name.c_str());
+            }
+        }
+
+        uint64_t colStart = GetTickCount64();
+        while (!natives::HAS_COLLISION_LOADED_AROUND_ENTITY(ped) && (GetTickCount64() - colStart) < 1500) {
             natives::REQUEST_COLLISION_AT_COORD(def.interiorSpawnPos.x, def.interiorSpawnPos.y, def.interiorSpawnPos.z);
             Wait(20);
         }
@@ -204,7 +235,9 @@ public:
                                        " intId=" + std::to_string(pinnedInteriorId));
         BackendClient::Instance().State("INTERIOR", def.name);
 
-        natives::DO_SCREEN_FADE_IN(450);
+        if (natives::IS_NEW_LOAD_SCENE_ACTIVE()) natives::NEW_LOAD_SCENE_STOP();
+        natives::DO_SCREEN_FADE_IN(400);
+        Log("Interior entry complete: %s", def.name.c_str());
         if (def.isPhysicalGarage) {
             natives::Notify("~b~Entered:~s~ " + def.name + "\nGet into any vehicle and accelerate to drive out.");
         } else if (def.isBusiness && !staged) {
@@ -223,9 +256,9 @@ public:
 
         ScopedBlockingWork blockingGuard;
         Log("Exiting interior back to street: %s", def->name.c_str());
-        natives::DO_SCREEN_FADE_OUT(350);
-        DWORD fadeStart = natives::GET_GAME_TIMER();
-        while (!natives::IS_SCREEN_FADED_OUT() && (natives::GET_GAME_TIMER() - fadeStart) < 1200) {
+        natives::DO_SCREEN_FADE_OUT(300);
+        uint64_t fadeStart = GetTickCount64();
+        while (!natives::IS_SCREEN_FADED_OUT() && (GetTickCount64() - fadeStart) < 800) {
             Wait(0);
         }
 
@@ -238,8 +271,8 @@ public:
                                    FALSE, FALSE, FALSE, TRUE);
         natives::SET_ENTITY_HEADING(ped, def->exteriorHeading);
 
-        DWORD colStart = natives::GET_GAME_TIMER();
-        while (!natives::HAS_COLLISION_LOADED_AROUND_ENTITY(ped) && (natives::GET_GAME_TIMER() - colStart) < 2500) {
+        uint64_t colStart = GetTickCount64();
+        while (!natives::HAS_COLLISION_LOADED_AROUND_ENTITY(ped) && (GetTickCount64() - colStart) < 1500) {
             natives::REQUEST_COLLISION_AT_COORD(def->exteriorPos.x, def->exteriorPos.y, def->exteriorPos.z);
             Wait(20);
         }
@@ -266,7 +299,8 @@ public:
                                        "EXIT_INTERIOR", "OK", def->name);
         BackendClient::Instance().State("INTERIOR", "Exterior");
 
-        natives::DO_SCREEN_FADE_IN(450);
+        if (natives::IS_NEW_LOAD_SCENE_ACTIVE()) natives::NEW_LOAD_SCENE_STOP();
+        natives::DO_SCREEN_FADE_IN(400);
         return true;
     }
 
@@ -562,6 +596,11 @@ public:
             natives::SET_MODEL_AS_NO_LONGER_NEEDED(savedStoryModel);
             Wait(50);
         }
+
+        // Restore Story Mode map state so Story Mode autosaves NEVER serialize MP map flags
+        natives::ENABLE_MP_DLC_MAPS(FALSE);
+        natives::ON_ENTER_SP();
+        mpMapLoaded = false;
 
         Ped restored = natives::PLAYER_PED_ID();
         natives::SET_ENTITY_COORDS(restored, savedStoryPos.x, savedStoryPos.y, savedStoryPos.z, FALSE, FALSE, FALSE, TRUE);
@@ -906,50 +945,64 @@ public:
                 }
             }
         } else {
-            // Outdoors -> draw Enter door coronas for nearby properties (works BOTH on-foot AND in vehicle!)
+            // Outdoors -> draw Enter door coronas for nearby properties (ground-snapped + 2D distance so EVERY door works!)
             bool inVeh = (natives::IS_PED_IN_ANY_VEHICLE(ped, FALSE) != FALSE);
-            float triggerDist = inVeh ? 6.0f : 3.5f;
+            float triggerDist = inVeh ? 7.5f : 4.5f;
             for (const auto& def : PropertyCatalog()) {
                 if (!def.hasInterior) continue;
-                float dist = natives::Distance3D(pPos, def.exteriorPos);
-                if (dist < 45.0f) {
+                float dx = pPos.x - def.exteriorPos.x;
+                float dy = pPos.y - def.exteriorPos.y;
+                float dist2D = std::sqrt(dx * dx + dy * dy);
+                float dz = std::fabs(pPos.z - def.exteriorPos.z);
+
+                if (dist2D < 60.0f && dz < 18.0f) {
+                    float drawZ = def.exteriorPos.z;
+                    float gz = 0.0f;
+                    if (natives::GET_GROUND_Z_FOR_3D_COORD(def.exteriorPos.x, def.exteriorPos.y, def.exteriorPos.z + 3.5f, &gz, FALSE)) {
+                        drawZ = gz;
+                    }
                     bool accessible = def.isPublicHub || host.profile.OwnsProperty(def.id);
                     int r = accessible ? 45 : 240;
                     int g = accessible ? 165 : 200;
                     int b = accessible ? 255 : 50;
-                    float markerSize = def.isPhysicalGarage ? 2.6f : 1.75f;
-                    natives::DRAW_MARKER(1, def.exteriorPos.x, def.exteriorPos.y, def.exteriorPos.z - 1.0f,
-                                         0, 0, 0, 0, 0, 0, markerSize, markerSize, 1.05f,
-                                         r, g, b, 185, FALSE, FALSE, 2, FALSE, nullptr, nullptr, FALSE);
-                }
-                if (dist < triggerDist && doorReady) {
-                    if (def.isPublicHub || host.profile.OwnsProperty(def.id)) {
-                        auto* biz = host.profile.FindBusiness(def.id);
-                        bool setupDone = (!def.isBusiness || (biz && biz->setupComplete));
-                        if (def.isPhysicalGarage && inVeh) {
-                            natives::ShowHelp("Press ~INPUT_CONTEXT~ to drive into ~b~" + def.name + "~s~ (stores vehicle).");
-                        } else {
-                            natives::ShowHelp("Press ~INPUT_CONTEXT~ to enter ~b~" + def.name + "~s~.");
-                        }
-                        if (natives::IS_CONTROL_JUST_PRESSED(0, 51)) {
-                            if (natives::DOES_BLIP_EXIST(gpsBlip)) {
-                                natives::REMOVE_BLIP(&gpsBlip);
-                                gpsBlip = 0;
-                            }
+                    float markerSize = def.isPhysicalGarage ? 3.2f : 2.1f;
+                    // Ground ring corona + floating downward chevron so every property door is unmistakable
+                    natives::DRAW_MARKER(1, def.exteriorPos.x, def.exteriorPos.y, drawZ - 0.15f,
+                                         0, 0, 0, 0, 0, 0, markerSize, markerSize, 1.15f,
+                                         r, g, b, 195, FALSE, FALSE, 2, FALSE, nullptr, nullptr, FALSE);
+                    natives::DRAW_MARKER(2, def.exteriorPos.x, def.exteriorPos.y, drawZ + 1.55f,
+                                         0, 0, 0, 180.0f, 0, 0, 0.55f, 0.55f, 0.55f,
+                                         r, g, b, 215, TRUE, TRUE, 2, FALSE, nullptr, nullptr, FALSE);
+
+                    if (dist2D < triggerDist && std::fabs(pPos.z - drawZ) < 4.5f && doorReady) {
+                        if (def.isPublicHub || host.profile.OwnsProperty(def.id)) {
+                            auto* biz = host.profile.FindBusiness(def.id);
+                            bool setupDone = (!def.isBusiness || (biz && biz->setupComplete));
                             if (def.isPhysicalGarage && inVeh) {
-                                SaveCurrentVehicleToGarage(host);
+                                natives::ShowHelp("Press ~INPUT_CONTEXT~ to drive into ~b~" + def.name + "~s~ (stores vehicle).");
+                            } else {
+                                natives::ShowHelp("Press ~INPUT_CONTEXT~ to enter ~b~" + def.name + "~s~.");
                             }
-                            EnterPropertyInterior(def, setupDone, &host.profile);
-                            break;
-                        }
-                    } else {
-                        natives::ShowHelp("Press ~INPUT_CONTEXT~ to buy ~g~" + def.name + "~s~ ($" +
-                                          std::to_string(def.price) + ").");
-                        if (natives::IS_CONTROL_JUST_PRESSED(0, 51)) {
-                            if (host.BuyProperty(def.id)) {
-                                RefreshPropertyBlips(host.profile);
+                            if (natives::IS_CONTROL_JUST_PRESSED(0, 51)) {
+                                if (natives::DOES_BLIP_EXIST(gpsBlip)) {
+                                    natives::REMOVE_BLIP(&gpsBlip);
+                                    gpsBlip = 0;
+                                }
+                                if (def.isPhysicalGarage && inVeh) {
+                                    SaveCurrentVehicleToGarage(host);
+                                }
+                                EnterPropertyInterior(def, setupDone, &host.profile);
+                                break;
                             }
-                            break;
+                        } else {
+                            natives::ShowHelp("Press ~INPUT_CONTEXT~ to buy ~g~" + def.name + "~s~ ($" +
+                                              std::to_string(def.price) + ").");
+                            if (natives::IS_CONTROL_JUST_PRESSED(0, 51)) {
+                                if (host.BuyProperty(def.id)) {
+                                    RefreshPropertyBlips(host.profile);
+                                }
+                                break;
+                            }
                         }
                     }
                 }

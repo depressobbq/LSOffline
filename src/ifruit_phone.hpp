@@ -152,8 +152,8 @@ public:
         if (bizId.rfind("nightclub_", 0) == 0) {
             QueueIncomingCall(
                 "Tony Prince", "CHAR_TONY_PRINCE",
-                {"BATFMAU", true, "BTL_TONY", 6, "BATFM_SEFBO"},
                 {"SM2TOAU", true, "BTL_TONY", 2, "SM2TO_PC_2A"},
+                {"SM2TOAU", true, "BTL_TONY", 2, "SM2TO_PC_1A"},
                 1200
             );
         } else if (bizId.rfind("bunker_", 0) == 0) {
@@ -379,8 +379,8 @@ public:
                     auto* nc = host.profile.FindBusiness(def.id);
                     if (nc && nc->owned && !nc->setupComplete) {
                         return PhoneDialogueEngine::PlayWithFallback(
-                            {"BATFMAU", true, "BTL_TONY", 6, "BATFM_SEFBO"},
-                            {"SM2TOAU", true, "BTL_TONY", 2, "SM2TO_PC_2A"});
+                            {"SM2TOAU", true, "BTL_TONY", 2, "SM2TO_PC_2A"},
+                            {"SM2TOAU", true, "BTL_TONY", 2, "SM2TO_PC_1A"});
                     }
                 }
                 return PhoneDialogueEngine::PlayWithFallback(

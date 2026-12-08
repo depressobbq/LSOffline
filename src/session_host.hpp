@@ -112,13 +112,13 @@ inline const std::vector<PropertyDef>& PropertyCatalog() {
         // --- DYNASTY 8 REAL ESTATE (Apartments, Penthouses, 10-Car Garages) ---
         {
             "apt_del_perro", "Eclipse Towers Penthouse 3", "Safehouse", "safehouse", "dynasty8", 0,
-            Vector3(-773.4f, 312.5f, 85.7f), 180.0f,
+            Vector3(-773.48f, 310.63f, 84.70f), 180.0f,
             Vector3(-784.4f, 315.76f, 217.64f), 270.0f, Vector3(-786.87f, 315.76f, 217.64f),
             "apa_v_mp_h_01_a", {}, {}, true, false, false, false, 0, 0
         },
         {
             "garage_eclipse", "Eclipse Towers 10-Car Garage", "Garage", "garage", "dynasty8", 0,
-            Vector3(-795.8f, 308.6f, 85.7f), 180.0f,
+            Vector3(-795.86f, 305.53f, 84.70f), 180.0f,
             Vector3(228.0f, -1003.2f, -99.0f), 0.0f, Vector3(240.3f, -1004.8f, -99.0f),
             "", {}, {}, true, false, true, true, 0, 0
         },
@@ -160,73 +160,73 @@ inline const std::vector<PropertyDef>& PropertyCatalog() {
             true, false, true, false, 0, 0
         },
 
-        // --- MAZE BANK FORECLOSURES: ALL 10 NIGHTCLUBS (OWN ALL 10 SIMULTANEOUSLY!) ---
+        // --- MAZE BANK FORECLOSURES: ALL 10 NIGHTCLUBS (EXACT am_mp_property_ext.c STREET DOORS!) ---
         {
             "nightclub_vinewood", "Downtown Vinewood Nightclub", "Business", "nightclub", "foreclosures", 1670000,
-            Vector3(373.0f, 254.0f, 103.0f), 160.0f,
+            Vector3(371.01f, 252.25f, 103.01f), 160.0f,
             Vector3(-1569.4f, -3014.2f, -74.4f), 0.0f, Vector3(-1569.4f, -3017.4f, -74.4f),
             "ba_int_placement_ba_interior_0_dlc_int_01_ba_milo_", kNcUnsetup, kNcStaged,
             true, true, false, false, 850000, 25000
         },
         {
             "nightclub_vinewood_west", "West Vinewood Nightclub", "Business", "nightclub", "foreclosures", 1700000,
-            Vector3(9.0f, 221.0f, 109.0f), 180.0f,
+            Vector3(-21.84f, 219.44f, 105.72f), 180.0f,
             Vector3(-1569.4f, -3014.2f, -74.4f), 0.0f, Vector3(-1569.4f, -3017.4f, -74.4f),
             "ba_int_placement_ba_interior_0_dlc_int_01_ba_milo_", kNcUnsetup, kNcStaged,
             true, true, false, false, 850000, 25000
         },
         {
             "nightclub_del_perro", "Del Perro Nightclub", "Business", "nightclub", "foreclosures", 1645000,
-            Vector3(-1287.0f, -647.0f, 27.0f), 125.0f,
+            Vector3(-1237.55f, -693.92f, 22.78f), 125.0f,
             Vector3(-1569.4f, -3014.2f, -74.4f), 0.0f, Vector3(-1569.4f, -3017.4f, -74.4f),
             "ba_int_placement_ba_interior_0_dlc_int_01_ba_milo_", kNcUnsetup, kNcStaged,
             true, true, false, false, 850000, 25000
         },
         {
             "nightclub_strawberry", "Strawberry Nightclub", "Business", "nightclub", "foreclosures", 1525000,
-            Vector3(-118.0f, -1260.0f, 30.0f), 90.0f,
+            Vector3(-164.33f, -1292.63f, 30.32f), 90.0f,
             Vector3(-1569.4f, -3014.2f, -74.4f), 0.0f, Vector3(-1569.4f, -3017.4f, -74.4f),
             "ba_int_placement_ba_interior_0_dlc_int_01_ba_milo_", kNcUnsetup, kNcStaged,
             true, true, false, false, 850000, 25000
         },
         {
             "nightclub_mission_row", "Mission Row Nightclub", "Business", "nightclub", "foreclosures", 1440000,
-            Vector3(348.0f, -979.0f, 30.0f), 180.0f,
+            Vector3(333.18f, -994.42f, 28.33f), 180.0f,
             Vector3(-1569.4f, -3014.2f, -74.4f), 0.0f, Vector3(-1569.4f, -3017.4f, -74.4f),
             "ba_int_placement_ba_interior_0_dlc_int_01_ba_milo_", kNcUnsetup, kNcStaged,
             true, true, false, false, 850000, 25000
         },
         {
             "nightclub_la_mesa", "La Mesa Nightclub", "Business", "nightclub", "foreclosures", 1500000,
-            Vector3(760.0f, -1337.0f, 27.0f), 270.0f,
+            Vector3(733.97f, -1291.12f, 25.29f), 270.0f,
             Vector3(-1569.4f, -3014.2f, -74.4f), 0.0f, Vector3(-1569.4f, -3017.4f, -74.4f),
             "ba_int_placement_ba_interior_0_dlc_int_01_ba_milo_", kNcUnsetup, kNcStaged,
             true, true, false, false, 850000, 25000
         },
         {
             "nightclub_vespucci", "Vespucci Canals Nightclub", "Business", "nightclub", "foreclosures", 1320000,
-            Vector3(-1171.0f, -1150.0f, 6.0f), 110.0f,
+            Vector3(-1173.52f, -1173.86f, 4.62f), 110.0f,
             Vector3(-1569.4f, -3014.2f, -74.4f), 0.0f, Vector3(-1569.4f, -3017.4f, -74.4f),
             "ba_int_placement_ba_interior_0_dlc_int_01_ba_milo_", kNcUnsetup, kNcStaged,
             true, true, false, false, 850000, 25000
         },
         {
             "nightclub_cypress", "Cypress Flats Nightclub", "Business", "nightclub", "foreclosures", 1370000,
-            Vector3(868.0f, -2098.0f, 31.0f), 0.0f,
+            Vector3(908.84f, -2097.37f, 29.56f), 0.0f,
             Vector3(-1569.4f, -3014.2f, -74.4f), 0.0f, Vector3(-1569.4f, -3017.4f, -74.4f),
             "ba_int_placement_ba_interior_0_dlc_int_01_ba_milo_", kNcUnsetup, kNcStaged,
             true, true, false, false, 850000, 25000
         },
         {
             "nightclub_lsia", "LSIA Nightclub", "Business", "nightclub", "foreclosures", 1135000,
-            Vector3(-680.0f, -2461.0f, 14.0f), 150.0f,
+            Vector3(-670.84f, -2392.56f, 12.94f), 150.0f,
             Vector3(-1569.4f, -3014.2f, -74.4f), 0.0f, Vector3(-1569.4f, -3017.4f, -74.4f),
             "ba_int_placement_ba_interior_0_dlc_int_01_ba_milo_", kNcUnsetup, kNcStaged,
             true, true, false, false, 850000, 25000
         },
         {
             "nightclub_elysian", "Elysian Island Nightclub", "Business", "nightclub", "foreclosures", 1080000,
-            Vector3(192.0f, -3168.0f, 6.0f), 90.0f,
+            Vector3(227.78f, -3136.90f, 4.79f), 90.0f,
             Vector3(-1569.4f, -3014.2f, -74.4f), 0.0f, Vector3(-1569.4f, -3017.4f, -74.4f),
             "ba_int_placement_ba_interior_0_dlc_int_01_ba_milo_", kNcUnsetup, kNcStaged,
             true, true, false, false, 850000, 25000
@@ -419,7 +419,7 @@ inline const std::vector<PropertyDef>& PropertyCatalog() {
         },
         {
             "office_mazebank_tower", "Maze Bank Tower CEO Office", "Office", "office", "dynasty8exec", 4000000,
-            Vector3(-75.2f, -818.8f, 326.1f), 160.0f,
+            Vector3(-69.8f, -800.7f, 44.2f), 160.0f,
             Vector3(-75.8f, -823.5f, 243.39f), 160.0f, Vector3(-75.8f, -827.0f, 243.39f),
             "ex_dt1_11_office_02b", {}, {"cash_set_01", "swag_art3", "swag_med3"},
             true, true, false, false, 500000, 15000

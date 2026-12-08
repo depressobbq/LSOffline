@@ -467,31 +467,41 @@ public:
                 world.SnapshotCurrentPedToProfile(host.profile);
             }, nullptr});
         } else if (page == MenuPage::Properties) {
-            for (const auto& def : PropertyCatalog()) {
-                bool accessible = def.isPublicHub || host.profile.OwnsProperty(def.id);
-                std::string right = def.isPublicHub
-                    ? "GPS"
-                    : (accessible ? (host.profile.spawnPropertyId == def.id ? "SPAWN" : "GPS")
-                                  : FormatMoney(def.price));
-                items.push_back({def.name, right, [&, def]() {
-                    if (!def.isPublicHub && !host.profile.OwnsProperty(def.id)) {
-                        if (host.BuyProperty(def.id)) {
-                            world.RefreshPropertyBlips(host.profile);
-                        }
-                    } else {
-                        if (!def.isPublicHub) {
-                            host.profile.spawnPropertyId = def.id;
-                            host.SaveNow();
-                        }
-                        world.SetGpsRouteToProperty(def);
-                    }
-                }, nullptr});
-            }
             if (!world.currentInteriorPropId.empty()) {
-                items.push_back({"Exit to Street", "EXIT", [&]() {
+                items.push_back({"Exit Current Interior to Street", "EXIT", [&]() {
                     SetOpen(false);
                     world.ExitPropertyInterior();
                 }, nullptr});
+            }
+            for (const auto& def : PropertyCatalog()) {
+                bool accessible = def.isPublicHub || host.profile.OwnsProperty(def.id);
+                std::string right = accessible
+                    ? (def.hasInterior ? "< ENTER | GPS >" : "GPS")
+                    : FormatMoney(def.price);
+                items.push_back({def.name, right,
+                    [&, def]() {
+                        if (!def.isPublicHub && !host.profile.OwnsProperty(def.id)) {
+                            if (host.BuyProperty(def.id)) {
+                                world.RefreshPropertyBlips(host.profile);
+                            }
+                        } else {
+                            if (!def.isPublicHub) {
+                                host.profile.spawnPropertyId = def.id;
+                                host.SaveNow();
+                            }
+                            world.SetGpsRouteToProperty(def);
+                        }
+                    },
+                    [&, def](int) {
+                        if (!def.hasInterior) return;
+                        if (def.isPublicHub || host.profile.OwnsProperty(def.id)) {
+                            auto* biz = host.profile.FindBusiness(def.id);
+                            bool setupDone = (!def.isBusiness || (biz && biz->setupComplete));
+                            SetOpen(false);
+                            world.EnterPropertyInterior(def, setupDone, &host.profile);
+                        }
+                    }
+                });
             }
         } else if (page == MenuPage::Businesses) {
             bool anyOwned = false;

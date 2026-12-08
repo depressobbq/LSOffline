@@ -33,6 +33,7 @@ public:
     Blip radiusBlip = 0;
     Blip iconBlip = 0;
     Vehicle exportCar = 0;
+    bool exportSpawnAttempted = false;
     std::vector<Ped> enemies;
     Hash gangRelGroup = 0;
     bool relGroupInit = false;
@@ -57,6 +58,7 @@ public:
             exportCar = 0;
         }
         activeEvent = AmbientEventType::None;
+        exportSpawnAttempted = false;
         eventTitle.clear();
         stage = 0;
     }
@@ -66,9 +68,10 @@ public:
     }
 
     void SpawnEventEnemies(const Vector3& center, int count) {
+        ScopedBlockingWork blockingGuard;
         EnsureRelGroup();
         Hash m = Joaat("g_m_y_lost_01");
-        if (!natives::LoadModel(m, 3000)) return;
+        if (!natives::LoadModel(m, 2500)) return;
         static const float off[6][2] = {{5,2},{-5,3},{3,-5},{-4,-4},{7,-1},{-6,1}};
         Ped player = natives::PLAYER_PED_ID();
         for (int i = 0; i < count && i < 6; ++i) {
@@ -255,9 +258,11 @@ public:
                 if (dist < 160.0f) {
                     natives::DRAW_MARKER(2, eventPos.x, eventPos.y, eventPos.z + 2.4f, 0,0,0, 180.0f,0,0, 1.2f,1.2f,1.2f, 40,230,90,210, TRUE,TRUE,2,FALSE,nullptr,nullptr,FALSE);
                 }
-                if (dist < 170.0f && exportCar == 0) {
+                if (dist < 170.0f && !exportSpawnAttempted && exportCar == 0) {
+                    exportSpawnAttempted = true;
+                    ScopedBlockingWork blockingGuard;
                     Hash m = Joaat("turismor");
-                    if (natives::LoadModel(m, 3000)) {
+                    if (natives::LoadModel(m, 2500)) {
                         float cz = eventPos.z;
                         float gz = 0.0f;
                         if (natives::GET_GROUND_Z_FOR_3D_COORD(eventPos.x, eventPos.y, eventPos.z + 10.0f, &gz, FALSE)) cz = gz + 0.35f;

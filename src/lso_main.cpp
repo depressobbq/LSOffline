@@ -86,7 +86,8 @@ void LsoScriptMain() {
             ifruitPhone.QueueSetupCompleteCall(doneBiz);
         }
 
-        mpTraffic.Tick(world.active && lso::OfflineSettings::Instance().enableDlcTraffic, inInterior);
+        // Pause ambient DLC traffic while a mission is active so 100% of streaming pool serves mission vehicles & guards!
+        mpTraffic.Tick(world.active && lso::OfflineSettings::Instance().enableDlcTraffic && !contracts.IsActive(), inInterior);
         events.Tick(host, world.active, inInterior);
         if (!webBrowser.open) {
             menu.Tick(host, world, contracts, events);

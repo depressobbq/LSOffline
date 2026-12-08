@@ -45,6 +45,7 @@ public:
     int64_t pendingCashReward = 0;
     int64_t pendingRpReward = 0;
     bool isPoliceRaid = false;
+    bool spawnAttempted = false;
     DWORD raidDeadlineMs = 0;
     DWORD nextAutoRaidCheckMs = 0;
 
@@ -89,6 +90,7 @@ public:
         activeContact.clear();
         activeBizId.clear();
         isPoliceRaid = false;
+        spawnAttempted = false;
         raidDeadlineMs = 0;
         stage = 0;
         BackendClient::Instance().State("MISSION", "None");
@@ -109,9 +111,13 @@ public:
     }
 
     void SpawnGuardsAt(const Vector3& center, int count, const char* modelName = "g_m_m_armboss_01", const char* weaponName = "WEAPON_SMG") {
+        ScopedBlockingWork blockingGuard;
         EnsureRelGroup();
         Hash guardModel = Joaat(modelName);
-        if (!natives::LoadModel(guardModel, 3000)) return;
+        if (!natives::IS_MODEL_IN_CDIMAGE(guardModel)) {
+            guardModel = Joaat("g_m_y_lost_01");
+        }
+        if (!natives::LoadModel(guardModel, 2500)) return;
 
         static const float offsets[8][2] = {
             { 4.5f,  2.0f}, {-4.5f,  2.5f}, { 2.5f, -4.5f}, {-3.5f, -3.5f},
@@ -291,6 +297,7 @@ public:
         dropoffPos = def->exteriorPos;
         pendingCashReward = 35000;
         pendingRpReward = 1500;
+        spawnAttempted = false;
         stage = 0;
 
         if (def->businessType == "bunker") {
@@ -708,9 +715,12 @@ public:
         } else if (activeType == ContractType::SimeonRepoCar) {
             if (stage == 0) {
                 float dist = natives::Distance3D(pPos, targetPos);
-                if (dist < 90.0f && missionVehicle == 0) {
-                    Hash m = natives::IS_MODEL_IN_CDIMAGE(targetVehicleModel) ? targetVehicleModel : Joaat("elegy2");
-                    if (natives::LoadModel(m, 3000)) {
+                if (dist < 90.0f && !spawnAttempted && missionVehicle == 0) {
+                    spawnAttempted = true;
+                    ScopedBlockingWork blockingGuard;
+                    Hash m = (natives::IS_MODEL_IN_CDIMAGE(targetVehicleModel) && natives::IS_MODEL_A_VEHICLE(targetVehicleModel))
+                                 ? targetVehicleModel : Joaat("elegy2");
+                    if (natives::LoadModel(m, 2500)) {
                         missionVehicle = natives::CREATE_VEHICLE(m, targetPos.x, targetPos.y, targetPos.z, 0.0f, FALSE, FALSE);
                         natives::SET_MODEL_AS_NO_LONGER_NEEDED(m);
                         if (natives::DOES_ENTITY_EXIST(missionVehicle)) {
@@ -824,11 +834,13 @@ public:
             float dist = natives::Distance3D(pPos, targetPos);
             if (stage == 0) {
                 natives::DRAW_MARKER(1, targetPos.x, targetPos.y, targetPos.z - 1.0f, 0,0,0, 0,0,0, 5.0f,5.0f,1.4f, 235,35,35,160, FALSE,FALSE,2,FALSE,nullptr,nullptr,FALSE);
-                if (dist < 105.0f && enemies.empty()) {
+                if (dist < 105.0f && !spawnAttempted && enemies.empty()) {
+                    spawnAttempted = true;
+                    ScopedBlockingWork blockingGuard;
                     // Spawn 2 raid vehicles (LSPD cruisers for busts or armored gang trucks for rival raids)
                     const char* vehName = isPoliceRaid ? "police3" : "gburrito2";
                     Hash vm = Joaat(vehName);
-                    if (!natives::IS_MODEL_IN_CDIMAGE(vm)) vm = Joaat("granger");
+                    if (!natives::IS_MODEL_IN_CDIMAGE(vm) || !natives::IS_MODEL_A_VEHICLE(vm)) vm = Joaat("granger");
                     if (natives::LoadModel(vm, 2500)) {
                         static const float vOff[2][2] = {{6.5f, 3.5f}, {-6.5f, -3.5f}};
                         for (int k = 0; k < 2; ++k) {
@@ -869,15 +881,17 @@ public:
         } else if (activeType == ContractType::BusinessSetup) {
             if (stage == 0) {
                 float dist = natives::Distance3D(pPos, targetPos);
-                if (dist < 110.0f && missionVehicle == 0) {
-                    Hash m = natives::IS_MODEL_IN_CDIMAGE(targetVehicleModel) ? targetVehicleModel : Joaat("mule");
-                    if (natives::LoadModel(m, 3500)) {
+                if (dist < 110.0f && !spawnAttempted && missionVehicle == 0) {
+                    spawnAttempted = true;
+                    ScopedBlockingWork blockingGuard;
+                    Hash m = (natives::IS_MODEL_IN_CDIMAGE(targetVehicleModel) && natives::IS_MODEL_A_VEHICLE(targetVehicleModel))
+                                 ? targetVehicleModel : Joaat("mule");
+                    if (natives::LoadModel(m, 3000)) {
                         natives::REQUEST_COLLISION_AT_COORD(targetPos.x, targetPos.y, targetPos.z);
-                        Wait(50);
                         float vz = targetPos.z;
                         float gz = 0.0f;
                         if (natives::GET_GROUND_Z_FOR_3D_COORD(targetPos.x, targetPos.y, targetPos.z + 10.0f, &gz, FALSE)) {
-                            vz = gz + 0.5f;
+                            vz = gz + 0.45f;
                         }
                         missionVehicle = natives::CREATE_VEHICLE(m, targetPos.x, targetPos.y, vz, 0.0f, FALSE, FALSE);
                         natives::SET_MODEL_AS_NO_LONGER_NEEDED(m);
