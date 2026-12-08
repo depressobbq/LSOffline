@@ -108,7 +108,7 @@ public:
             static const struct { const char* name; Vector3 pos; } kGangs[] = {
                 {"Gang Attack: Vespucci Beach", Vector3(-1358.0f, -1536.0f, 4.3f)},
                 {"Gang Attack: Grove Street Cul-de-Sac", Vector3(105.0f, -1939.0f, 20.8f)},
-                {"Gang Attack: Mirror Park Railyard", Vector3(618.0f, -554.0f, 24.8f)},
+                {"Gang Attack: Mirror Park Pond", Vector3(1070.5f, -685.2f, 57.6f)},
                 {"Gang Attack: Sandy Shores Trailer Park", Vector3(1412.0f, 3622.0f, 34.9f)},
             };
             int i = static_cast<int>((t / 29) % 4);
@@ -157,7 +157,7 @@ public:
         } else {
             // Priority Export Vehicle
             static const Vector3 kSpots[] = {
-                Vector3(-733.5f, -238.2f, 37.1f),
+                Vector3(-712.5f, -155.8f, 37.0f),
                 Vector3(236.4f, -792.2f, 30.6f),
                 Vector3(-1297.2f, -571.5f, 29.8f),
             };

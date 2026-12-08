@@ -68,18 +68,18 @@ public:
             {"towing",          "Rancho Impound Towing",           "towing.c",         "Hook illegally parked cars & haul to Rancho Impound",   68, 47, {408.8f,   -1625.2f, 29.3f}, 230.0f},
             {"taxi",            "Downtown Cab Co. Fares",          "taxilauncher.c",   "Pick up & deliver passengers around Los Santos",       198,  5, {896.5f,   -179.4f,  74.7f}, 240.0f},
             {"bail_bond",       "Maude's Bail Bond Bounty",        "bailbond1.c",      "Track & neutralize Blaine County bail jumpers",        303, 44, {2724.5f,  4144.2f,  44.1f}, 270.0f},
-            {"street_race",     "Hao's Street Race",               "hao1.c",           "8-checkpoint midnight street course through LS",       315,  1, {731.4f,   -1088.6f, 22.2f}, 270.0f},
-            {"offroad_race",    "Raton Canyon Off-Road Trial",     "offroad_races.c",  "Dirtbike checkpoint run across Raton Canyon",          315, 21, {-1523.4f, 4416.8f,  15.6f}, 250.0f},
-            {"submarine_waste", "Sonar Collections Nuclear Waste", "submersible.c",    "Dive in a Kraken sub to recover nuclear barrels",      308, 25, {-1599.2f, 5202.8f,   1.5f}, 300.0f},
+            {"street_race",     "Hao's Street Race",               "hao1.c",                 "8-checkpoint midnight street course through LS",       315,  1, {704.5f,   -1088.0f, 22.4f}, 270.0f},
+            {"offroad_race",    "Raton Canyon Off-Road Trial",     "offroad_races.c",        "Dirtbike checkpoint run across Raton Canyon",          315, 21, {-1523.4f, 4416.8f,  15.6f}, 250.0f},
+            {"submarine_waste", "Sonar Collections Nuclear Waste", "submersible.c",          "Dive in a Kraken sub to recover nuclear barrels",      308, 25, {-1599.2f, 5202.8f,   1.5f}, 300.0f},
             {"base_jump",       "Dom's Extreme Base Jump",         "re_parachute.c",         "Parachute off Mt. Chiliad into the drop zone",          94, 38, {450.2f,   5566.5f, 781.2f}, 260.0f},
-            {"armored_truck",   "Armored Security Van Ambush",     "re_securityvan.c",       "Intercept a Gruppe 6 armored van & loot the cash",      67,  2, {-47.2f,   -1098.4f, 26.4f},  70.0f},
+            {"armored_truck",   "Armored Security Van Ambush",     "re_securityvan.c",       "Intercept a Gruppe 6 armored van & loot the cash",      67,  2, {218.5f,   -808.2f,  30.7f}, 160.0f},
             {"sea_race",        "Pacific Ocean Sea Race",          "sea_race1.c",            "Seashark ocean buoy circuit off Del Perro",            315,  3, {-1604.0f, -1180.0f,  0.5f}, 235.0f},
             {"stunt_plane",     "Blaine County Stunt Plane Trial", "stunt_plane_races.c",    "Fly a Mallard stunt plane through Alamo Sea rings",    251, 46, {1734.0f,  3285.0f,  41.2f}, 215.0f},
             {"wildlife_photo",  "Wildlife Photography Challenge",  "wildlife_photography.c", "Track & photograph 3 wild animals in Paleto Forest",   184,  2, {-556.0f,  5326.0f,  73.6f},  90.0f},
             {"rampage",         "Blaine County Rampage",           "rampage1.c",             "Clear hostile redneck waves in Sandy Shores",           84,  1, {1975.0f,  3812.0f,  32.4f},  45.0f},
             {"drug_shootout",   "Chiliad Drug Deal Shootout",      "re_deal_gone_wrong.c",   "Clear the cartel deal gone wrong & grab the cash",     500,  2, {-1168.0f, 4926.0f, 222.5f}, 180.0f},
             {"arms_airdrop",    "Arms Trafficking Air Drop",       "trafficking_air.c",      "Fly McKenzie Field Cuban 800 & drop 4 cargo crates",   307,  5, {2133.0f,  4784.0f,  41.0f},  25.0f},
-            {"gang_attack",     "Freemode Gang Attack",            "fm_hideout_controler.c", "Clear rival syndicate hideout in Cypress Flats",       310,  1, {816.0f,   -2156.0f, 29.6f}, 180.0f},
+            {"gang_attack",     "Freemode Gang Attack",            "fm_hideout_controler.c", "Clear rival syndicate hideout in Cypress Flats",       310,  1, {880.0f,   -2175.0f, 30.5f}, 180.0f},
         };
         return kSpots;
     }
@@ -430,7 +430,7 @@ public:
             natives::Notify("~b~" + activeName + "~s~\nLeap off ~y~Mt. Chiliad~s~ and parachute into the Paleto drop zone!");
         }
         else if (actId == "armored_truck") {
-            Vector3 vanPos = {145.0f, -1042.0f, 29.3f}; // Legion Square / Pillbox
+            Vector3 vanPos = {232.0f, -790.0f, 30.6f}; // Legion Square open parking lot (100% open & accessible)
             secondaryVehicle = SpawnActivityVeh("stockade", vanPos, 340.0f, false);
             EnsureRelGroup();
             ScopedBlockingWork guard;
