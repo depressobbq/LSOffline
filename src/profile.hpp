@@ -117,17 +117,47 @@ struct PlayerProfile {
         return true;
     }
 
+    // Exact GTA Online cumulative RP thresholds (freemode.c:167278-167594 func_2140)
+    static int64_t RpThresholdForRank(int rank) {
+        static constexpr int64_t kExact[100] = {
+            0,
+            0,       800,     2100,    3800,    6100,    9500,    12500,   16000,   19800,   24000,
+            28500,   33400,   38700,   44200,   50200,   56400,   63000,   69900,   77100,   84700,
+            92500,   100700,  109200,  118000,  127100,  136500,  146200,  156200,  166500,  177100,
+            188000,  199200,  210700,  222400,  234500,  246800,  259400,  272300,  285500,  299000,
+            312700,  326800,  341000,  355600,  370500,  385600,  401000,  416600,  432600,  448800,
+            465200,  482000,  499000,  516300,  533800,  551600,  569600,  588000,  606500,  625400,
+            644500,  663800,  683400,  703300,  723400,  743800,  764500,  785400,  806500,  827900,
+            849600,  871500,  893600,  916000,  938700,  961600,  984700,  1008100, 1031800, 1055700,
+            1079800, 1104200, 1128800, 1153700, 1178800, 1204200, 1229800, 1255600, 1281700, 1308100,
+            1334600, 1361400, 1388500, 1415800, 1443300, 1471100, 1499100, 1527300, 1555800
+        };
+        if (rank <= 1) return 0;
+        if (rank > 8000) rank = 8000;
+        if (rank < 100) return kExact[rank];
+        int64_t v0 = rank - 99;
+        int64_t v1 = (v0 * v0 + 1) / 2;
+        return 1555800 + v0 * 28500 + v1 * 50;
+    }
+
     static int ComputeRankFromRP(int64_t totalRp) {
-        // Simple GTAO-inspired progressive RP curve
-        int r = 1;
-        int64_t needed = 800;
-        int64_t acc = 0;
-        while (totalRp >= acc + needed && r < 999) {
-            acc += needed;
-            r++;
-            needed = 800 + (r - 1) * 450;
+        if (totalRp < 800) return 1;
+        int lo = 1, hi = 8000;
+        while (lo < hi) {
+            int mid = lo + (hi - lo + 1) / 2;
+            if (RpThresholdForRank(mid) <= totalRp) lo = mid;
+            else hi = mid - 1;
         }
-        return r;
+        return lo;
+    }
+
+    static int MaxHealthForRank(int rank) {
+        if (rank >= 99) return 328;
+        if (rank >= 79) return 310;
+        if (rank >= 59) return 292;
+        if (rank >= 39) return 274;
+        if (rank >= 19) return 256;
+        return 238;
     }
 
     bool OwnsProperty(const std::string& id) const {

@@ -53,7 +53,7 @@ public:
     static const HeistScenarioMeta& MetaFor(const std::string& hid) {
         static const std::vector<HeistScenarioMeta> kMetas = {
             {"fleeca",           "heist_ctrl_rural.c",      {-2961.0f, 482.5f, 15.6f},  {724.0f, -970.0f, 24.1f},   "kuruma2",  "kuruma2",  5, "Fleeca Bank Western Highway"},
-            {"jewel_store",      "heist_ctrl_jewel.c",      {-626.0f, -234.0f, 38.0f},  {724.0f, -970.0f, 24.1f},   "sanchez2", "lectro",   6, "Vangelico Fine Jewelry"},
+            {"jewel_store",      "heist_ctrl_jewel.c",      {-630.43f, -238.44f, 38.21f}, {724.0f, -970.0f, 24.1f},   "sanchez2", "lectro",   6, "Vangelico Fine Jewelry"},
             {"prison_break",     "fm_mission_controller.c", {1846.0f, 2586.0f, 45.6f},  {1725.0f, 3295.0f, 41.2f},  "velum",    "kuruma2",  7, "Bolingbroke Penitentiary"},
             {"pacific_standard", "heist_ctrl_finale.c",     {232.0f,  214.0f,  106.2f}, {-1586.0f, 5175.0f, 19.6f}, "lectro",   "lectro",   8, "Pacific Standard Public Deposit"},
             {"casino_heist",     "gb_casino_heist.c",       {926.0f,   47.0f,   81.1f}, {724.0f, -970.0f, 24.1f},   "stockade", "insurgent",8, "Diamond Casino Vault Access"},
@@ -132,10 +132,20 @@ public:
         if (!natives::IS_MODEL_IN_CDIMAGE(vh)) vh = Joaat("kuruma2");
         if (natives::LoadModel(vh, 3000)) {
             natives::CLEAR_AREA_OF_VEHICLES(targetPos.x, targetPos.y, targetPos.z, 10.0f, FALSE, FALSE, FALSE, FALSE, FALSE);
-            heistVehicle = natives::CREATE_VEHICLE(vh, targetPos.x + 6.0f, targetPos.y + 4.0f, targetPos.z + 0.5f, 0.0f, FALSE, TRUE);
+            Vector3 vehPos = {targetPos.x + 6.0f, targetPos.y + 4.0f, targetPos.z};
+            Vector3 roadNode = vehPos;
+            float roadH = 0.0f;
+            if (natives::GET_NTH_CLOSEST_VEHICLE_NODE_FAVOUR_DIRECTION(
+                    targetPos.x, targetPos.y, targetPos.z, 1.0f, 0.0f, 0.0f, 1, &roadNode, &roadH, 1, 3.0f, 0.0f)) {
+                vehPos = roadNode;
+            }
+            float gz = vehPos.z;
+            if (natives::GET_GROUND_Z_FOR_3D_COORD(vehPos.x, vehPos.y, vehPos.z + 10.0f, &gz, FALSE)) vehPos.z = gz + 0.4f;
+            heistVehicle = natives::CREATE_VEHICLE(vh, vehPos.x, vehPos.y, vehPos.z, roadH, FALSE, TRUE);
             natives::SET_MODEL_AS_NO_LONGER_NEEDED(vh);
             if (heistVehicle != 0 && natives::DOES_ENTITY_EXIST(heistVehicle)) {
                 natives::SET_ENTITY_AS_MISSION_ENTITY(heistVehicle, TRUE, TRUE);
+                natives::ProtectMpVehicle(heistVehicle);
                 natives::SET_VEHICLE_ON_GROUND_PROPERLY(heistVehicle);
             }
         }
@@ -201,8 +211,19 @@ public:
         startedAtMs = natives::GET_GAME_TIMER();
         stage = 0;
 
-        // Offset each prep slightly so preps feel varied even within the same heist
-        targetPos = {meta.targetPos.x + prepIdx * 45.0f, meta.targetPos.y - prepIdx * 35.0f, meta.targetPos.z};
+        // Snap prep target to nearest accessible road node & ground Z so it never lands inside geometry
+        Vector3 rawTarget = {meta.targetPos.x + prepIdx * 45.0f, meta.targetPos.y - prepIdx * 35.0f, meta.targetPos.z};
+        Vector3 roadTarget = rawTarget;
+        float roadH = 0.0f;
+        if (natives::GET_NTH_CLOSEST_VEHICLE_NODE_FAVOUR_DIRECTION(
+                rawTarget.x, rawTarget.y, rawTarget.z, 1.0f, 0.0f, 0.0f, 1, &roadTarget, &roadH, 1, 3.0f, 0.0f)) {
+            rawTarget = roadTarget;
+        }
+        float tgz = rawTarget.z;
+        if (natives::GET_GROUND_Z_FOR_3D_COORD(rawTarget.x, rawTarget.y, rawTarget.z + 15.0f, &tgz, FALSE)) {
+            rawTarget.z = tgz;
+        }
+        targetPos = rawTarget;
         dropoffPos = meta.escapeDropPos;
 
         SetObjectiveBlip(targetPos, 500, 5, activeTitle);

@@ -22,7 +22,11 @@ public:
     AmbientEventType activeEvent = AmbientEventType::None;
     std::string eventTitle;
     Vector3 eventPos;
-    Vector3 dockDropoff = Vector3(1201.4f, -3253.6f, 5.5f);
+    Vector3 dockDropoff = Vector3(1170.1599f, -2973.4897f, 4.902108f);
+    float dockRadius = 7.0f;
+    int dockBlipSprite = 780;
+    int dockBlipColor = 5;
+    std::string exportModelName = "turismor";
     int stage = 0; // 0=waiting for player approach, 1=engaged/active, 2=collect/deliver
     int64_t rewardCash = 0;
     int64_t rewardRp = 0;
@@ -155,16 +159,33 @@ public:
 
             natives::Notify("~g~Freemode Event:~s~ A ~g~Smuggler Stash Drop~s~ has appeared on your map! ($45,000)");
         } else {
-            // Priority Export Vehicle
-            static const Vector3 kSpots[] = {
-                Vector3(-712.5f, -155.8f, 37.0f),
-                Vector3(236.4f, -792.2f, 30.6f),
-                Vector3(-1297.2f, -571.5f, 29.8f),
-            };
-            int i = static_cast<int>((t / 23) % 3);
+            // Priority Export Vehicle (synced from lso_backend data/exotic_exports.tsv)
+            const auto& ex = WorldDataCache::Instance().exotics;
+            if (ex.loaded) {
+                dockDropoff = Vector3(ex.dropX, ex.dropY, ex.dropZ);
+                dockRadius = ex.radius > 1.0f ? ex.radius : 7.0f;
+                dockBlipSprite = ex.blipSprite > 0 ? ex.blipSprite : 780;
+                dockBlipColor = ex.blipColor;
+            }
+            if (ex.loaded && !ex.spawns.empty()) {
+                size_t i = static_cast<size_t>((t / 23) % ex.spawns.size());
+                eventPos = Vector3(ex.spawns[i].x, ex.spawns[i].y, ex.spawns[i].z);
+            } else {
+                static const Vector3 kSpots[] = {
+                    Vector3(-1297.199f, 252.495f, 61.813f),
+                    Vector3(-1114.101f, 479.205f, 81.161f),
+                    Vector3(-712.5f, -155.8f, 37.0f),
+                };
+                eventPos = kSpots[static_cast<int>((t / 23) % 3)];
+            }
+            if (ex.loaded && !ex.models.empty()) {
+                exportModelName = ex.models[static_cast<size_t>((t / 17) % ex.models.size())];
+            } else {
+                exportModelName = "turismor";
+            }
+
             activeEvent = AmbientEventType::PriorityExportCar;
             eventTitle = "Exotic Export Vehicle";
-            eventPos = kSpots[i];
             rewardCash = 60000;
             rewardRp = 1600;
 
@@ -261,8 +282,10 @@ public:
                 if (dist < 170.0f && !exportSpawnAttempted && exportCar == 0) {
                     exportSpawnAttempted = true;
                     ScopedBlockingWork blockingGuard;
-                    Hash m = Joaat("turismor");
+                    Hash m = Joaat(exportModelName.c_str());
+                    if (!natives::IS_MODEL_IN_CDIMAGE(m)) m = Joaat("turismor");
                     if (natives::LoadModel(m, 2500)) {
+                        natives::REQUEST_COLLISION_AT_COORD(eventPos.x, eventPos.y, eventPos.z);
                         float cz = eventPos.z;
                         float gz = 0.0f;
                         if (natives::GET_GROUND_Z_FOR_3D_COORD(eventPos.x, eventPos.y, eventPos.z + 10.0f, &gz, FALSE)) cz = gz + 0.35f;
@@ -270,6 +293,7 @@ public:
                         natives::SET_MODEL_AS_NO_LONGER_NEEDED(m);
                         if (natives::DOES_ENTITY_EXIST(exportCar)) {
                             natives::SET_ENTITY_AS_MISSION_ENTITY(exportCar, TRUE, TRUE);
+                            natives::ProtectMpVehicle(exportCar);
                             natives::SET_VEHICLE_ON_GROUND_PROPERLY(exportCar);
                             natives::SET_VEHICLE_COLOURS(exportCar, 89, 0);
                             natives::SET_VEHICLE_DOORS_LOCKED(exportCar, 1);
@@ -283,8 +307,8 @@ public:
                     stage = 1;
                     if (natives::DOES_BLIP_EXIST(iconBlip)) natives::REMOVE_BLIP(&iconBlip);
                     iconBlip = natives::ADD_BLIP_FOR_COORD(dockDropoff.x, dockDropoff.y, dockDropoff.z);
-                    natives::SET_BLIP_SPRITE(iconBlip, 500);
-                    natives::SET_BLIP_COLOUR(iconBlip, 2);
+                    natives::SET_BLIP_SPRITE(iconBlip, dockBlipSprite);
+                    natives::SET_BLIP_COLOUR(iconBlip, dockBlipColor);
                     natives::SET_BLIP_ROUTE(iconBlip, TRUE);
                     natives::Notify("~g~Exotic Export:~s~ Deliver the vehicle to the Terminal Docks!");
                 }
@@ -295,9 +319,12 @@ public:
                     ScheduleNext(120000);
                     return;
                 }
-                float dist = natives::Distance3D(pPos, dockDropoff);
-                natives::DRAW_MARKER(1, dockDropoff.x, dockDropoff.y, dockDropoff.z - 1.0f, 0,0,0, 0,0,0, 6.0f,6.0f,1.8f, 40,230,90,200, FALSE,FALSE,2,FALSE,nullptr,nullptr,FALSE);
-                if (dist < 7.5f && natives::IS_PED_IN_ANY_VEHICLE(ped, FALSE) &&
+                float dx = pPos.x - dockDropoff.x;
+                float dy = pPos.y - dockDropoff.y;
+                float dist2D = std::sqrt(dx * dx + dy * dy);
+                float dz = std::fabs(pPos.z - dockDropoff.z);
+                natives::DRAW_MARKER(1, dockDropoff.x, dockDropoff.y, dockDropoff.z - 1.0f, 0,0,0, 0,0,0, 6.0f,6.0f,1.8f, 245,210,50,200, FALSE,FALSE,2,FALSE,nullptr,nullptr,FALSE);
+                if (dist2D < dockRadius && dz < 6.0f && natives::IS_PED_IN_ANY_VEHICLE(ped, FALSE) &&
                     natives::GET_VEHICLE_PED_IS_IN(ped, FALSE) == exportCar) {
                     Vehicle toDelete = exportCar;
                     exportCar = 0;

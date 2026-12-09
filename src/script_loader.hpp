@@ -21,7 +21,7 @@ public:
         if (propId == "casino_main")            return "am_mp_casino";
         if (propId == "casino_penthouse")       return "am_mp_casino_apartment";
         if (propId.rfind("bunker_", 0) == 0)    return "am_mp_bunker";
-        if (propId.rfind("office_", 0) == 0)    return "am_mp_warehouse";
+        if (propId.rfind("office_", 0) == 0)    return "am_mp_property_int";
         if (propId.rfind("agency_", 0) == 0)    return "am_mp_fixer_hq";
         if (propId.rfind("hangar_", 0) == 0)    return "am_mp_hangar";
         if (propId == "car_meet")               return "am_mp_car_meet_property";
@@ -31,7 +31,7 @@ public:
         if (propId.rfind("bail_", 0) == 0)      return "am_mp_bail_office";
         if (propId.rfind("facility_", 0) == 0)  return "am_mp_defunct_base";
         if (propId.rfind("freakshop_", 0) == 0) return "am_mp_juggalo_hideout";
-        if (propId.rfind("garage_", 0) == 0)    return "am_mp_garage_control";
+        if (propId.rfind("garage_", 0) == 0)    return "am_mp_property_int";
         if (propId.rfind("mc_", 0) == 0)        return "am_mp_biker_warehouse";
         return "am_mp_property_int";
     }

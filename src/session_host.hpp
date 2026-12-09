@@ -33,6 +33,8 @@ struct PropertyDef {
     bool isPhysicalGarage; // Walkable 10-car garage spawning profile.garage vehicles
     int64_t maxStockValue;
     int64_t passiveSafePerMin;
+    Vector3 terminalPos{0.0f, 0.0f, 0.0f};       // Business laptop/computer corona inside MLO
+    Vector3 vehicleDropoffPos{0.0f, 0.0f, 0.0f}; // Street/apron vehicle dropoff for setup & resupply
 };
 
 struct DealershipVehicle {
@@ -59,7 +61,7 @@ inline const std::vector<DealershipVehicle>& DealershipCatalog() {
     return catalog;
 }
 
-inline const std::vector<PropertyDef>& PropertyCatalog() {
+inline std::vector<PropertyDef>& MutablePropertyCatalog() {
     static const std::vector<std::string> kNcUnsetup = {
         "Int01_ba_Style01", "Int01_ba_style01_podium", "Int01_ba_clubname_01",
         "Int01_ba_bar_content", "Int01_ba_Worklamps", "Int01_ba_Clutter", "Int01_ba_deliverytruck"
@@ -103,13 +105,13 @@ inline const std::vector<PropertyDef>& PropertyCatalog() {
     static const std::vector<std::string> kForgeryStaged = {
         "equipment_upgrade", "security_high", "set_up", "interior_upgrade", "chair01", "chair02", "chair03", "production"
     };
-    static const std::vector<std::string> kHangarUnsetup = {"set_tint_shell", "set_bedroom_empty", "set_lighting_hangar_a"};
+    static const std::vector<std::string> kHangarUnsetup = {"set_tint_shell", "set_bedroom_tint", "set_lighting_hangar_a"};
     static const std::vector<std::string> kHangarStaged = {
         "set_tint_shell", "set_bedroom_modern", "set_crane_tint", "set_modarea",
         "set_lighting_tint_props", "set_floor_1", "set_floor_decal_1", "set_lighting_wall_neutral", "set_lighting_hangar_c"
     };
 
-    static const std::vector<PropertyDef> catalog = {
+    static std::vector<PropertyDef> catalog = {
         // --- DYNASTY 8 REAL ESTATE (Apartments, Penthouses, 10-Car Garages) ---
         {
             "apt_del_perro", "Eclipse Towers, Apt 31", "Safehouse", "safehouse", "dynasty8", 0,
@@ -468,6 +470,35 @@ inline const std::vector<PropertyDef>& PropertyCatalog() {
     return catalog;
 }
 
+inline const std::vector<PropertyDef>& PropertyCatalog() {
+    return MutablePropertyCatalog();
+}
+
+struct WorldDataCache {
+    std::vector<BackendCutsceneRow> cutscenes;
+    BackendExoticData exotics;
+    std::vector<BackendSpawnRow> spawns;
+
+    static WorldDataCache& Instance() {
+        static WorldDataCache inst;
+        return inst;
+    }
+
+    const BackendCutsceneRow* FindCutscene(const std::string& key) const {
+        for (const auto& c : cutscenes) {
+            if (c.key == key || c.cutsceneName == key) return &c;
+        }
+        return nullptr;
+    }
+
+    const BackendSpawnRow* FindSpawn(const std::string& category, const std::string& id) const {
+        for (const auto& s : spawns) {
+            if (s.category == category && s.id == id) return &s;
+        }
+        return nullptr;
+    }
+};
+
 inline const PropertyDef* FindPropertyDef(const std::string& id) {
     for (const auto& def : PropertyCatalog()) {
         if (def.id == id) return &def;
@@ -542,6 +573,74 @@ public:
         if (changed) dirty = true;
     }
 
+    void SyncWorldDataFromBackend() {
+        auto& bc = BackendClient::Instance();
+        auto& cat = MutablePropertyCatalog();
+
+        // Ensure sensible defaults for terminalPos & vehicleDropoffPos even before backend sync
+        for (auto& def : cat) {
+            if (def.terminalPos.x == 0.0f && def.terminalPos.y == 0.0f && def.terminalPos.z == 0.0f) {
+                def.terminalPos = Vector3(def.interiorSpawnPos.x, def.interiorSpawnPos.y + 3.2f, def.interiorSpawnPos.z);
+            }
+            if (def.vehicleDropoffPos.x == 0.0f && def.vehicleDropoffPos.y == 0.0f && def.vehicleDropoffPos.z == 0.0f) {
+                def.vehicleDropoffPos = Vector3(def.exteriorPos.x, def.exteriorPos.y - 7.5f, def.exteriorPos.z);
+            }
+        }
+
+        std::vector<BackendPropertyRow> propRows;
+        if (bc.QueryProperties(propRows)) {
+            int applied = 0;
+            for (const auto& r : propRows) {
+                for (auto& def : cat) {
+                    if (def.id == r.id) {
+                        def.exteriorPos = Vector3(r.extX, r.extY, r.extZ);
+                        def.exteriorHeading = r.extH;
+                        def.interiorSpawnPos = Vector3(r.intX, r.intY, r.intZ);
+                        def.interiorHeading = r.intH;
+                        def.interiorExitPos = Vector3(r.exitX, r.exitY, r.exitZ);
+                        def.terminalPos = Vector3(r.termX, r.termY, r.termZ);
+                        def.vehicleDropoffPos = Vector3(r.dropX, r.dropY, r.dropZ);
+                        def.primaryIpl = r.primaryIpl;
+                        def.unsetupEntitySets = r.unsetupSets;
+                        def.entitySets = r.entitySets;
+                        applied++;
+                        break;
+                    }
+                }
+            }
+            Log("Synced %d property definitions from lso_backend.", applied);
+        }
+
+        auto& cache = WorldDataCache::Instance();
+        if (bc.QueryCutscenes(cache.cutscenes)) {
+            Log("Synced %zu cutscenes from lso_backend.", cache.cutscenes.size());
+        }
+        if (bc.QueryExoticExports(cache.exotics)) {
+            Log("Synced Exotic Exports from lso_backend (%zu spawns, %zu models).",
+                cache.exotics.spawns.size(), cache.exotics.models.size());
+        }
+        if (bc.QuerySpawns("*", cache.spawns)) {
+            Log("Synced %zu world spawn entries from lso_backend.", cache.spawns.size());
+        }
+    }
+
+    static void ApplyRankUnlocks(int oldRank, int newRank) {
+        Ped ped = natives::PLAYER_PED_ID();
+        if (natives::DOES_ENTITY_EXIST(ped)) {
+            int maxHp = PlayerProfile::MaxHealthForRank(newRank);
+            natives::SET_ENTITY_MAX_HEALTH(ped, maxHp);
+            if (newRank > oldRank) {
+                natives::SET_ENTITY_HEALTH(ped, maxHp);
+            }
+            if (newRank >= 11 && oldRank < 11) {
+                Hash para = Joaat("GADGET_PARACHUTE");
+                if (!natives::HAS_PED_GOT_WEAPON(ped, para, FALSE)) {
+                    natives::GIVE_WEAPON_TO_PED(ped, para, 1, FALSE, FALSE);
+                }
+            }
+        }
+    }
+
     bool ConnectToBackend() {
         auto res = BackendClient::Instance().Handshake(
             profile.playerId, profile.bank, profile.cash,
@@ -549,6 +648,8 @@ public:
         if (res.approved) {
             backendConnected = true;
             ApplyServerWallet(res);
+            SyncWorldDataFromBackend();
+            ApplyRankUnlocks(profile.rank, profile.rank);
             lastHeartbeatMs = natives::GET_GAME_TIMER();
             SaveNow();
             Log("Backend handshake OK: bank=%lld cash=%lld rp=%lld rank=%d",
@@ -556,6 +657,7 @@ public:
             return true;
         }
         backendConnected = false;
+        SyncWorldDataFromBackend();
         Log("Backend handshake FAILED: %s", res.error.c_str());
         return false;
     }
@@ -629,8 +731,8 @@ public:
         int64_t oldRp = profile.rp;
         int64_t finalCash = cashAmount;
         int64_t finalRp = rpAmount;
-        int64_t curFloor = 0;
-        int64_t nextCeil = oldRp + 800;
+        int64_t curFloor = PlayerProfile::RpThresholdForRank(profile.rank);
+        int64_t nextCeil = PlayerProfile::RpThresholdForRank(std::min(8000, profile.rank + 1));
 
         auto res = BackendClient::Instance().TxEarn(profile.playerId, reason, cashAmount, rpAmount, toBank);
         if (res.backendReachable) {
@@ -656,8 +758,11 @@ public:
             else profile.cash += finalCash;
             profile.rp += finalRp;
             profile.rank = PlayerProfile::ComputeRankFromRP(profile.rp);
+            curFloor = PlayerProfile::RpThresholdForRank(profile.rank);
+            nextCeil = PlayerProfile::RpThresholdForRank(std::min(8000, profile.rank + 1));
         }
 
+        ApplyRankUnlocks(oldRank, profile.rank);
         profile.totalEarned += finalCash;
         dirty = true;
         SaveNow();
@@ -665,7 +770,8 @@ public:
         Log("Reward granted (%s): +$%lld, +%lld RP (Rank %d)", reason.c_str(),
             (long long)finalCash, (long long)finalRp, profile.rank);
 
-        if (finalRp >= 100 && reason != "Bonus") {
+        bool isPettyPickup = (reason.find("Business Safe") != std::string::npos || reason == "Bonus");
+        if (finalRp >= 100 && !isPettyPickup) {
             MissionPassedOverlay::Instance().Show(
                 "MISSION PASSED", reason,
                 finalCash, finalRp,

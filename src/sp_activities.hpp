@@ -69,7 +69,7 @@ public:
             {"taxi",            "Downtown Cab Co. Fares",          "taxilauncher.c",   "Pick up & deliver passengers around Los Santos",       198,  5, {896.5f,   -179.4f,  74.7f}, 240.0f},
             {"bail_bond",       "Maude's Bail Bond Bounty",        "bailbond1.c",      "Track & neutralize Blaine County bail jumpers",        303, 44, {2724.5f,  4144.2f,  44.1f}, 270.0f},
             {"street_race",     "Hao's Street Race",               "hao1.c",                 "8-checkpoint midnight street course through LS",       315,  1, {704.5f,   -1088.0f, 22.4f}, 270.0f},
-            {"offroad_race",    "Raton Canyon Off-Road Trial",     "offroad_races.c",        "Dirtbike checkpoint run across Raton Canyon",          315, 21, {-1523.4f, 4416.8f,  15.6f}, 250.0f},
+            {"offroad_race",    "Raton Canyon Off-Road Trial",     "offroad_races.c",        "Dirtbike checkpoint run across Raton Canyon",          315, 21, {-1522.861f, 4416.78f,  11.384f}, 250.0f},
             {"submarine_waste", "Sonar Collections Nuclear Waste", "submersible.c",          "Dive in a Kraken sub to recover nuclear barrels",      308, 25, {-1599.2f, 5202.8f,   1.5f}, 300.0f},
             {"base_jump",       "Dom's Extreme Base Jump",         "re_parachute.c",         "Parachute off Mt. Chiliad into the drop zone",          94, 38, {450.2f,   5566.5f, 781.2f}, 260.0f},
             {"armored_truck",   "Armored Security Van Ambush",     "re_securityvan.c",       "Intercept a Gruppe 6 armored van & loot the cash",      67,  2, {218.5f,   -808.2f,  30.7f}, 160.0f},
@@ -79,7 +79,7 @@ public:
             {"rampage",         "Blaine County Rampage",           "rampage1.c",             "Clear hostile redneck waves in Sandy Shores",           84,  1, {1975.0f,  3812.0f,  32.4f},  45.0f},
             {"drug_shootout",   "Chiliad Drug Deal Shootout",      "re_deal_gone_wrong.c",   "Clear the cartel deal gone wrong & grab the cash",     500,  2, {-1168.0f, 4926.0f, 222.5f}, 180.0f},
             {"arms_airdrop",    "Arms Trafficking Air Drop",       "trafficking_air.c",      "Fly McKenzie Field Cuban 800 & drop 4 cargo crates",   307,  5, {2133.0f,  4784.0f,  41.0f},  25.0f},
-            {"gang_attack",     "Freemode Gang Attack",            "fm_hideout_controler.c", "Clear rival syndicate hideout in Cypress Flats",       310,  1, {880.0f,   -2175.0f, 30.5f}, 180.0f},
+            {"gang_attack",     "Freemode Gang Attack",            "fm_hideout_controler.c", "Clear rival syndicate hideout in Cypress Flats",       310,  1, {870.8577f, -2232.3228f, 29.5508f}, 180.0f},
         };
         return kSpots;
     }
@@ -712,8 +712,12 @@ public:
             int remaining = 0;
             for (size_t i = 0; i < targets.size(); ++i) {
                 if (i >= targetBlips.size() || !natives::DOES_BLIP_EXIST(targetBlips[i])) continue;
+                if (!natives::DOES_ENTITY_EXIST(targets[i]) || natives::IS_ENTITY_DEAD(targets[i])) {
+                    natives::REMOVE_BLIP(&targetBlips[i]);
+                    targetBlips[i] = 0;
+                    continue;
+                }
                 remaining++;
-                if (!natives::DOES_ENTITY_EXIST(targets[i])) continue;
                 Vector3 apos = natives::GET_ENTITY_COORDS(targets[i], TRUE);
                 if (natives::Distance3D(ppos, apos) < 22.0f) {
                     natives::ShowHelp("Press ~INPUT_CONTEXT~ to ~g~photograph wildlife~s~ for the LS Tourist Board!");
@@ -812,7 +816,8 @@ public:
                 Vector3 vpos = natives::GET_ENTITY_COORDS(secondaryVehicle, TRUE);
                 natives::DRAW_MARKER(2, vpos.x, vpos.y, vpos.z + 2.2f, 0, 0, 0, 0, 0, 0, 1.2f, 1.2f, 1.2f,
                                      255, 180, 40, 210, TRUE, TRUE, 2, FALSE, nullptr, nullptr, FALSE);
-                if (natives::Distance3D(ppos, vpos) < 10.5f && natives::IS_PED_IN_ANY_VEHICLE(player, FALSE)) {
+                if (natives::Distance3D(ppos, vpos) < 10.5f && natives::IS_PED_IN_ANY_VEHICLE(player, FALSE) &&
+                    (activityVehicle == 0 || natives::GET_VEHICLE_PED_IS_IN(player, FALSE) == activityVehicle)) {
                     natives::ShowHelp("Press ~INPUT_CONTEXT~ to ~y~hook vehicle~s~ to your Tow Truck.");
                     if (natives::IS_CONTROL_JUST_PRESSED(0, 51)) {
                         Vehicle cur = natives::GET_VEHICLE_PED_IS_IN(player, FALSE);

@@ -207,38 +207,38 @@ std::string HashPlayerUuid(const std::string& rawKey) {
     return buf;
 }
 
-// Authentic GTA Online cumulative RP thresholds!
-// Rank 1..20 use the exact real GTAO table; Rank 21+ follows GTAO's real quadratic progression curve.
+// Authentic GTA Online cumulative RP thresholds — exact 1..99 table & 100..8000 formula
+// extracted from Rockstar's decompiled freemode.c:167278-167594 (func_2140).
 int64_t RpThresholdForRank(int rank) {
-    static constexpr int64_t kExactLow[21] = {
-        0,      // unused
-        0,      // Rank 1
-        800,    // Rank 2
-        2100,   // Rank 3
-        3800,   // Rank 4
-        6100,   // Rank 5
-        9500,   // Rank 6
-        12500,  // Rank 7
-        16000,  // Rank 8
-        19800,  // Rank 9
-        24000,  // Rank 10
-        28500,  // Rank 11
-        33400,  // Rank 12
-        38700,  // Rank 13
-        44200,  // Rank 14
-        50200,  // Rank 15
-        56400,  // Rank 16
-        63000,  // Rank 17
-        69900,  // Rank 18
-        77100,  // Rank 19
-        84700   // Rank 20
+    static constexpr int64_t kExact[100] = {
+        0,       // unused (0)
+        0,       800,     2100,    3800,    6100,    9500,    12500,   16000,   19800,   24000,   // 1..10
+        28500,   33400,   38700,   44200,   50200,   56400,   63000,   69900,   77100,   84700,   // 11..20
+        92500,   100700,  109200,  118000,  127100,  136500,  146200,  156200,  166500,  177100,  // 21..30
+        188000,  199200,  210700,  222400,  234500,  246800,  259400,  272300,  285500,  299000,  // 31..40
+        312700,  326800,  341000,  355600,  370500,  385600,  401000,  416600,  432600,  448800,  // 41..50
+        465200,  482000,  499000,  516300,  533800,  551600,  569600,  588000,  606500,  625400,  // 51..60
+        644500,  663800,  683400,  703300,  723400,  743800,  764500,  785400,  806500,  827900,  // 61..70
+        849600,  871500,  893600,  916000,  938700,  961600,  984700,  1008100, 1031800, 1055700, // 71..80
+        1079800, 1104200, 1128800, 1153700, 1178800, 1204200, 1229800, 1255600, 1281700, 1308100, // 81..90
+        1334600, 1361400, 1388500, 1415800, 1443300, 1471100, 1499100, 1527300, 1555800           // 91..99
     };
     if (rank <= 1) return 0;
-    if (rank <= 20) return kExactLow[rank];
-    int64_t r = rank;
-    // Matches GTA Online closely: Rank 50 ~= 448,800 RP, Rank 100 ~= 1,584,350 RP
-    int64_t delta = r - 20;
-    return 84700 + delta * 7900 + (delta * (delta - 1) / 2) * 300;
+    if (rank > 8000) rank = 8000;
+    if (rank < 100) return kExact[rank];
+    int64_t v0 = rank - 99;
+    int64_t v1 = (v0 * v0 + 1) / 2;
+    return 1555800 + v0 * 28500 + v1 * 50;
+}
+
+// Authentic GTA Online max health scaling (freemode.c:442006-442026)
+int MaxHealthForRank(int rank) {
+    if (rank >= 99) return 328;
+    if (rank >= 79) return 310;
+    if (rank >= 59) return 292;
+    if (rank >= 39) return 274;
+    if (rank >= 19) return 256;
+    return 238;
 }
 
 int ComputeRankFromRP(int64_t totalRp) {
@@ -272,6 +272,42 @@ std::string ResolveDataDir(const std::string& cliArg) {
     return cliArg.empty() ? "./data" : cliArg;
 }
 
+struct PropertyDataRow {
+    std::string id;
+    std::string extCoord;   // x,y,z,h
+    std::string intCoord;   // x,y,z,h
+    std::string exitCoord;  // x,y,z
+    std::string termCoord;  // x,y,z
+    std::string dropCoord;  // x,y,z
+    std::string primaryIpl;
+    std::string unsetupSets;
+    std::string entitySets;
+};
+
+struct CutsceneDataRow {
+    std::string key;
+    std::string cutsceneName;
+    int64_t pbMale = 0;
+    int64_t pbFemale = 0;
+    int useOrigin = 0;
+    std::string originCoord; // x,y,z,h
+    std::string extraIpl;
+    std::string extraIntCoord; // x,y,z
+    std::string extraSets;
+    std::string secondaryEntities;
+};
+
+struct SpawnDataRow {
+    std::string category;
+    std::string id;
+    std::string x, y, z;
+    std::string model;
+    int guards = 0;
+    std::string enemyModel;
+    std::string weapon;
+    std::string label;
+};
+
 class BackendServer {
 public:
     static constexpr uint16_t kDefaultPort = 47510;
@@ -303,6 +339,14 @@ public:
     std::vector<std::string> spActivityOrder;
     std::map<std::string, HeistConfig> heists;
     std::vector<std::string> heistOrder;
+
+    // World Data Tables served to LSO.asi (properties, cutscenes, exotic exports, spawns)
+    std::vector<PropertyDataRow> propertyRows;
+    std::vector<CutsceneDataRow> cutsceneRows;
+    std::string exoticDropoff = "1170.1599,-2973.4897,4.902108,7.0,780,5";
+    std::string exoticModelsCsv = "adder,autarch,baller4,banshee2,bestiagts,novak,cheetah2,comet5,coquette,emerus,furia,huntley,infernus2,italigto,krieger,locust,mamba,monroe,neo,neon,nero,paragon,penetrator,pfister811,reaper,ruston,s80,sc1,schwarzer,seven70,stafford,stingergt,surano,swinger,t20,taipan,tempesta,tigon,torero,turismor";
+    std::vector<std::string> exoticSpawns;
+    std::vector<SpawnDataRow> spawnRows;
 
     // Multi-Player / Multi-Character Database keyed by deterministic UUID (`lso-xxxxxxxx-xxxxxxxx`)
     std::map<std::string, PlayerRecord> playersByUuid;
@@ -567,6 +611,90 @@ public:
 
         LoadActivitiesConfig(configDir + "/activities.ini");
         LoadHeistsConfig(configDir + "/heists.ini");
+        LoadWorldDataFiles();
+    }
+
+    void LoadWorldDataFiles() {
+        propertyRows.clear();
+        std::ifstream pf(resolvedDataDir + "/properties.tsv");
+        std::string line;
+        while (std::getline(pf, line)) {
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            std::string t = Trim(line);
+            if (t.empty() || t[0] == '#') continue;
+            auto cols = Split(t, '\t');
+            if (cols.size() < 9) continue;
+            PropertyDataRow r;
+            r.id = Trim(cols[0]);
+            r.extCoord = Trim(cols[1]);
+            r.intCoord = Trim(cols[2]);
+            r.exitCoord = Trim(cols[3]);
+            r.termCoord = Trim(cols[4]);
+            r.dropCoord = Trim(cols[5]);
+            r.primaryIpl = Trim(cols[6]);
+            r.unsetupSets = Trim(cols[7]);
+            r.entitySets = Trim(cols[8]);
+            propertyRows.push_back(std::move(r));
+        }
+
+        cutsceneRows.clear();
+        std::ifstream cf(resolvedDataDir + "/cutscenes.tsv");
+        while (std::getline(cf, line)) {
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            std::string t = Trim(line);
+            if (t.empty() || t[0] == '#') continue;
+            auto cols = Split(t, '\t');
+            if (cols.size() < 10) continue;
+            CutsceneDataRow c;
+            c.key = Trim(cols[0]);
+            c.cutsceneName = Trim(cols[1]);
+            c.pbMale = std::strtoll(cols[2].c_str(), nullptr, 10);
+            c.pbFemale = std::strtoll(cols[3].c_str(), nullptr, 10);
+            c.useOrigin = std::atoi(cols[4].c_str());
+            c.originCoord = Trim(cols[5]);
+            c.extraIpl = Trim(cols[6]);
+            c.extraIntCoord = Trim(cols[7]);
+            c.extraSets = Trim(cols[8]);
+            c.secondaryEntities = Trim(cols[9]);
+            cutsceneRows.push_back(std::move(c));
+        }
+
+        exoticSpawns.clear();
+        std::ifstream ef(resolvedDataDir + "/exotic_exports.tsv");
+        while (std::getline(ef, line)) {
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            std::string t = Trim(line);
+            if (t.empty() || t[0] == '#') continue;
+            auto cols = Split(t, '\t');
+            if (cols.size() >= 7 && cols[0] == "DROPOFF") {
+                exoticDropoff = Trim(cols[1]) + "," + Trim(cols[2]) + "," + Trim(cols[3]) + "," +
+                                Trim(cols[4]) + "," + Trim(cols[5]) + "," + Trim(cols[6]);
+            } else if (cols.size() >= 2 && cols[0] == "MODELS") {
+                exoticModelsCsv = Trim(cols[1]);
+            } else if (cols.size() >= 4 && cols[0] == "SPAWN") {
+                exoticSpawns.push_back(Trim(cols[1]) + "," + Trim(cols[2]) + "," + Trim(cols[3]));
+            }
+        }
+
+        spawnRows.clear();
+        std::ifstream sf(resolvedDataDir + "/spawns.tsv");
+        while (std::getline(sf, line)) {
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            std::string t = Trim(line);
+            if (t.empty() || t[0] == '#') continue;
+            auto cols = Split(t, '\t');
+            if (cols.size() < 10) continue;
+            SpawnDataRow s;
+            s.category = Trim(cols[0]);
+            s.id = Trim(cols[1]);
+            s.x = Trim(cols[2]); s.y = Trim(cols[3]); s.z = Trim(cols[4]);
+            s.model = Trim(cols[5]);
+            s.guards = std::atoi(cols[6].c_str());
+            s.enemyModel = Trim(cols[7]);
+            s.weapon = Trim(cols[8]);
+            s.label = Trim(cols[9]);
+            spawnRows.push_back(std::move(s));
+        }
     }
 
     double GetTunableDouble(const std::string& key, double fallback) const {
@@ -1272,6 +1400,96 @@ public:
             return "TUNABLE|" + key + "|" + val;
         }
 
+        // GET_RANK_INFO|rp
+        if (op == "GET_RANK_INFO" && parts.size() >= 2) {
+            int64_t rp = std::max<int64_t>(0, std::strtoll(parts[1].c_str(), nullptr, 10));
+            int rank = ComputeRankFromRP(rp);
+            int64_t curTh = RpThresholdForRank(rank);
+            int64_t nextTh = RpThresholdForRank(std::min(8000, rank + 1));
+            int maxHp = MaxHealthForRank(rank);
+            std::string unlock;
+            if (rank >= 11 && rank < 19) unlock = "Parachute Unlocked";
+            else if (rank == 19 || rank == 39 || rank == 59 || rank == 79 || rank == 99) unlock = "Max Health Increased";
+            return "RANK_INFO|" + std::to_string(rank) + "|" + std::to_string(curTh) + "|" +
+                   std::to_string(nextTh) + "|" + std::to_string(maxHp) + "|" + unlock;
+        }
+
+        // GET_PROPERTIES|offset|limit
+        if (op == "GET_PROPERTIES") {
+            size_t offset = (parts.size() >= 2) ? static_cast<size_t>(std::max(0, std::atoi(parts[1].c_str()))) : 0;
+            size_t limit  = (parts.size() >= 3) ? static_cast<size_t>(std::max(1, std::atoi(parts[2].c_str()))) : 5;
+            size_t total  = propertyRows.size();
+            size_t endIdx = std::min(total, offset + limit);
+            size_t count  = (offset < endIdx) ? (endIdx - offset) : 0;
+            std::ostringstream oss;
+            oss << "PROPS|" << total << "|" << count << "|";
+            for (size_t i = offset; i < endIdx; ++i) {
+                const auto& r = propertyRows[i];
+                if (i > offset) oss << ";";
+                oss << r.id << "~" << r.extCoord << "~" << r.intCoord << "~" << r.exitCoord
+                    << "~" << r.termCoord << "~" << r.dropCoord << "~" << r.primaryIpl
+                    << "~" << r.unsetupSets << "~" << r.entitySets;
+            }
+            TouchModule("freemode", "GET_PROPERTIES", "OK", std::to_string(count) + "/" + std::to_string(total));
+            return oss.str();
+        }
+
+        // GET_CUTSCENES|offset|limit
+        if (op == "GET_CUTSCENES") {
+            size_t offset = (parts.size() >= 2) ? static_cast<size_t>(std::max(0, std::atoi(parts[1].c_str()))) : 0;
+            size_t limit  = (parts.size() >= 3) ? static_cast<size_t>(std::max(1, std::atoi(parts[2].c_str()))) : 6;
+            size_t total  = cutsceneRows.size();
+            size_t endIdx = std::min(total, offset + limit);
+            size_t count  = (offset < endIdx) ? (endIdx - offset) : 0;
+            std::ostringstream oss;
+            oss << "CUTSCENES|" << total << "|" << count << "|";
+            for (size_t i = offset; i < endIdx; ++i) {
+                const auto& c = cutsceneRows[i];
+                if (i > offset) oss << ";";
+                oss << c.key << "~" << c.cutsceneName << "~" << c.pbMale << "~" << c.pbFemale
+                    << "~" << c.useOrigin << "~" << c.originCoord << "~" << c.extraIpl
+                    << "~" << c.extraIntCoord << "~" << c.extraSets << "~" << c.secondaryEntities;
+            }
+            TouchModule("freemode", "GET_CUTSCENES", "OK", std::to_string(count) + "/" + std::to_string(total));
+            return oss.str();
+        }
+
+        // GET_EXOTIC_EXPORTS
+        if (op == "GET_EXOTIC_EXPORTS") {
+            std::ostringstream oss;
+            oss << "EXOTICS|" << exoticDropoff << "|" << exoticModelsCsv << "|";
+            for (size_t i = 0; i < exoticSpawns.size(); ++i) {
+                if (i > 0) oss << ";";
+                oss << exoticSpawns[i];
+            }
+            TouchModule("freemode", "GET_EXOTIC_EXPORTS", "OK", std::to_string(exoticSpawns.size()) + " spawns");
+            return oss.str();
+        }
+
+        // GET_SPAWNS|category|offset|limit
+        if (op == "GET_SPAWNS") {
+            std::string cat = (parts.size() >= 2) ? parts[1] : "";
+            size_t offset = (parts.size() >= 3) ? static_cast<size_t>(std::max(0, std::atoi(parts[2].c_str()))) : 0;
+            size_t limit  = (parts.size() >= 4) ? static_cast<size_t>(std::max(1, std::atoi(parts[3].c_str()))) : 20;
+            std::vector<const SpawnDataRow*> filtered;
+            for (const auto& s : spawnRows) {
+                if (cat.empty() || cat == "*" || s.category == cat) filtered.push_back(&s);
+            }
+            size_t total = filtered.size();
+            size_t endIdx = std::min(total, offset + limit);
+            size_t count = (offset < endIdx) ? (endIdx - offset) : 0;
+            std::ostringstream oss;
+            oss << "SPAWNS|" << total << "|" << count << "|";
+            for (size_t i = offset; i < endIdx; ++i) {
+                const auto* s = filtered[i];
+                if (i > offset) oss << ";";
+                oss << s->category << "~" << s->id << "~" << s->x << "," << s->y << "," << s->z
+                    << "~" << s->model << "~" << s->guards << "~" << s->enemyModel
+                    << "~" << s->weapon << "~" << s->label;
+            }
+            return oss.str();
+        }
+
         // TX_SPEND|playerId|reason|amount
         if (op == "TX_SPEND" && parts.size() >= 4) {
             PlayerRecord* p = FindPlayer(parts[1]);
@@ -1479,7 +1697,9 @@ public:
             ReloadAllConfigs();
             std::cout << C_GREEN << "Reloaded server.ini, economy.ini (" << tunables.size()
                       << " keys), activities.ini (" << spActivities.size()
-                      << " activities), heists.ini (" << heists.size() << " heists)." << C_RESET << "\n";
+                      << " activities), heists.ini (" << heists.size() << " heists), "
+                      << "properties (" << propertyRows.size() << "), cutscenes (" << cutsceneRows.size()
+                      << "), spawns (" << spawnRows.size() << ")." << C_RESET << "\n";
             return;
         }
         if (cmd == "config") {

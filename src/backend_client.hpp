@@ -39,6 +39,62 @@ struct BackendHeistInfo {
     std::vector<std::string> prepNames;
 };
 
+struct BackendPropertyRow {
+    std::string id;
+    float extX = 0, extY = 0, extZ = 0, extH = 0;
+    float intX = 0, intY = 0, intZ = 0, intH = 0;
+    float exitX = 0, exitY = 0, exitZ = 0;
+    float termX = 0, termY = 0, termZ = 0;
+    float dropX = 0, dropY = 0, dropZ = 0;
+    std::string primaryIpl;
+    std::vector<std::string> unsetupSets;
+    std::vector<std::string> entitySets;
+};
+
+struct BackendCutsceneRow {
+    std::string key;
+    std::string cutsceneName;
+    int64_t pbMale = 0;
+    int64_t pbFemale = 0;
+    bool useOrigin = false;
+    float originX = 0, originY = 0, originZ = 0, originH = 0;
+    std::string extraIpl;
+    float extraIntX = 0, extraIntY = 0, extraIntZ = 0;
+    std::vector<std::string> extraSets;
+    std::vector<std::string> secondaryEntities;
+};
+
+struct BackendExoticData {
+    bool loaded = false;
+    float dropX = 1170.1599f, dropY = -2973.4897f, dropZ = 4.902108f;
+    float radius = 7.0f;
+    int blipSprite = 780;
+    int blipColor = 5;
+    std::vector<std::string> models;
+    struct Spot { float x, y, z; };
+    std::vector<Spot> spawns;
+};
+
+struct BackendSpawnRow {
+    std::string category;
+    std::string id;
+    float x = 0, y = 0, z = 0;
+    std::string model;
+    int guards = 0;
+    std::string enemyModel;
+    std::string weapon;
+    std::string label;
+};
+
+struct BackendRankInfo {
+    bool valid = false;
+    int rank = 1;
+    int64_t curFloor = 0;
+    int64_t nextCeil = 800;
+    int maxHealth = 238;
+    std::string unlockNote;
+};
+
 struct BackendEconomyRates {
     bool synced = false;
     double vehPriceMult = 1.0;
@@ -165,7 +221,7 @@ public:
             return false;
         }
 
-        char buf[4096];
+        char buf[16384];
         int n = recvfrom(rpcSock, buf, sizeof(buf) - 1, 0, nullptr, nullptr);
         if (n <= 0) {
             rpcOnline = false;
@@ -443,6 +499,173 @@ public:
             }
         }
         return fallback;
+    }
+
+    static std::vector<std::string> ParseCsvDash(const std::string& s) {
+        std::vector<std::string> out;
+        if (s.empty() || s == "-") return out;
+        for (const auto& tok : Split(s, ',')) {
+            if (!tok.empty() && tok != "-") out.push_back(tok);
+        }
+        return out;
+    }
+
+    BackendRankInfo QueryRankInfo(int64_t rp) {
+        BackendRankInfo info;
+        std::string resp;
+        if (QueryRpc("GET_RANK_INFO|" + std::to_string(rp), resp, 40)) {
+            auto parts = Split(resp, '|');
+            if (parts.size() >= 6 && parts[0] == "RANK_INFO") {
+                info.valid = true;
+                info.rank = std::atoi(parts[1].c_str());
+                info.curFloor = std::strtoll(parts[2].c_str(), nullptr, 10);
+                info.nextCeil = std::strtoll(parts[3].c_str(), nullptr, 10);
+                info.maxHealth = std::atoi(parts[4].c_str());
+                info.unlockNote = parts[5];
+            }
+        }
+        return info;
+    }
+
+    bool QueryProperties(std::vector<BackendPropertyRow>& out) {
+        out.clear();
+        size_t offset = 0;
+        const size_t page = 6;
+        while (true) {
+            std::string resp;
+            if (!QueryRpc("GET_PROPERTIES|" + std::to_string(offset) + "|" + std::to_string(page), resp, 60)) {
+                return !out.empty();
+            }
+            auto parts = Split(resp, '|');
+            if (parts.size() < 4 || parts[0] != "PROPS") break;
+            size_t total = static_cast<size_t>(std::atoi(parts[1].c_str()));
+            size_t count = static_cast<size_t>(std::atoi(parts[2].c_str()));
+            if (count == 0) break;
+            for (const auto& rec : Split(parts[3], ';')) {
+                auto f = Split(rec, '~');
+                if (f.size() < 9) continue;
+                BackendPropertyRow r;
+                r.id = f[0];
+                auto ext = Split(f[1], ',');
+                if (ext.size() >= 4) { r.extX = std::strtof(ext[0].c_str(), nullptr); r.extY = std::strtof(ext[1].c_str(), nullptr); r.extZ = std::strtof(ext[2].c_str(), nullptr); r.extH = std::strtof(ext[3].c_str(), nullptr); }
+                auto in = Split(f[2], ',');
+                if (in.size() >= 4) { r.intX = std::strtof(in[0].c_str(), nullptr); r.intY = std::strtof(in[1].c_str(), nullptr); r.intZ = std::strtof(in[2].c_str(), nullptr); r.intH = std::strtof(in[3].c_str(), nullptr); }
+                auto ex = Split(f[3], ',');
+                if (ex.size() >= 3) { r.exitX = std::strtof(ex[0].c_str(), nullptr); r.exitY = std::strtof(ex[1].c_str(), nullptr); r.exitZ = std::strtof(ex[2].c_str(), nullptr); }
+                auto tm = Split(f[4], ',');
+                if (tm.size() >= 3) { r.termX = std::strtof(tm[0].c_str(), nullptr); r.termY = std::strtof(tm[1].c_str(), nullptr); r.termZ = std::strtof(tm[2].c_str(), nullptr); }
+                auto dr = Split(f[5], ',');
+                if (dr.size() >= 3) { r.dropX = std::strtof(dr[0].c_str(), nullptr); r.dropY = std::strtof(dr[1].c_str(), nullptr); r.dropZ = std::strtof(dr[2].c_str(), nullptr); }
+                r.primaryIpl = (f[6] == "-") ? "" : f[6];
+                r.unsetupSets = ParseCsvDash(f[7]);
+                r.entitySets = ParseCsvDash(f[8]);
+                out.push_back(std::move(r));
+            }
+            offset += count;
+            if (offset >= total) break;
+        }
+        return !out.empty();
+    }
+
+    bool QueryCutscenes(std::vector<BackendCutsceneRow>& out) {
+        out.clear();
+        size_t offset = 0;
+        const size_t page = 6;
+        while (true) {
+            std::string resp;
+            if (!QueryRpc("GET_CUTSCENES|" + std::to_string(offset) + "|" + std::to_string(page), resp, 60)) {
+                return !out.empty();
+            }
+            auto parts = Split(resp, '|');
+            if (parts.size() < 4 || parts[0] != "CUTSCENES") break;
+            size_t total = static_cast<size_t>(std::atoi(parts[1].c_str()));
+            size_t count = static_cast<size_t>(std::atoi(parts[2].c_str()));
+            if (count == 0) break;
+            for (const auto& rec : Split(parts[3], ';')) {
+                auto f = Split(rec, '~');
+                if (f.size() < 10) continue;
+                BackendCutsceneRow c;
+                c.key = f[0];
+                c.cutsceneName = f[1];
+                c.pbMale = std::strtoll(f[2].c_str(), nullptr, 10);
+                c.pbFemale = std::strtoll(f[3].c_str(), nullptr, 10);
+                c.useOrigin = (std::atoi(f[4].c_str()) != 0);
+                auto orig = Split(f[5], ',');
+                if (orig.size() >= 4) { c.originX = std::strtof(orig[0].c_str(), nullptr); c.originY = std::strtof(orig[1].c_str(), nullptr); c.originZ = std::strtof(orig[2].c_str(), nullptr); c.originH = std::strtof(orig[3].c_str(), nullptr); }
+                c.extraIpl = (f[6] == "-") ? "" : f[6];
+                auto ei = Split(f[7], ',');
+                if (ei.size() >= 3) { c.extraIntX = std::strtof(ei[0].c_str(), nullptr); c.extraIntY = std::strtof(ei[1].c_str(), nullptr); c.extraIntZ = std::strtof(ei[2].c_str(), nullptr); }
+                c.extraSets = ParseCsvDash(f[8]);
+                c.secondaryEntities = ParseCsvDash(f[9]);
+                out.push_back(std::move(c));
+            }
+            offset += count;
+            if (offset >= total) break;
+        }
+        return !out.empty();
+    }
+
+    bool QueryExoticExports(BackendExoticData& out) {
+        std::string resp;
+        if (!QueryRpc("GET_EXOTIC_EXPORTS", resp, 60)) return false;
+        auto parts = Split(resp, '|');
+        if (parts.size() < 4 || parts[0] != "EXOTICS") return false;
+        auto d = Split(parts[1], ',');
+        if (d.size() >= 6) {
+            out.dropX = std::strtof(d[0].c_str(), nullptr);
+            out.dropY = std::strtof(d[1].c_str(), nullptr);
+            out.dropZ = std::strtof(d[2].c_str(), nullptr);
+            out.radius = std::strtof(d[3].c_str(), nullptr);
+            out.blipSprite = std::atoi(d[4].c_str());
+            out.blipColor = std::atoi(d[5].c_str());
+        }
+        out.models = ParseCsvDash(parts[2]);
+        out.spawns.clear();
+        for (const auto& sp : Split(parts[3], ';')) {
+            auto c = Split(sp, ',');
+            if (c.size() >= 3) {
+                out.spawns.push_back({std::strtof(c[0].c_str(), nullptr),
+                                      std::strtof(c[1].c_str(), nullptr),
+                                      std::strtof(c[2].c_str(), nullptr)});
+            }
+        }
+        out.loaded = true;
+        return true;
+    }
+
+    bool QuerySpawns(const std::string& category, std::vector<BackendSpawnRow>& out) {
+        out.clear();
+        size_t offset = 0;
+        const size_t page = 20;
+        while (true) {
+            std::string resp;
+            if (!QueryRpc("GET_SPAWNS|" + Sanitize(category) + "|" + std::to_string(offset) + "|" + std::to_string(page), resp, 60)) {
+                return !out.empty();
+            }
+            auto parts = Split(resp, '|');
+            if (parts.size() < 4 || parts[0] != "SPAWNS") break;
+            size_t total = static_cast<size_t>(std::atoi(parts[1].c_str()));
+            size_t count = static_cast<size_t>(std::atoi(parts[2].c_str()));
+            if (count == 0) break;
+            for (const auto& rec : Split(parts[3], ';')) {
+                auto f = Split(rec, '~');
+                if (f.size() < 8) continue;
+                BackendSpawnRow s;
+                s.category = f[0];
+                s.id = f[1];
+                auto xyz = Split(f[2], ',');
+                if (xyz.size() >= 3) { s.x = std::strtof(xyz[0].c_str(), nullptr); s.y = std::strtof(xyz[1].c_str(), nullptr); s.z = std::strtof(xyz[2].c_str(), nullptr); }
+                s.model = (f[3] == "-") ? "" : f[3];
+                s.guards = std::atoi(f[4].c_str());
+                s.enemyModel = (f[5] == "-") ? "" : f[5];
+                s.weapon = (f[6] == "-") ? "" : f[6];
+                s.label = f[7];
+                out.push_back(std::move(s));
+            }
+            offset += count;
+            if (offset >= total) break;
+        }
+        return !out.empty();
     }
 
     void RosLocal(const std::string& ns, const std::string& callName,

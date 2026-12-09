@@ -272,6 +272,7 @@ public:
         Vehicle v = natives::CREATE_VEHICLE(model, pos.x, pos.y, pos.z + 0.25f, heading, FALSE, FALSE);
         natives::SET_MODEL_AS_NO_LONGER_NEEDED(model);
         if (!natives::DOES_ENTITY_EXIST(v)) return;
+        natives::ProtectMpVehicle(v);
 
         natives::SET_VEHICLE_ON_GROUND_PROPERLY(v);
         ApplyRandomDlcStyling(v);
@@ -386,7 +387,7 @@ public:
     void Tick(bool inOfflineMode, bool inInterior) {
         if (!inOfflineMode || inInterior || natives::IS_PLAYER_SWITCH_IN_PROGRESS() || natives::IS_CUTSCENE_ACTIVE()) {
             CancelPendingModel();
-            if (!inOfflineMode && !traffic.empty()) CleanupAll();
+            if (!inOfflineMode) CleanupAll();
             return;
         }
 

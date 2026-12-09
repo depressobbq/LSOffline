@@ -87,9 +87,7 @@ void LsoScriptMain() {
         lso::MissionPassedOverlay::Instance().Tick();
 
         if (!contracts.justTriggeredRaidBizId.empty()) {
-            std::string raidBiz = contracts.justTriggeredRaidBizId;
             contracts.justTriggeredRaidBizId.clear();
-            ifruitPhone.QueueSetupBriefingCall(raidBiz);
         }
 
         if (!contracts.justCompletedSetupBizId.empty()) {

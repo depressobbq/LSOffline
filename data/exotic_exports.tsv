@@ -1,0 +1,28 @@
+# Los Santos Offline — Authoritative Exotic Exports Data
+# Verified from freemode.c:509214 (dropoff), freemode.c:1248010 (models), fm_content_vehicle_list.c:359362 (spawns).
+DROPOFF	1170.1599	-2973.4897	4.902108	7.0	780	5
+MODELS	adder,autarch,baller4,banshee2,bestiagts,novak,cheetah2,comet5,coquette,emerus,furia,huntley,infernus2,italigto,krieger,locust,mamba,monroe,neo,neon,nero,paragon,penetrator,pfister811,reaper,ruston,s80,sc1,schwarzer,seven70,stafford,stingergt,surano,swinger,t20,taipan,tempesta,tigon,torero,turismor
+SPAWN	-1297.199	252.495	61.813
+SPAWN	-1114.101	479.205	81.161
+SPAWN	-345.267	662.299	168.587
+SPAWN	-72.605	902.579	234.631
+SPAWN	-161.232	274.911	92.534
+SPAWN	-504.323	424.210	96.287
+SPAWN	-1451.916	533.495	118.177
+SPAWN	-1979.252	586.078	116.479
+SPAWN	-1405.117	81.983	52.099
+SPAWN	-1299.920	-228.464	59.654
+SPAWN	-1409.080	-590.823	29.317
+SPAWN	-1085.162	-476.529	35.636
+SPAWN	-817.325	-1201.590	5.935
+SPAWN	-1873.598	-343.933	48.260
+SPAWN	-1334.625	-1008.972	6.867
+SPAWN	-1043.008	-1010.464	1.150
+SPAWN	-489.189	-596.899	30.174
+SPAWN	-187.144	-175.854	42.624
+SPAWN	871.548	-75.386	77.764
+SPAWN	443.542	253.197	102.210
+SPAWN	185.595	-1016.005	28.300
+SPAWN	-712.500	-155.800	37.000
+SPAWN	236.400	-792.200	30.600
+SPAWN	-1297.200	-571.500	29.800

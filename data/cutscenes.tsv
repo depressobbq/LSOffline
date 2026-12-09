@@ -1,0 +1,16 @@
+# Los Santos Offline — Authoritative Cutscene Registry
+# Extracted & verified from Rockstar decompiled scripts (am_mp_*.c).
+# Served to LSO.asi by lso_backend (GET_CUTSCENES).
+# Format (tab-separated):
+# key	cutsceneName	pbMale	pbFemale	useOrigin	origin_x,origin_y,origin_z,origin_h	extraIpl	extraInt_x,extraInt_y,extraInt_z	extraSetsCsv	secondaryEntitiesCsv
+club_intro	CLUB_INTRO	125853951	125854207	0	0,0,0,0	ba_int_placement_ba_interior_1_dlc_int_02_ba_milo_	-1505.783,-3012.587,-80.0	Int02_ba_floor01,Int02_ba_FanBlocker01,Int02_ba_DeskPC,Int02_ba_clutterstuff	-
+club_open	CLUB_OPEN	114751	114751	0	0,0,0,0	ba_int_placement_ba_interior_1_dlc_int_02_ba_milo_	-1505.783,-3012.587,-80.0	Int02_ba_floor01,Int02_ba_FanBlocker01,Int02_ba_DeskPC,Int02_ba_clutterstuff	-
+bunk_int	BUNK_INT	491	499	0	0,0,0,0	-	0,0,0	-	-
+hang_int	HANG_INT	0	0	0	0,0,0,0	-	0,0,0	-	FIB_corpse1
+mpcas_int	MPCAS_INT	59301	40869	0	0,0,0,0	-	0,0,0	-	-
+fix_agy_int1	FIX_AGY_INT1	114175	450303	1	384.814,-60.727,102.363,-110.0	-	0,0,0	-	-
+tun_meet_int	TUN_MEET_INT	61439	57343	0	0,0,0,0	-	0,0,0	-	-
+xm24_factory_int	XM24_FACTORY_INT	0	0	0	0,0,0,0	-	0,0,0	-	-
+hs3_arc_int	HS3_ARC_INT	0	0	0	0,0,0,0	-	0,0,0	-	Fortune_Door
+xm4_yard_int	XM4_YARD_INT	0	0	0	0,0,0,0	-	0,0,0	-	-
+sum24_office_int	SUM24_OFFICE_INT	0	0	0	0,0,0,0	-	0,0,0	-	Office_Door_01,CIA_Office_Chair

@@ -148,7 +148,10 @@ public:
         bool hasAnySets = !def.unsetupEntitySets.empty() || !def.entitySets.empty();
         Interior intId = natives::GET_INTERIOR_AT_COORDS(def.interiorSpawnPos.x, def.interiorSpawnPos.y, def.interiorSpawnPos.z);
         bool refreshedPreTeleport = false;
-        if (intId != 0) {
+        if (intId != 0 && natives::IS_VALID_INTERIOR(intId)) {
+            if (natives::IS_INTERIOR_DISABLED(intId)) {
+                natives::DISABLE_INTERIOR(intId, FALSE);
+            }
             natives::PIN_INTERIOR_IN_MEMORY(intId);
             natives::CAP_INTERIOR(intId, FALSE);
             if (hasAnySets) {
@@ -172,6 +175,7 @@ public:
         if (natives::IS_PED_IN_ANY_VEHICLE(ped, FALSE)) {
             Vehicle v = natives::GET_VEHICLE_PED_IS_IN(ped, FALSE);
             natives::SET_VEHICLE_FORWARD_SPEED(v, 0.0f);
+            natives::TASK_LEAVE_VEHICLE(ped, v, 16);
         }
         natives::CLEAR_PED_TASKS_IMMEDIATELY(ped);
         natives::FREEZE_ENTITY_POSITION(ped, TRUE);
@@ -181,14 +185,20 @@ public:
         natives::SET_ENTITY_HEADING(ped, def.interiorHeading);
         Wait(50);
 
-        // Fallback pin if interior ID only became resolvable after moving into streaming range (no REFRESH deadlock)
+        // Fallback pin if interior ID only became resolvable after moving into streaming range
         if (!refreshedPreTeleport) {
             intId = natives::GET_INTERIOR_AT_COORDS(def.interiorSpawnPos.x, def.interiorSpawnPos.y, def.interiorSpawnPos.z);
-            if (intId != 0) {
+            if (intId != 0 && natives::IS_VALID_INTERIOR(intId)) {
+                if (natives::IS_INTERIOR_DISABLED(intId)) {
+                    natives::DISABLE_INTERIOR(intId, FALSE);
+                }
                 natives::PIN_INTERIOR_IN_MEMORY(intId);
                 natives::CAP_INTERIOR(intId, FALSE);
-                for (const auto& setName : activeSets) {
-                    natives::ENABLE_INTERIOR_PROP(intId, setName.c_str());
+                if (hasAnySets) {
+                    for (const auto& s : def.unsetupEntitySets) natives::DISABLE_INTERIOR_PROP(intId, s.c_str());
+                    for (const auto& s : def.entitySets)        natives::DISABLE_INTERIOR_PROP(intId, s.c_str());
+                    for (const auto& setName : activeSets)      natives::ENABLE_INTERIOR_PROP(intId, setName.c_str());
+                    natives::REFRESH_INTERIOR(intId);
                 }
                 uint64_t intStart = GetTickCount64();
                 while (!natives::IS_INTERIOR_READY(intId) && (GetTickCount64() - intStart) < 1500) {
@@ -664,6 +674,7 @@ public:
     }
 
     bool DeliverGarageVehicle(const GarageVehicle& gv, bool warpInside = false) {
+        ScopedBlockingWork blockingGuard;
         if (personalVehicleDestroyed) {
             natives::Notify("~y~Mechanic:~s~ Your personal vehicle was destroyed! Call ~b~Mors Mutual Insurance~s~ first.");
             return false;
@@ -802,12 +813,16 @@ public:
         natives::RENDER_SCRIPT_CAMS(FALSE, FALSE, 0, TRUE, FALSE);
 
         const auto& hosp = kHospitals[best];
+        Ped ped = natives::PLAYER_PED_ID();
         natives::REQUEST_COLLISION_AT_COORD(hosp.pos.x, hosp.pos.y, hosp.pos.z);
-        natives::NETWORK_RESURRECT_LOCAL_PLAYER(hosp.pos.x, hosp.pos.y, hosp.pos.z, hosp.h, TRUE, FALSE);
+        natives::RESURRECT_PED(ped);
+        natives::RESET_PED_VISIBLE_DAMAGE(ped);
+        natives::SET_ENTITY_COORDS(ped, hosp.pos.x, hosp.pos.y, hosp.pos.z, FALSE, FALSE, FALSE, TRUE);
+        natives::SET_ENTITY_HEADING(ped, hosp.h);
         natives::FORCE_GAME_STATE_PLAYING();
         Wait(50);
 
-        Ped ped = natives::PLAYER_PED_ID();
+        ped = natives::PLAYER_PED_ID();
         natives::CLEAR_PED_TASKS_IMMEDIATELY(ped);
         natives::SET_ENTITY_HEALTH(ped, natives::GET_PED_MAX_HEALTH(ped));
         natives::SET_PLAYER_WANTED_LEVEL(natives::PLAYER_ID(), 0, FALSE);
@@ -938,11 +953,13 @@ public:
                     }
                 }
 
-                // Business Management Terminal (3.2m ahead of spawn inside Business interiors)
+                // Business Management Terminal (synced per-MLO laptop/desk coords from lso_backend)
                 if (def->isBusiness) {
                     auto* biz = host.profile.FindBusiness(def->id);
                     bool needsSetup = (biz && biz->owned && !biz->setupComplete);
-                    Vector3 desk(def->interiorSpawnPos.x, def->interiorSpawnPos.y + 3.2f, def->interiorSpawnPos.z);
+                    Vector3 desk = (def->terminalPos.x != 0.0f || def->terminalPos.y != 0.0f)
+                                       ? def->terminalPos
+                                       : Vector3(def->interiorSpawnPos.x, def->interiorSpawnPos.y + 3.2f, def->interiorSpawnPos.z);
                     float dDesk = natives::Distance3D(pPos, desk);
                     if (dDesk < 25.0f) {
                         natives::DRAW_MARKER(1, desk.x, desk.y, desk.z - 1.0f,

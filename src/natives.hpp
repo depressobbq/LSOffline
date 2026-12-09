@@ -417,6 +417,36 @@ inline void ATTACH_VEHICLE_TO_TOW_TRUCK(Vehicle towTruck, Vehicle vehicle, BOOL 
 inline BOOL DETACH_VEHICLE_FROM_ANY_TOW_TRUCK(Vehicle vehicle) {
     return Invoke<BOOL>(0xC2DB6B6708350ED8ULL, vehicle);
 }
+inline void SET_ENTITY_MAX_HEALTH(Entity entity, int value) {
+    Invoke<void>(0x166E7CF68597D8B5ULL, entity, value);
+}
+inline void SET_ENTITY_VISIBLE(Entity entity, BOOL toggle, BOOL unk) {
+    Invoke<void>(0xEA1C610A04DB6BBBULL, entity, toggle, unk);
+}
+inline void SET_CUTSCENE_ORIGIN(float x, float y, float z, float heading, int p4) {
+    Invoke<void>(0xB812B3FD1C01CF27ULL, x, y, z, heading, p4);
+}
+inline BOOL IS_VALID_INTERIOR(Interior id) {
+    return Invoke<BOOL>(0x26B0E73D7EAAF4D3ULL, id);
+}
+inline void DISABLE_INTERIOR(Interior id, BOOL toggle) {
+    Invoke<void>(0x6170941419D7D8ECULL, id, toggle);
+}
+inline BOOL IS_INTERIOR_DISABLED(Interior id) {
+    return Invoke<BOOL>(0xBC5115A5A939DD15ULL, id);
+}
+inline BOOL HAS_PED_GOT_WEAPON(Ped ped, Hash weapon, BOOL p2) {
+    return Invoke<BOOL>(0x8DECB02F88F428BCULL, ped, weapon, p2);
+}
+inline int GET_NUMBER_OF_STREAMING_REQUESTS() {
+    return Invoke<int>(0x4060057271CEBC89ULL);
+}
+inline void RESURRECT_PED(Ped ped) {
+    Invoke<void>(0x71BC8E838B9C6035ULL, ped);
+}
+inline void RESET_PED_VISIBLE_DAMAGE(Ped ped) {
+    Invoke<void>(0x3AC1F7B898F30C05ULL, ped);
+}
 
 // --- HELPERS ---
 inline void Notify(const std::string& msg) {

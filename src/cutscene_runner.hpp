@@ -3,6 +3,7 @@
 #include "backend_client.hpp"
 #include "natives.hpp"
 #include "profile.hpp"
+#include "session_host.hpp"
 #include <string>
 
 namespace lso {
@@ -37,59 +38,67 @@ public:
 
         ScopedBlockingWork blockingGuard;
         std::string cutStr(cutsceneName);
+        const BackendCutsceneRow* bRow = WorldDataCache::Instance().FindCutscene(cutStr);
+
         bool isClubIntro = (cutStr == "club_intro" || cutStr == "CLUB_INTRO");
         bool isClubOpen  = (cutStr == "club_open"  || cutStr == "CLUB_OPEN");
 
-        // CLUB_INTRO & CLUB_OPEN shoot inside BOTH the Nightclub main floor AND the Nightclub
-        // basement/office MLO (am_mp_nightclub.c func_6283). Load & pin the basement IPL too!
-        Interior clubBasementInt = 0;
-        const char* clubBasementIpl = "ba_int_placement_ba_interior_1_dlc_int_02_ba_milo_";
-        if (isClubIntro || isClubOpen) {
-            if (!natives::IS_IPL_ACTIVE(clubBasementIpl)) {
-                natives::REQUEST_IPL(clubBasementIpl);
+        // Load & pin any extra interior MLO required by the cutscene (e.g. Nightclub basement)
+        Interior extraInt = 0;
+        std::string extraIplStr;
+        float extraX = -1505.783f, extraY = -3012.587f, extraZ = -80.0f;
+        std::vector<std::string> extraSets;
+        if (bRow && !bRow->extraIpl.empty()) {
+            extraIplStr = bRow->extraIpl;
+            extraX = bRow->extraIntX; extraY = bRow->extraIntY; extraZ = bRow->extraIntZ;
+            extraSets = bRow->extraSets;
+        } else if (isClubIntro || isClubOpen) {
+            extraIplStr = "ba_int_placement_ba_interior_1_dlc_int_02_ba_milo_";
+            extraSets = {"Int02_ba_floor01", "Int02_ba_FanBlocker01", "Int02_ba_DeskPC", "Int02_ba_clutterstuff"};
+        }
+        if (!extraIplStr.empty()) {
+            if (!natives::IS_IPL_ACTIVE(extraIplStr.c_str())) {
+                natives::REQUEST_IPL(extraIplStr.c_str());
             }
             DWORD bStart = natives::GET_GAME_TIMER();
-            while (clubBasementInt == 0 && (natives::GET_GAME_TIMER() - bStart) < 1500) {
-                clubBasementInt = natives::GET_INTERIOR_AT_COORDS(-1505.783f, -3012.587f, -80.0f);
+            while (extraInt == 0 && (natives::GET_GAME_TIMER() - bStart) < 1500) {
+                extraInt = natives::GET_INTERIOR_AT_COORDS(extraX, extraY, extraZ);
                 Wait(20);
             }
-            if (clubBasementInt != 0) {
-                natives::PIN_INTERIOR_IN_MEMORY(clubBasementInt);
-                natives::CAP_INTERIOR(clubBasementInt, FALSE);
-                natives::ENABLE_INTERIOR_PROP(clubBasementInt, "Int02_ba_floor01");
-                natives::ENABLE_INTERIOR_PROP(clubBasementInt, "Int02_ba_FanBlocker01");
-                natives::ENABLE_INTERIOR_PROP(clubBasementInt, "Int02_ba_DeskPC");
-                natives::ENABLE_INTERIOR_PROP(clubBasementInt, "Int02_ba_clutterstuff");
-                natives::REFRESH_INTERIOR(clubBasementInt);
+            if (extraInt != 0) {
+                natives::PIN_INTERIOR_IN_MEMORY(extraInt);
+                natives::CAP_INTERIOR(extraInt, FALSE);
+                for (const auto& s : extraSets) natives::ENABLE_INTERIOR_PROP(extraInt, s.c_str());
+                natives::REFRESH_INTERIOR(extraInt);
                 DWORD rStart = natives::GET_GAME_TIMER();
-                while (!natives::IS_INTERIOR_READY(clubBasementInt) && (natives::GET_GAME_TIMER() - rStart) < 2000) {
+                while (!natives::IS_INTERIOR_READY(extraInt) && (natives::GET_GAME_TIMER() - rStart) < 2000) {
                     Wait(20);
                 }
-                Log("Pinned Nightclub basement MLO %d for %s.", clubBasementInt, cutsceneName);
+                Log("Pinned extra MLO %d for %s.", extraInt, cutsceneName);
             }
         }
 
-        Log("Requesting real Rockstar GTAO cutscene: %s", cutsceneName);
-        bool usedPlaybackList = false;
-        if (isClubIntro) {
-            // Exact Rockstar am_mp_nightclub.c playback list flags for Nightclub Intro (male=256 / female=512)
-            int pb = 255 | (profile.appearance.female ? 512 : 256) |
-                     1024 | 2048 | 4096 | 8192 | 16384 |
-                     8388608 | 16777216 | 33554432 | 67108864;
-            natives::REQUEST_CUTSCENE_WITH_PLAYBACK_LIST("CLUB_INTRO", pb, 8);
-            usedPlaybackList = true;
+        const std::string reqName = (bRow && !bRow->cutsceneName.empty()) ? bRow->cutsceneName : cutStr;
+        int64_t pbFlags = 0;
+        if (bRow) {
+            pbFlags = profile.appearance.female ? bRow->pbFemale : bRow->pbMale;
+        } else if (isClubIntro) {
+            pbFlags = 255 | (profile.appearance.female ? 512 : 256) |
+                      1024 | 2048 | 4096 | 8192 | 16384 |
+                      8388608 | 16777216 | 33554432 | 67108864;
         } else if (isClubOpen) {
-            // Exact Rockstar am_mp_nightclub.c playback list flags for Nightclub Grand Opening
-            int pb = 31 | 32 | 16384 | 32768 | 65536;
-            natives::REQUEST_CUTSCENE_WITH_PLAYBACK_LIST("CLUB_OPEN", pb, 8);
-            usedPlaybackList = true;
-        } else {
-            natives::REQUEST_CUTSCENE(cutsceneName, 8);
+            pbFlags = 31 | 32 | 16384 | 32768 | 65536;
         }
 
-        // CRITICAL: Call SET_CUTSCENE_ENTITY_STREAMING_FLAGS("MP_1", 0, 1) as soon as
-        // CAN_REQUEST_ASSETS_FOR_CUTSCENE_ENTITY() becomes true so Rockstar keeps our
-        // Freemode ped's face/hair/clothes instead of using the default bald placeholder ped!
+        Log("Requesting Rockstar GTAO cutscene: %s (pb=%lld)", reqName.c_str(), (long long)pbFlags);
+        bool usedPlaybackList = false;
+        if (pbFlags != 0) {
+            natives::REQUEST_CUTSCENE_WITH_PLAYBACK_LIST(reqName.c_str(), static_cast<int>(pbFlags), 8);
+            usedPlaybackList = true;
+        } else {
+            natives::REQUEST_CUTSCENE(reqName.c_str(), 8);
+        }
+
         bool setStreamFlags = false;
         DWORD start = natives::GET_GAME_TIMER();
         while (!natives::HAS_CUTSCENE_LOADED() && (natives::GET_GAME_TIMER() - start) < 4500) {
@@ -100,10 +109,10 @@ public:
             Wait(0);
         }
         if (!natives::HAS_CUTSCENE_LOADED() && usedPlaybackList) {
-            Log("Playback-list request timed out for '%s'; retrying standard REQUEST_CUTSCENE.", cutsceneName);
+            Log("Playback-list request timed out for '%s'; retrying standard REQUEST_CUTSCENE.", reqName.c_str());
             natives::REMOVE_CUTSCENE();
             Wait(0);
-            natives::REQUEST_CUTSCENE(cutsceneName, 8);
+            natives::REQUEST_CUTSCENE(reqName.c_str(), 8);
             setStreamFlags = false;
             start = natives::GET_GAME_TIMER();
             while (!natives::HAS_CUTSCENE_LOADED() && (natives::GET_GAME_TIMER() - start) < 4500) {
@@ -115,20 +124,22 @@ public:
             }
         }
         if (!natives::HAS_CUTSCENE_LOADED()) {
-            Log("WARN: Cutscene '%s' did not load within timeout; skipping cleanly.", cutsceneName);
-            BackendClient::Instance().Miss("cutscene_runner", cutsceneName, "HAS_CUTSCENE_LOADED timed out");
+            Log("WARN: Cutscene '%s' did not load within timeout; skipping cleanly.", reqName.c_str());
+            BackendClient::Instance().Miss("cutscene_runner", reqName, "HAS_CUTSCENE_LOADED timed out");
             natives::REMOVE_CUTSCENE();
-            if (clubBasementInt != 0) natives::UNPIN_INTERIOR(clubBasementInt);
+            if (extraInt != 0) natives::UNPIN_INTERIOR(extraInt);
             return false;
         }
 
-        // Clone the player's Freemode ped (matching am_mp_nightclub.c L347735) so MP_1 inherits
-        // exact head blend, hair, skin, and clothing without mutating the live player entity.
         Ped playerPed = natives::PLAYER_PED_ID();
         Ped cutClone = natives::CLONE_PED(playerPed, 0.0f, FALSE, TRUE);
         Ped regPed = (cutClone != 0 && natives::DOES_ENTITY_EXIST(cutClone)) ? cutClone : playerPed;
         if (cutClone != 0 && natives::DOES_ENTITY_EXIST(cutClone)) {
             natives::SET_ENTITY_AS_MISSION_ENTITY(cutClone, TRUE, TRUE);
+            DWORD stStart = natives::GET_GAME_TIMER();
+            while (natives::GET_NUMBER_OF_STREAMING_REQUESTS() > 0 && (natives::GET_GAME_TIMER() - stStart) < 1200) {
+                Wait(0);
+            }
         }
 
         if (!setStreamFlags) {
@@ -136,11 +147,21 @@ public:
         }
         natives::REGISTER_ENTITY_FOR_CUTSCENE(regPed, "MP_1", 0, 0, 64);
         natives::SET_CUTSCENE_PED_COMPONENT_VARIATION_FROM_PED("MP_1", playerPed, 0);
+        if (bRow) {
+            for (const auto& sec : bRow->secondaryEntities) {
+                natives::REGISTER_ENTITY_FOR_CUTSCENE(0, sec.c_str(), 3, 0, 64);
+            }
+        }
+        if (regPed != playerPed) {
+            natives::SET_ENTITY_VISIBLE(playerPed, FALSE, FALSE);
+        }
 
-        // Fade the screen IN before starting so the cutscene is immediately visible
         natives::SET_CUTSCENE_FADE_VALUES(FALSE, FALSE, FALSE, FALSE);
         natives::DO_SCREEN_FADE_IN(400);
         natives::START_CUTSCENE(0);
+        if (bRow && bRow->useOrigin) {
+            natives::SET_CUTSCENE_ORIGIN(bRow->originX, bRow->originY, bRow->originZ, bRow->originH, -1);
+        }
 
         DWORD playStart = natives::GET_GAME_TIMER();
         while (!natives::IS_CUTSCENE_PLAYING() && (natives::GET_GAME_TIMER() - playStart) < 3500) {
@@ -149,27 +170,24 @@ public:
         }
 
         if (!natives::IS_CUTSCENE_PLAYING()) {
-            Log("WARN: Cutscene '%s' failed to start playing within 3.5s; aborting cleanly.", cutsceneName);
+            Log("WARN: Cutscene '%s' failed to start playing within 3.5s; aborting cleanly.", reqName.c_str());
             natives::STOP_CUTSCENE_IMMEDIATELY();
             natives::REMOVE_CUTSCENE();
             if (cutClone != 0 && natives::DOES_ENTITY_EXIST(cutClone)) {
                 natives::DELETE_PED(&cutClone);
             }
-            if (clubBasementInt != 0) natives::UNPIN_INTERIOR(clubBasementInt);
+            natives::SET_ENTITY_VISIBLE(playerPed, TRUE, FALSE);
+            if (extraInt != 0) natives::UNPIN_INTERIOR(extraInt);
             natives::DO_SCREEN_FADE_IN(300);
             return false;
         }
 
         int totalDur = natives::GET_CUTSCENE_TOTAL_DURATION();
-        Log("Playing Rockstar cutscene: %s (duration=%dms, press A/B/Enter/Space to skip)", cutsceneName, totalDur);
+        Log("Playing Rockstar cutscene: %s (duration=%dms, press A/B/Enter/Space to skip)", reqName.c_str(), totalDur);
         BackendClient::Instance().Emit("CUTSCENE", isClubIntro || isClubOpen ? "am_mp_nightclub" : "freemode",
-                                       cutsceneName, "PLAYING", "durationMs=" + std::to_string(totalDur));
+                                       reqName, "PLAYING", "durationMs=" + std::to_string(totalDur));
 
         while (natives::IS_CUTSCENE_ACTIVE()) {
-            if (natives::IS_SCREEN_FADED_OUT()) {
-                natives::DO_SCREEN_FADE_IN(250);
-            }
-
             if ((natives::GET_GAME_TIMER() - playStart) > 1200) {
                 bool skip = (natives::IS_DISABLED_CONTROL_JUST_PRESSED(2, 201) != FALSE) ||
                             (natives::IS_DISABLED_CONTROL_JUST_PRESSED(2, 176) != FALSE) ||
@@ -195,11 +213,12 @@ public:
         if (cutClone != 0 && natives::DOES_ENTITY_EXIST(cutClone)) {
             natives::DELETE_PED(&cutClone);
         }
-        if (clubBasementInt != 0) {
-            natives::UNPIN_INTERIOR(clubBasementInt);
+        natives::SET_ENTITY_VISIBLE(playerPed, TRUE, FALSE);
+        if (extraInt != 0) {
+            natives::UNPIN_INTERIOR(extraInt);
         }
-        if ((isClubIntro || isClubOpen) && natives::IS_IPL_ACTIVE(clubBasementIpl)) {
-            natives::REMOVE_IPL(clubBasementIpl);
+        if (!extraIplStr.empty() && natives::IS_IPL_ACTIVE(extraIplStr.c_str())) {
+            natives::REMOVE_IPL(extraIplStr.c_str());
         }
         natives::RENDER_SCRIPT_CAMS(FALSE, FALSE, 0, TRUE, FALSE);
         natives::SET_PLAYER_CONTROL(natives::PLAYER_ID(), TRUE, 0);

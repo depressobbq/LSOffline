@@ -1,0 +1,24 @@
+# Los Santos Offline — Authoritative Mission, Setup, Activity & Heist Spawn Points
+# Served to LSO.asi by lso_backend (GET_SPAWNS).
+# Format (tab-separated):
+# category	id	x	y	z	model	guards	enemyModel	weapon	label
+setup	bunker	1196.4	2655.8	37.8	dloader	5	s_m_m_armoured_01	WEAPON_CARBINERIFLE	Bunker Setup: Mobile Equipment
+setup	nightclub	842.5	-2142.3	29.4	pbus2	5	g_m_y_lost_01	WEAPON_SMG	Nightclub Setup: Sound Equipment
+setup	office	954.1	-1553.6	30.8	rumpo3	5	g_m_m_armboss_01	WEAPON_CARBINERIFLE	Executive Setup: SecuroServ Servers
+setup	agency	-1648.3	-1089.5	13.0	jubilee	5	g_m_m_chiboss_01	WEAPON_SMG	Agency Setup: Armored SUV & Comms
+setup	garment	1372.5	-2078.2	52.0	burrito3	6	s_m_y_blackops_01	WEAPON_CARBINERIFLE	Garment Factory Setup: FIB Tech Van
+setup	arcade	820.2	-2116.8	29.3	mule3	5	g_m_y_mexgoon_01	WEAPON_SMG	Arcade Setup: Classic Cabinets
+setup	salvage	472.2	-1895.4	26.1	towtruck	5	g_m_y_lost_02	WEAPON_SMG	Salvage Yard Setup: Tow Truck Rig
+setup	bail	730.2	-1088.9	22.2	rumpo3	5	g_m_m_mexboss_01	WEAPON_SMG	Bail Office Setup: Prisoner Transport Van
+setup	facility	1729.4	3313.6	41.2	insurgent2	6	s_m_y_blackops_01	WEAPON_CARBINERIFLE	Facility Setup: Tactical Command Truck
+setup	freakshop	1396.0	3601.5	34.9	brickade2	6	g_m_y_lost_01	WEAPON_SMG	Acid Lab Setup: Brickade 6x6 Lab
+setup	hangar	1724.5	3267.8	41.2	cuban800	5	g_m_y_lost_01	WEAPON_CARBINERIFLE	Hangar Setup: Smuggler Aircraft
+setup	mc_cocaine	1382.0	3595.0	34.9	rumpo3	5	g_m_y_mexgoon_01	WEAPON_SMG	MC Setup: Cocaine Lockup Equipment
+setup	mc_meth	-189.2	6268.4	31.5	burrito3	5	g_m_y_lost_02	WEAPON_SMG	MC Setup: Meth Lab Precursors
+setup	mc_weed	2432.5	4988.0	46.2	mule	5	g_m_y_ballaeast_01	WEAPON_SMG	MC Setup: Hydroponic Grow Rig
+setup	mc_cash	730.2	-1088.9	22.2	boxville	5	g_m_m_armboss_01	WEAPON_SMG	MC Setup: Printing Presses
+setup	mc_forgery	730.2	-1088.9	22.2	boxville	5	g_m_m_armboss_01	WEAPON_SMG	MC Setup: Printing Presses
+contract	simeon_dropoff	-55.568	-1093.845	25.36	-	0	-	-	Premium Deluxe Motorsport Lot
+activity	gang_attack	870.8577	-2232.3228	29.5508	-	0	-	-	Cypress Flats Gang Attack
+activity	offroad_race	-1522.861	4416.78	11.384	-	0	-	-	Raton Canyon Off-Road Trial
+heist	jewel_store	-630.43	-238.44	38.21	-	0	-	-	Vangelico Jewel Store Exterior
