@@ -40,6 +40,7 @@ void LsoScriptMain() {
 
     while (true) {
         lso::PauseRuntime::Instance().Heartbeat();
+        world.AutoSkipPrologueIfRunning();
         if (charCreator.active) {
             charCreator.Tick(host, world);
             lso::Wait(0);

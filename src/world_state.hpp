@@ -509,6 +509,37 @@ public:
         natives::SET_CLOCK_TIME(12, 0, 0);
     }
 
+    bool prologueAutoSkipped = false;
+
+    void AutoSkipPrologueIfRunning() {
+        if (prologueAutoSkipped || active) return;
+        if (natives::GET_NUMBER_OF_INSTANCES_OF_STREAMED_SCRIPT(Joaat("prologue1")) > 0 ||
+            natives::IS_IPL_ACTIVE("prologue01")) {
+            prologueAutoSkipped = true;
+            Log("Auto-skipping Story Mode Prologue...");
+            CleanupPrologueIfActive();
+            Ped ped = natives::PLAYER_PED_ID();
+            if (natives::DOES_ENTITY_EXIST(ped)) {
+                Vector3 p = natives::GET_ENTITY_COORDS(ped, TRUE);
+                // If ped is in North Yankton (x > 2500 && y < -3000), move to Los Santos
+                if (p.x > 2500.0f && p.y < -3000.0f) {
+                    natives::CLEAR_PED_TASKS_IMMEDIATELY(ped);
+                    natives::REQUEST_COLLISION_AT_COORD(-773.48f, 310.63f, 85.70f);
+                    natives::SET_ENTITY_COORDS(ped, -773.48f, 310.63f, 85.70f, FALSE, FALSE, FALSE, TRUE);
+                    natives::SET_ENTITY_HEADING(ped, 180.0f);
+                }
+                natives::FREEZE_ENTITY_POSITION(ped, FALSE);
+            }
+            natives::SET_PLAYER_CONTROL(natives::PLAYER_ID(), TRUE, 0);
+            natives::DISPLAY_HUD(TRUE);
+            natives::DISPLAY_RADAR(TRUE);
+            if (natives::IS_SCREEN_FADED_OUT()) {
+                natives::DO_SCREEN_FADE_IN(500);
+            }
+            natives::Notify("~b~Prologue Skipped~s~\nPress ~y~F7~s~ to enter ~b~Los Santos Offline~s~.");
+        }
+    }
+
     void EnterPseudoOnline(SessionHost& host) {
         if (active) return;
 
