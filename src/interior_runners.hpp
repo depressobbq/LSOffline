@@ -29,6 +29,12 @@ public:
     std::vector<Ped> exteriorNightclubPeds;
     bool exteriorNightclubActive = false;
 
+    // Interactive interior action requests handled by LsoScriptMain
+    bool openCharCreatorRequested = false;
+    bool openHeistMenuRequested = false;
+    bool enterGarageRequested = false;
+    DWORD lastInteractionMs = 0;
+
     static void SetEmitters(const char* const* list, size_t count, bool enabled, const char* station = nullptr) {
         for (size_t i = 0; i < count; ++i) {
             natives::SET_STATIC_EMITTER_ENABLED(list[i], enabled ? TRUE : FALSE);
@@ -359,6 +365,106 @@ public:
             }
         } else if (exteriorNightclubActive) {
             ClearExteriorNightclub();
+        }
+
+        // 3. Place-by-place Interactive Interior & World Objects (from data/interactions.tsv)
+        if (!natives::IS_PAUSE_MENU_ACTIVE()) {
+            const auto& ints = WorldDataCache::Instance().interactions;
+            std::string activeBizType;
+            if (!currentInteriorPropId.empty()) {
+                if (const auto* def = FindPropertyDef(currentInteriorPropId)) {
+                    activeBizType = def->businessType;
+                }
+            }
+            Ped ped = natives::PLAYER_PED_ID();
+            Vector3 pPos = natives::GET_ENTITY_COORDS(ped, TRUE);
+            DWORD now = natives::GET_GAME_TIMER();
+            bool ready = (now - lastInteractionMs) > 1200;
+
+            for (const auto& r : ints) {
+                bool match = false;
+                if (!currentInteriorPropId.empty()) {
+                    match = (r.scope == currentInteriorPropId || (!activeBizType.empty() && r.scope == activeBizType));
+                } else {
+                    match = (r.scope == "world");
+                }
+                if (!match) continue;
+
+                Vector3 pos(r.x, r.y, r.z);
+                float dx = pPos.x - pos.x;
+                float dy = pPos.y - pos.y;
+                float dist2D = std::sqrt(dx * dx + dy * dy);
+                float dz = std::fabs(pPos.z - pos.z);
+                if (dist2D > 25.0f || dz > 6.0f) continue;
+
+                natives::DRAW_MARKER(1, pos.x, pos.y, pos.z - 0.95f, 0, 0, 0, 0, 0, 0,
+                                     1.15f, 1.15f, 0.65f, 175, 95, 255, 170,
+                                     FALSE, FALSE, 2, FALSE, nullptr, nullptr, FALSE);
+                if (dist2D < r.radius && dz < 3.0f && ready) {
+                    natives::ShowHelp(r.helpText);
+                    if (natives::IS_CONTROL_JUST_PRESSED(0, 51)) {
+                        lastInteractionMs = now;
+                        ExecuteInteraction(host, currentInteriorPropId, r);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    void ExecuteInteraction(SessionHost& host, const std::string& propId, const BackendInteractionRow& r) {
+        Ped ped = natives::PLAYER_PED_ID();
+        if (r.action == "wardrobe") {
+            openCharCreatorRequested = true;
+            return;
+        }
+        if (r.action == "heist_board") {
+            openHeistMenuRequested = true;
+            return;
+        }
+        if (r.action == "garage_enter") {
+            enterGarageRequested = true;
+            return;
+        }
+        if (r.action == "safe_collect") {
+            if (!propId.empty()) {
+                host.CollectSafeCash(propId);
+            }
+            return;
+        }
+        if (r.cashDelta < 0) {
+            if (!host.SpendFunds(-r.cashDelta, r.label)) {
+                natives::Notify("~r~Not enough funds~s~ for " + r.label + ".");
+                return;
+            }
+        }
+        if (r.action == "drink_heal" || r.action == "strip_drink" || r.action == "shower") {
+            natives::SET_ENTITY_HEALTH(ped, natives::GET_PED_MAX_HEALTH(ped));
+            natives::SET_PED_ARMOUR(ped, 100);
+            natives::RESET_PED_VISIBLE_DAMAGE(ped);
+            natives::PLAY_SOUND_FRONTEND(-1, "SELECT", "HUD_FRONTEND_DEFAULT_SOUNDSET", TRUE);
+            natives::Notify("~g~" + r.label + ":~s~ Health & Armor restored!");
+        } else if (r.action == "armory") {
+            natives::SET_PED_ARMOUR(ped, 100);
+            static const char* kWeps[] = {"WEAPON_PISTOL", "WEAPON_CARBINERIFLE", "WEAPON_SMG", "WEAPON_PUMPSHOTGUN"};
+            for (const char* w : kWeps) {
+                Hash wh = Joaat(w);
+                if (!natives::HAS_PED_GOT_WEAPON(ped, wh, FALSE)) {
+                    natives::GIVE_WEAPON_TO_PED(ped, wh, 300, FALSE, FALSE);
+                } else {
+                    natives::GIVE_WEAPON_TO_PED(ped, wh, 120, FALSE, FALSE);
+                }
+            }
+            natives::PLAY_SOUND_FRONTEND(-1, "WEAPON_PURCHASE", "HUD_AMMO_SHOP_SOUNDSET", TRUE);
+            natives::Notify("~y~" + r.label + ":~s~ Ammo & Armor refilled!");
+            return;
+        } else {
+            natives::PLAY_SOUND_FRONTEND(-1, "PICK_UP", "HUD_FRONTEND_DEFAULT_SOUNDSET", TRUE);
+            natives::Notify("~b~" + r.label + "~s~ completed!");
+        }
+
+        if (r.cashDelta > 0 || r.rpReward > 0) {
+            host.GrantReward(std::max<int64_t>(0, r.cashDelta), r.rpReward, r.label, true);
         }
     }
 };

@@ -308,6 +308,16 @@ struct SpawnDataRow {
     std::string label;
 };
 
+struct InteractionDataRow {
+    std::string scope;
+    std::string action;
+    std::string x, y, z, radius;
+    std::string label;
+    std::string helpText;
+    int64_t cashDelta = 0;
+    int64_t rpReward = 0;
+};
+
 class BackendServer {
 public:
     static constexpr uint16_t kDefaultPort = 47510;
@@ -347,6 +357,7 @@ public:
     std::string exoticModelsCsv = "adder,autarch,baller4,banshee2,bestiagts,novak,cheetah2,comet5,coquette,emerus,furia,huntley,infernus2,italigto,krieger,locust,mamba,monroe,neo,neon,nero,paragon,penetrator,pfister811,reaper,ruston,s80,sc1,schwarzer,seven70,stafford,stingergt,surano,swinger,t20,taipan,tempesta,tigon,torero,turismor";
     std::vector<std::string> exoticSpawns;
     std::vector<SpawnDataRow> spawnRows;
+    std::vector<InteractionDataRow> interactionRows;
 
     // Multi-Player / Multi-Character Database keyed by deterministic UUID (`lso-xxxxxxxx-xxxxxxxx`)
     std::map<std::string, PlayerRecord> playersByUuid;
@@ -694,6 +705,25 @@ public:
             s.weapon = Trim(cols[8]);
             s.label = Trim(cols[9]);
             spawnRows.push_back(std::move(s));
+        }
+
+        interactionRows.clear();
+        std::ifstream inf(resolvedDataDir + "/interactions.tsv");
+        while (std::getline(inf, line)) {
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            std::string t = Trim(line);
+            if (t.empty() || t[0] == '#') continue;
+            auto cols = Split(t, '\t');
+            if (cols.size() < 10) continue;
+            InteractionDataRow ir;
+            ir.scope = Trim(cols[0]);
+            ir.action = Trim(cols[1]);
+            ir.x = Trim(cols[2]); ir.y = Trim(cols[3]); ir.z = Trim(cols[4]); ir.radius = Trim(cols[5]);
+            ir.label = Trim(cols[6]);
+            ir.helpText = Trim(cols[7]);
+            ir.cashDelta = std::strtoll(cols[8].c_str(), nullptr, 10);
+            ir.rpReward  = std::strtoll(cols[9].c_str(), nullptr, 10);
+            interactionRows.push_back(std::move(ir));
         }
     }
 
@@ -1486,6 +1516,24 @@ public:
                 oss << s->category << "~" << s->id << "~" << s->x << "," << s->y << "," << s->z
                     << "~" << s->model << "~" << s->guards << "~" << s->enemyModel
                     << "~" << s->weapon << "~" << s->label;
+            }
+            return oss.str();
+        }
+
+        // GET_INTERACTIONS|offset|limit
+        if (op == "GET_INTERACTIONS") {
+            size_t offset = (parts.size() >= 2) ? static_cast<size_t>(std::max(0, std::atoi(parts[1].c_str()))) : 0;
+            size_t limit  = (parts.size() >= 3) ? static_cast<size_t>(std::max(1, std::atoi(parts[2].c_str()))) : 10;
+            size_t total  = interactionRows.size();
+            size_t endIdx = std::min(total, offset + limit);
+            size_t count  = (offset < endIdx) ? (endIdx - offset) : 0;
+            std::ostringstream oss;
+            oss << "INTERACTIONS|" << total << "|" << count << "|";
+            for (size_t i = offset; i < endIdx; ++i) {
+                const auto& r = interactionRows[i];
+                if (i > offset) oss << ";";
+                oss << r.scope << "~" << r.action << "~" << r.x << "," << r.y << "," << r.z << "," << r.radius
+                    << "~" << r.label << "~" << r.helpText << "~" << r.cashDelta << "~" << r.rpReward;
             }
             return oss.str();
         }

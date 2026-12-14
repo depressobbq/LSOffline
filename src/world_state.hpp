@@ -879,6 +879,47 @@ public:
                         (chargedFee ? " (~r~-$500~s~)" : ""));
     }
 
+    // 4th-Slot Character Switch Wheel Integration (Alt / D-Pad Down)
+    // Returns +1 to enter Los Santos Offline, -1 to return to Story Mode, 0 otherwise
+    int TickCharacterWheel(const SessionHost& host, bool menuOpen) const {
+        if (menuOpen || natives::IS_PAUSE_MENU_ACTIVE() || natives::IS_PLAYER_SWITCH_IN_PROGRESS()) return 0;
+        bool wheelHeld = (natives::IS_CONTROL_PRESSED(0, 19) != FALSE) ||
+                         (natives::IS_DISABLED_CONTROL_PRESSED(0, 19) != FALSE);
+        if (!wheelHeld) return 0;
+
+        // Render clean 4th-slot badge at bottom-center of the Character Switch Wheel
+        natives::DRAW_RECT(0.50f, 0.875f, 0.28f, 0.056f, 12, 16, 24, 220);
+        natives::DRAW_RECT(0.50f, 0.847f, 0.28f, 0.004f, active ? 245 : 65, active ? 180 : 185, active ? 55 : 255, 240);
+
+        natives::SET_TEXT_FONT(4);
+        natives::SET_TEXT_SCALE(0.32f, 0.32f);
+        natives::SET_TEXT_COLOUR(240, 245, 255, 255);
+        natives::SET_TEXT_CENTRE(TRUE);
+        natives::BEGIN_TEXT_COMMAND_DISPLAY_TEXT("STRING");
+        std::string line = active
+            ? "[1/2/3 or UP] Return to Story Mode (Michael/Trevor/Franklin)"
+            : ("[4 or DOWN] " + host.profile.displayName + " (Rank " + std::to_string(host.profile.rank) + ") · Los Santos Offline");
+        natives::ADD_TEXT_COMPONENT_SUBSTRING_PLAYER_NAME(line.c_str());
+        natives::END_TEXT_COMMAND_DISPLAY_TEXT(0.50f, 0.861f);
+
+        if (!active) {
+            if ((GetAsyncKeyState('4') & 0x0001) != 0 ||
+                natives::IS_CONTROL_JUST_PRESSED(2, 187) != FALSE ||
+                natives::IS_DISABLED_CONTROL_JUST_PRESSED(2, 187) != FALSE) {
+                return 1;
+            }
+        } else {
+            if ((GetAsyncKeyState('1') & 0x0001) != 0 ||
+                (GetAsyncKeyState('2') & 0x0001) != 0 ||
+                (GetAsyncKeyState('3') & 0x0001) != 0 ||
+                natives::IS_CONTROL_JUST_PRESSED(2, 188) != FALSE ||
+                natives::IS_DISABLED_CONTROL_JUST_PRESSED(2, 188) != FALSE) {
+                return -1;
+            }
+        }
+        return 0;
+    }
+
     // Per-frame maintenance + physical blue Enter/Exit door coronas!
     void Tick(SessionHost& host, bool menuOpen) {
         if (!active) return;
@@ -909,8 +950,10 @@ public:
             return;
         }
 
-        // Suppress Story Mode character-switch wheel
-        natives::DISABLE_CONTROL_ACTION(0, 19, TRUE);
+        // Allow Alt / D-Pad Down Character Switch Wheel to switch back to Story Mode cleanly
+        if (natives::IS_CONTROL_PRESSED(0, 19) || natives::IS_DISABLED_CONTROL_PRESSED(0, 19)) {
+            natives::DISABLE_CONTROL_ACTION(0, 19, FALSE);
+        }
 
         // If user disabled cops in settings.ini / Preferences, continuously clear any wanted stars!
         if (!OfflineSettings::Instance().enableCops && natives::GET_PLAYER_WANTED_LEVEL(natives::PLAYER_ID()) > 0) {

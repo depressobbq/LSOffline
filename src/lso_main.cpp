@@ -63,6 +63,35 @@ void LsoScriptMain() {
         host.Tick(world.active);
         world.Tick(host, menu.open || webBrowser.open);
 
+        int wheelAction = world.TickCharacterWheel(host, menu.open || webBrowser.open);
+        if (wheelAction == 1 && !world.active) {
+            world.EnterPseudoOnline(host);
+        } else if (wheelAction == -1 && world.active) {
+            contracts.Cleanup();
+            events.Cleanup();
+            world.ExitPseudoOnline();
+        }
+
+        if (world.runners.openCharCreatorRequested) {
+            world.runners.openCharCreatorRequested = false;
+            if (!world.currentInteriorPropId.empty()) world.ExitPropertyInterior();
+            charCreator.EnterCreator(host, world);
+            lso::Wait(0);
+            continue;
+        }
+        if (world.runners.openHeistMenuRequested) {
+            world.runners.openHeistMenuRequested = false;
+            menu.open = true;
+            menu.page = lso::MenuPage::Heists;
+            menu.selected = 0;
+        }
+        if (world.runners.enterGarageRequested) {
+            world.runners.enterGarageRequested = false;
+            if (const auto* gDef = lso::FindPropertyDef("garage_eclipse")) {
+                world.EnterPropertyInterior(*gDef, true, &host.profile);
+            }
+        }
+
         if (!world.startBusinessSetupPropId.empty()) {
             std::string bizId = world.startBusinessSetupPropId;
             world.startBusinessSetupPropId.clear();

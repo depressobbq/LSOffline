@@ -229,6 +229,18 @@ public:
             natives::POP_SCALEFORM_MOVIE_FUNCTION_VOID();
         }
 
+        if (world.active) {
+            std::string rankStr = "RANK " + std::to_string(host.profile.rank) + " · LOS SANTOS OFFLINE";
+            std::string cashStr = "BANK $" + std::to_string(host.profile.bank) + "  |  CASH $" + std::to_string(host.profile.cash);
+            if (natives::PUSH_SCALEFORM_MOVIE_FUNCTION_ON_FRONTEND_HEADER("SET_HEADING_DETAILS")) {
+                natives::PUSH_SCALEFORM_MOVIE_FUNCTION_PARAMETER_LITERAL_STRING(host.profile.displayName.c_str());
+                natives::PUSH_SCALEFORM_MOVIE_FUNCTION_PARAMETER_LITERAL_STRING(rankStr.c_str());
+                natives::PUSH_SCALEFORM_MOVIE_FUNCTION_PARAMETER_LITERAL_STRING(cashStr.c_str());
+                natives::PUSH_SCALEFORM_MOVIE_FUNCTION_PARAMETER_INT(0);
+                natives::POP_SCALEFORM_MOVIE_FUNCTION_VOID();
+            }
+        }
+
         bool trigger = (natives::IS_CONTROL_JUST_PRESSED(2, 204) != FALSE) ||
                        (natives::IS_DISABLED_CONTROL_JUST_PRESSED(2, 204) != FALSE);
         if (trigger) {

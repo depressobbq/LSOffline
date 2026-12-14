@@ -95,6 +95,16 @@ struct BackendRankInfo {
     std::string unlockNote;
 };
 
+struct BackendInteractionRow {
+    std::string scope;
+    std::string action;
+    float x = 0, y = 0, z = 0, radius = 1.8f;
+    std::string label;
+    std::string helpText;
+    int64_t cashDelta = 0;
+    int64_t rpReward = 0;
+};
+
 struct BackendEconomyRates {
     bool synced = false;
     double vehPriceMult = 1.0;
@@ -661,6 +671,45 @@ public:
                 s.weapon = (f[6] == "-") ? "" : f[6];
                 s.label = f[7];
                 out.push_back(std::move(s));
+            }
+            offset += count;
+            if (offset >= total) break;
+        }
+        return !out.empty();
+    }
+
+    bool QueryInteractions(std::vector<BackendInteractionRow>& out) {
+        out.clear();
+        size_t offset = 0;
+        const size_t page = 10;
+        while (true) {
+            std::string resp;
+            if (!QueryRpc("GET_INTERACTIONS|" + std::to_string(offset) + "|" + std::to_string(page), resp, 60)) {
+                return !out.empty();
+            }
+            auto parts = Split(resp, '|');
+            if (parts.size() < 4 || parts[0] != "INTERACTIONS") break;
+            size_t total = static_cast<size_t>(std::atoi(parts[1].c_str()));
+            size_t count = static_cast<size_t>(std::atoi(parts[2].c_str()));
+            if (count == 0) break;
+            for (const auto& rec : Split(parts[3], ';')) {
+                auto f = Split(rec, '~');
+                if (f.size() < 7) continue;
+                BackendInteractionRow r;
+                r.scope = f[0];
+                r.action = f[1];
+                auto xyzr = Split(f[2], ',');
+                if (xyzr.size() >= 4) {
+                    r.x = std::strtof(xyzr[0].c_str(), nullptr);
+                    r.y = std::strtof(xyzr[1].c_str(), nullptr);
+                    r.z = std::strtof(xyzr[2].c_str(), nullptr);
+                    r.radius = std::strtof(xyzr[3].c_str(), nullptr);
+                }
+                r.label = f[3];
+                r.helpText = f[4];
+                r.cashDelta = std::strtoll(f[5].c_str(), nullptr, 10);
+                r.rpReward  = std::strtoll(f[6].c_str(), nullptr, 10);
+                out.push_back(std::move(r));
             }
             offset += count;
             if (offset >= total) break;

@@ -478,6 +478,7 @@ struct WorldDataCache {
     std::vector<BackendCutsceneRow> cutscenes;
     BackendExoticData exotics;
     std::vector<BackendSpawnRow> spawns;
+    std::vector<BackendInteractionRow> interactions;
 
     static WorldDataCache& Instance() {
         static WorldDataCache inst;
@@ -621,6 +622,9 @@ public:
         }
         if (bc.QuerySpawns("*", cache.spawns)) {
             Log("Synced %zu world spawn entries from lso_backend.", cache.spawns.size());
+        }
+        if (bc.QueryInteractions(cache.interactions)) {
+            Log("Synced %zu place-by-place interactions from lso_backend.", cache.interactions.size());
         }
     }
 
