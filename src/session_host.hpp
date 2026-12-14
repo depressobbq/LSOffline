@@ -479,6 +479,7 @@ struct WorldDataCache {
     BackendExoticData exotics;
     std::vector<BackendSpawnRow> spawns;
     std::vector<BackendInteractionRow> interactions;
+    std::vector<BackendShopRow> shops;
 
     static WorldDataCache& Instance() {
         static WorldDataCache inst;
@@ -497,6 +498,14 @@ struct WorldDataCache {
             if (s.category == category && s.id == id) return &s;
         }
         return nullptr;
+    }
+
+    std::vector<const BackendSpawnRow*> FindSpawns(const std::string& category, const std::string& id) const {
+        std::vector<const BackendSpawnRow*> out;
+        for (const auto& s : spawns) {
+            if (s.category == category && s.id == id) out.push_back(&s);
+        }
+        return out;
     }
 };
 
@@ -571,6 +580,19 @@ public:
         profile.cash = res.cash;
         profile.rp   = res.rp;
         profile.rank = std::max(1, res.rank);
+        if (res.hasSyncedProps && profile.ownedProperties != res.syncedProps) {
+            profile.ownedProperties = res.syncedProps;
+            SyncOwnedBusinessesFromProperties();
+            changed = true;
+        }
+        if (res.wasReset) {
+            profile.characterCreated = false;
+            profile.ownedProperties.clear();
+            profile.businesses.clear();
+            profile.garage.clear();
+            SyncOwnedBusinessesFromProperties();
+            changed = true;
+        }
         if (changed) dirty = true;
     }
 
@@ -625,6 +647,9 @@ public:
         }
         if (bc.QueryInteractions(cache.interactions)) {
             Log("Synced %zu place-by-place interactions from lso_backend.", cache.interactions.size());
+        }
+        if (bc.QueryShops(cache.shops)) {
+            Log("Synced %zu shop/item entries from lso_backend.", cache.shops.size());
         }
     }
 
@@ -981,6 +1006,21 @@ public:
                     natives::Notify("~r~Backend Disconnected!~s~ Restart ~y~lso_backend~s~ to resume transactions.");
                 }
                 backendConnected = false;
+            } else if (hb.error == "RESET") {
+                profile.characterCreated = false;
+                profile.rp = 0;
+                profile.rank = 1;
+                profile.bank = 250000;
+                profile.cash = 25000;
+                profile.ownedProperties.clear();
+                profile.businesses.clear();
+                profile.garage.clear();
+                SyncOwnedBusinessesFromProperties();
+                dirty = true;
+                SaveNow();
+                natives::Notify("~r~Server Reset:~s~ Your character was reset by the server.");
+            } else if (hb.error == "BANNED") {
+                natives::Notify("~r~Account Banned:~s~ Contact the server administrator.");
             } else {
                 // Backend restarted and lost session state -> re-handshake cleanly
                 ConnectToBackend();

@@ -108,17 +108,24 @@ public:
         int roll = allowGangs ? static_cast<int>((t / 17) % 3) : (1 + static_cast<int>((t / 17) % 2));
 
         if (roll == 0) {
-            // Gang Attack
-            static const struct { const char* name; Vector3 pos; } kGangs[] = {
-                {"Gang Attack: Vespucci Beach", Vector3(-1358.0f, -1536.0f, 4.3f)},
-                {"Gang Attack: Grove Street Cul-de-Sac", Vector3(105.0f, -1939.0f, 20.8f)},
-                {"Gang Attack: Mirror Park Pond", Vector3(1070.5f, -685.2f, 57.6f)},
-                {"Gang Attack: Sandy Shores Trailer Park", Vector3(1412.0f, 3622.0f, 34.9f)},
-            };
-            int i = static_cast<int>((t / 29) % 4);
+            // Gang Attack (synced from lso_backend data/spawns.tsv)
+            auto backendGangs = WorldDataCache::Instance().FindSpawns("freemode", "gang_attack");
+            if (!backendGangs.empty()) {
+                size_t i = static_cast<size_t>((t / 29)) % backendGangs.size();
+                eventTitle = backendGangs[i]->label.empty() ? "Gang Attack" : backendGangs[i]->label;
+                eventPos = Vector3(backendGangs[i]->x, backendGangs[i]->y, backendGangs[i]->z);
+            } else {
+                static const struct { const char* name; Vector3 pos; } kGangs[] = {
+                    {"Gang Attack: Grapeseed Farm", Vector3(2446.646f, 4976.477f, 56.537f)},
+                    {"Gang Attack: Strawberry Underpass", Vector3(-145.745f, -1167.937f, 24.282f)},
+                    {"Gang Attack: Rancho Yard", Vector3(396.811f, -1643.665f, 28.293f)},
+                    {"Gang Attack: McKenzie Airfield", Vector3(2137.409f, 4816.817f, 40.196f)},
+                };
+                int i = static_cast<int>((t / 29) % 4);
+                eventTitle = kGangs[i].name;
+                eventPos = kGangs[i].pos;
+            }
             activeEvent = AmbientEventType::GangAttack;
-            eventTitle = kGangs[i].name;
-            eventPos = kGangs[i].pos;
             rewardCash = 32000;
             rewardRp = 1000;
 
@@ -136,17 +143,24 @@ public:
 
             natives::Notify("~r~Freemode Event:~s~ " + eventTitle + " active! Clear the red zone for ~$32,000.");
         } else if (roll == 1) {
-            // Smuggler Stash Drop
-            static const Vector3 kDrops[] = {
-                Vector3(-1814.0f, -1211.0f, 13.0f),
-                Vector3(1224.0f, -2981.0f, 5.9f),
-                Vector3(-490.0f, -2179.0f, 9.3f),
-                Vector3(2136.0f, 4780.0f, 40.9f),
-            };
-            int i = static_cast<int>((t / 31) % 4);
+            // Smuggler Stash Drop (synced from lso_backend data/spawns.tsv)
+            auto backendDrops = WorldDataCache::Instance().FindSpawns("freemode", "smuggler_drop");
+            if (!backendDrops.empty()) {
+                size_t i = static_cast<size_t>((t / 31)) % backendDrops.size();
+                eventTitle = backendDrops[i]->label.empty() ? "Smuggler Stash Drop" : backendDrops[i]->label;
+                eventPos = Vector3(backendDrops[i]->x, backendDrops[i]->y, backendDrops[i]->z);
+            } else {
+                static const Vector3 kDrops[] = {
+                    Vector3(-1814.0f, -1211.0f, 13.0f),
+                    Vector3(1224.0f, -2981.0f, 5.9f),
+                    Vector3(-490.0f, -2179.0f, 9.3f),
+                    Vector3(2136.0f, 4780.0f, 40.9f),
+                };
+                int i = static_cast<int>((t / 31) % 4);
+                eventTitle = "Smuggler Stash Drop";
+                eventPos = kDrops[i];
+            }
             activeEvent = AmbientEventType::SmugglerDrop;
-            eventTitle = "Smuggler Stash Drop";
-            eventPos = kDrops[i];
             rewardCash = 45000;
             rewardRp = 1300;
 

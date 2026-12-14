@@ -30,6 +30,8 @@ public:
     Vehicle activePersonalVehicle = 0;
     Blip personalVehicleBlip = 0;
     bool personalVehicleDestroyed = false;
+    int activePersonalGarageIdx = -1;
+    mutable DWORD wheelHoldStartMs = 0;
     bool openBusinessDeskRequested = false;
     std::string startBusinessSetupPropId;
     Blip gpsBlip = 0;
@@ -605,6 +607,7 @@ public:
 
         // Take over death respawn cleanly so mp_m_freemode_01 never triggers Story Mode's infinite hospital loop!
         natives::TERMINATE_ALL_SCRIPTS_WITH_THIS_NAME("respawn_controller");
+        natives::TERMINATE_ALL_SCRIPTS_WITH_THIS_NAME("vehicle_gen_controller");
         natives::DISABLE_AUTOMATIC_RESPAWN(TRUE);
         natives::IGNORE_NEXT_RESTART(TRUE);
         natives::SET_FADE_OUT_AFTER_DEATH(FALSE);
@@ -674,7 +677,7 @@ public:
         natives::Notify("~y~Returned to Story Mode.");
     }
 
-    bool SaveCurrentVehicleToGarage(SessionHost& host) {
+    bool SaveCurrentVehicleToGarage(SessionHost& host, bool isPurchased = false) {
         Ped ped = natives::PLAYER_PED_ID();
         if (!natives::IS_PED_IN_ANY_VEHICLE(ped, FALSE)) {
             natives::Notify("~y~Get inside a vehicle first to save it to your garage.");
@@ -695,15 +698,18 @@ public:
         gv.transMod  = natives::GET_VEHICLE_MOD(veh, 13);
         gv.armorMod  = natives::GET_VEHICLE_MOD(veh, 16);
         gv.turbo     = (natives::IS_TOGGLE_MOD_ON(veh, 18) != FALSE);
+        gv.insured   = isPurchased;
 
         host.profile.garage.push_back(gv);
+        activePersonalGarageIdx = static_cast<int>(host.profile.garage.size()) - 1;
         host.dirty = true;
         host.SaveNow();
-        natives::Notify("~g~Saved to Personal Garage:~s~ " + gv.label + " [" + gv.plate + "]");
+        natives::Notify(std::string("~g~Saved to Personal Garage:~s~ ") + gv.label + " [" + gv.plate + "]" +
+                        (gv.insured ? " ~g~(INSURED)" : "\n~y~UNINSURED:~s~ Insure at LS Customs or Garage Menu!"));
         return true;
     }
 
-    bool DeliverGarageVehicle(const GarageVehicle& gv, bool warpInside = false) {
+    bool DeliverGarageVehicle(const GarageVehicle& gv, bool warpInside = false, int garageIdx = -1) {
         ScopedBlockingWork blockingGuard;
         if (personalVehicleDestroyed) {
             natives::Notify("~y~Mechanic:~s~ Your personal vehicle was destroyed! Call ~b~Mors Mutual Insurance~s~ first.");
@@ -758,6 +764,7 @@ public:
         natives::SET_VEHICLE_DIRT_LEVEL(v, 0.0f);
 
         activePersonalVehicle = v;
+        activePersonalGarageIdx = garageIdx;
         personalVehicleBlip = natives::ADD_BLIP_FOR_COORD(spawn.x, spawn.y, spawn.z);
         natives::SET_BLIP_SPRITE(personalVehicleBlip, 225);
         natives::SET_BLIP_COLOUR(personalVehicleBlip, 3);
@@ -882,14 +889,26 @@ public:
     // 4th-Slot Character Switch Wheel Integration (Alt / D-Pad Down)
     // Returns +1 to enter Los Santos Offline, -1 to return to Story Mode, 0 otherwise
     int TickCharacterWheel(const SessionHost& host, bool menuOpen) const {
-        if (menuOpen || natives::IS_PAUSE_MENU_ACTIVE() || natives::IS_PLAYER_SWITCH_IN_PROGRESS()) return 0;
+        if (menuOpen || natives::IS_PAUSE_MENU_ACTIVE() || natives::IS_PLAYER_SWITCH_IN_PROGRESS()) {
+            wheelHoldStartMs = 0;
+            return 0;
+        }
         bool wheelHeld = (natives::IS_CONTROL_PRESSED(0, 19) != FALSE) ||
                          (natives::IS_DISABLED_CONTROL_PRESSED(0, 19) != FALSE);
-        if (!wheelHeld) return 0;
+        if (!wheelHeld) {
+            wheelHoldStartMs = 0;
+            return 0;
+        }
+        DWORD now = natives::GET_GAME_TIMER();
+        if (wheelHoldStartMs == 0) wheelHoldStartMs = now;
+        // Never allow native GTA Online multiplayer slot (169) to fire ROS
+        natives::DISABLE_CONTROL_ACTION(0, 169, TRUE);
+        // Require holding Alt / D-Pad Down (>= 220ms) so a quick tap never sends you online
+        if ((now - wheelHoldStartMs) < 220) return 0;
 
         // Render clean 4th-slot badge at bottom-center of the Character Switch Wheel
-        natives::DRAW_RECT(0.50f, 0.875f, 0.28f, 0.056f, 12, 16, 24, 220);
-        natives::DRAW_RECT(0.50f, 0.847f, 0.28f, 0.004f, active ? 245 : 65, active ? 180 : 185, active ? 55 : 255, 240);
+        natives::DRAW_RECT(0.50f, 0.875f, 0.30f, 0.056f, 12, 16, 24, 220);
+        natives::DRAW_RECT(0.50f, 0.847f, 0.30f, 0.004f, active ? 245 : 65, active ? 180 : 185, active ? 55 : 255, 240);
 
         natives::SET_TEXT_FONT(4);
         natives::SET_TEXT_SCALE(0.32f, 0.32f);
@@ -906,6 +925,7 @@ public:
             if ((GetAsyncKeyState('4') & 0x0001) != 0 ||
                 natives::IS_CONTROL_JUST_PRESSED(2, 187) != FALSE ||
                 natives::IS_DISABLED_CONTROL_JUST_PRESSED(2, 187) != FALSE) {
+                wheelHoldStartMs = 0;
                 return 1;
             }
         } else {
@@ -914,6 +934,7 @@ public:
                 (GetAsyncKeyState('3') & 0x0001) != 0 ||
                 natives::IS_CONTROL_JUST_PRESSED(2, 188) != FALSE ||
                 natives::IS_DISABLED_CONTROL_JUST_PRESSED(2, 188) != FALSE) {
+                wheelHoldStartMs = 0;
                 return -1;
             }
         }
@@ -924,9 +945,12 @@ public:
     void Tick(SessionHost& host, bool menuOpen) {
         if (!active) return;
 
-        // Keep Story Mode respawn_controller suppressed every frame (MPBitset decorator protects all spawned MP vehicles version-independently)
+        // Keep Story Mode respawn_controller & vehicle_gen_controller (Franklin/Michael/Trevor personal cars) suppressed
         if (natives::GET_NUMBER_OF_INSTANCES_OF_STREAMED_SCRIPT(Joaat("respawn_controller")) > 0) {
             natives::TERMINATE_ALL_SCRIPTS_WITH_THIS_NAME("respawn_controller");
+        }
+        if (natives::GET_NUMBER_OF_INSTANCES_OF_STREAMED_SCRIPT(Joaat("vehicle_gen_controller")) > 0) {
+            natives::TERMINATE_ALL_SCRIPTS_WITH_THIS_NAME("vehicle_gen_controller");
         }
         natives::DISABLE_AUTOMATIC_RESPAWN(TRUE);
         natives::IGNORE_NEXT_RESTART(TRUE);
@@ -961,7 +985,7 @@ public:
             natives::SET_PLAYER_WANTED_LEVEL_NOW(natives::PLAYER_ID(), FALSE);
         }
 
-        // Track active Personal Vehicle position & Mors Mutual destruction state
+        // Track active Personal Vehicle position & Mors Mutual / Uninsured destruction state
         if (activePersonalVehicle != 0 && natives::DOES_ENTITY_EXIST(activePersonalVehicle)) {
             if (natives::IS_ENTITY_DEAD(activePersonalVehicle) || natives::IS_ENTITY_IN_WATER(activePersonalVehicle)) {
                 if (natives::DOES_BLIP_EXIST(personalVehicleBlip)) {
@@ -969,7 +993,16 @@ public:
                     personalVehicleBlip = 0;
                 }
                 activePersonalVehicle = 0;
-                if (!personalVehicleDestroyed) {
+                if (activePersonalGarageIdx >= 0 &&
+                    activePersonalGarageIdx < static_cast<int>(host.profile.garage.size()) &&
+                    !host.profile.garage[activePersonalGarageIdx].insured) {
+                    std::string lostName = host.profile.garage[activePersonalGarageIdx].label;
+                    host.profile.garage.erase(host.profile.garage.begin() + activePersonalGarageIdx);
+                    activePersonalGarageIdx = -1;
+                    host.dirty = true;
+                    host.SaveNow();
+                    natives::Notify("~r~Vehicle Lost Forever!~s~\nYour uninsured ~y~" + lostName + "~s~ was destroyed without Mors Mutual coverage.");
+                } else if (!personalVehicleDestroyed) {
                     personalVehicleDestroyed = true;
                     natives::Notify("~r~Your Personal Vehicle has been destroyed!~s~\nCall ~b~Mors Mutual Insurance~s~ from Contacts to claim a replacement.");
                 }
@@ -992,13 +1025,16 @@ public:
             // Inside an interior -> draw Exit door corona + Business Terminal corona if it's a business!
             if (const PropertyDef* def = FindPropertyDef(currentInteriorPropId)) {
                 Vector3 ex = def->interiorExitPos;
-                float dist = natives::Distance3D(pPos, ex);
-                if (dist < 30.0f) {
+                float exDx = pPos.x - ex.x;
+                float exDy = pPos.y - ex.y;
+                float exDist2D = std::sqrt(exDx * exDx + exDy * exDy);
+                float exDz = std::fabs(pPos.z - ex.z);
+                if (exDist2D < 30.0f && exDz < 6.0f) {
                     natives::DRAW_MARKER(1, ex.x, ex.y, ex.z - 1.0f,
-                                         0, 0, 0, 0, 0, 0, 1.35f, 1.35f, 0.85f,
-                                         45, 165, 255, 170, FALSE, FALSE, 2, FALSE, nullptr, nullptr, FALSE);
+                                         0, 0, 0, 0, 0, 0, 1.65f, 1.65f, 0.95f,
+                                         45, 165, 255, 185, FALSE, FALSE, 2, FALSE, nullptr, nullptr, FALSE);
                 }
-                if (dist < 1.85f && doorReady) {
+                if (exDist2D < 2.6f && exDz < 3.0f && doorReady) {
                     natives::ShowHelp("Press ~INPUT_CONTEXT~ to exit ~b~" + def->name + "~s~ to street.");
                     if (natives::IS_CONTROL_JUST_PRESSED(0, 51)) {
                         ExitPropertyInterior();
@@ -1014,7 +1050,7 @@ public:
                             if (natives::IS_CONTROL_PRESSED(0, 71)) { // Accelerate (W / RT)
                                 GarageVehicle chosen = host.profile.garage[kv.second];
                                 ExitPropertyInterior();
-                                DeliverGarageVehicle(chosen, true);
+                                DeliverGarageVehicle(chosen, true, static_cast<int>(kv.second));
                                 return;
                             }
                             break;
@@ -1101,7 +1137,7 @@ public:
                                     gpsBlip = 0;
                                 }
                                 if (def.isPhysicalGarage && inVeh) {
-                                    SaveCurrentVehicleToGarage(host);
+                                    SaveCurrentVehicleToGarage(host, false);
                                 }
                                 EnterPropertyInterior(def, setupDone, &host.profile);
                                 break;

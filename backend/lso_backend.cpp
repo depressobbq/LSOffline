@@ -15,6 +15,22 @@
 //   - data/config/activities.ini  (17 Story Mode & side activities: enabled, payout, RP, cooldown)
 //   - data/config/heists.ini      (6 scaffolded Heists: setup cost, preps, finale cash & RP)
 
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#include <windows.h>
+#include <direct.h>
+#include <io.h>
+#include <shellapi.h>
+#include <sys/stat.h>
+using sock_t = SOCKET;
+#define CLOSE_SOCK(s) ::closesocket(s)
+#define MKDIR_DIR(d) ::_mkdir(d)
+#define IS_TTY_STDIN() (::_isatty(::_fileno(stdin)) != 0)
+#else
 #include <arpa/inet.h>
 #include <dirent.h>
 #include <limits.h>
@@ -23,6 +39,14 @@
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <unistd.h>
+using sock_t = int;
+#define INVALID_SOCKET (-1)
+#define CLOSE_SOCK(s) ::close(s)
+#define MKDIR_DIR(d) ::mkdir((d), 0755)
+#define IS_TTY_STDIN() (::isatty(STDIN_FILENO) != 0)
+#endif
+
+#include "admin_ui.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -48,6 +72,15 @@ namespace {
 
 volatile sig_atomic_t g_running = 1;
 void OnSignal(int) { g_running = 0; }
+#ifdef _WIN32
+BOOL WINAPI OnConsoleCtrl(DWORD ctrlType) {
+    if (ctrlType == CTRL_C_EVENT || ctrlType == CTRL_BREAK_EVENT || ctrlType == CTRL_CLOSE_EVENT) {
+        g_running = 0;
+        return TRUE;
+    }
+    return FALSE;
+}
+#endif
 
 // ANSI Colors
 constexpr const char* C_RESET  = "\033[0m";
@@ -153,12 +186,18 @@ struct PlayerRecord {
 
     uint64_t lastHeartbeatEpoch = 0;
     bool online = false;
+    bool banned = false;
+    std::string banReason;
 };
 
 std::string NowTimeStr() {
     auto now = std::time(nullptr);
     std::tm tm{};
+#ifdef _WIN32
+    localtime_s(&tm, &now);
+#else
     localtime_r(&now, &tm);
+#endif
     char buf[16];
     std::snprintf(buf, sizeof(buf), "%02d:%02d:%02d", tm.tm_hour, tm.tm_min, tm.tm_sec);
     return buf;
@@ -257,6 +296,19 @@ std::string ResolveDataDir(const std::string& cliArg) {
     if (FileExists("./data/gtao_modules.tsv")) return "./data";
     if (FileExists("../data/gtao_modules.tsv")) return "../data";
 
+#ifdef _WIN32
+    char exeBuf[MAX_PATH] = {};
+    DWORD len = ::GetModuleFileNameA(nullptr, exeBuf, MAX_PATH);
+    if (len > 0) {
+        std::string exePath(exeBuf, len);
+        auto slash = exePath.find_last_of("\\/");
+        if (slash != std::string::npos) {
+            std::string exeDir = exePath.substr(0, slash);
+            if (FileExists(exeDir + "/data/gtao_modules.tsv")) return exeDir + "/data";
+            if (FileExists(exeDir + "/../data/gtao_modules.tsv")) return exeDir + "/../data";
+        }
+    }
+#else
     char exeBuf[PATH_MAX] = {};
     ssize_t len = ::readlink("/proc/self/exe", exeBuf, sizeof(exeBuf) - 1);
     if (len > 0) {
@@ -269,6 +321,7 @@ std::string ResolveDataDir(const std::string& cliArg) {
             if (FileExists(exeDir + "/../data/gtao_modules.tsv")) return exeDir + "/../data";
         }
     }
+#endif
     return cliArg.empty() ? "./data" : cliArg;
 }
 
@@ -318,6 +371,18 @@ struct InteractionDataRow {
     int64_t rpReward = 0;
 };
 
+struct ShopDataRow {
+    std::string kind;     // "shop" or "item"
+    std::string shopType; // customs, clothing, convenience, ammunation
+    std::string id;
+    std::string x, y, z, radius;
+    int sprite = 0;
+    int color = 0;
+    std::string label;
+    int64_t price = 0;
+    std::string extra;
+};
+
 class BackendServer {
 public:
     static constexpr uint16_t kDefaultPort = 47510;
@@ -358,10 +423,13 @@ public:
     std::vector<std::string> exoticSpawns;
     std::vector<SpawnDataRow> spawnRows;
     std::vector<InteractionDataRow> interactionRows;
+    std::vector<ShopDataRow> shopRows;
 
     // Multi-Player / Multi-Character Database keyed by deterministic UUID (`lso-xxxxxxxx-xxxxxxxx`)
     std::map<std::string, PlayerRecord> playersByUuid;
     std::unordered_map<std::string, std::string> playerIdToUuid;
+    std::set<std::string> resetPendingIds;
+    bool globalResetPending = false;
     std::string activePlayerUuid;
 
     std::map<std::string, RosCallRecord> rosCalls;
@@ -610,9 +678,9 @@ public:
 
     void ReloadAllConfigs() {
         configDir = resolvedDataDir + "/config";
-        ::mkdir(configDir.c_str(), 0755);
+        MKDIR_DIR(configDir.c_str());
         LoadServerConfig(configDir + "/server.ini");
-        ::mkdir(playersDir.c_str(), 0755);
+        MKDIR_DIR(playersDir.c_str());
 
         tunables.clear();
         tunablesPath = resolvedDataDir + "/tunables.ini";
@@ -725,6 +793,32 @@ public:
             ir.rpReward  = std::strtoll(cols[9].c_str(), nullptr, 10);
             interactionRows.push_back(std::move(ir));
         }
+
+        shopRows.clear();
+        std::ifstream shf(resolvedDataDir + "/shops.tsv");
+        while (std::getline(shf, line)) {
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            std::string t = Trim(line);
+            if (t.empty() || t[0] == '#') continue;
+            auto cols = Split(t, '\t');
+            if (cols.size() < 6) continue;
+            ShopDataRow sr;
+            sr.kind = Trim(cols[0]);
+            sr.shopType = Trim(cols[1]);
+            sr.id = Trim(cols[2]);
+            if (sr.kind == "shop" && cols.size() >= 10) {
+                sr.x = Trim(cols[3]); sr.y = Trim(cols[4]); sr.z = Trim(cols[5]); sr.radius = Trim(cols[6]);
+                sr.sprite = std::atoi(cols[7].c_str());
+                sr.color  = std::atoi(cols[8].c_str());
+                sr.label  = Trim(cols[9]);
+                shopRows.push_back(std::move(sr));
+            } else if (sr.kind == "item" && cols.size() >= 6) {
+                sr.label = Trim(cols[3]);
+                sr.price = std::strtoll(cols[4].c_str(), nullptr, 10);
+                sr.extra = Trim(cols[5]);
+                shopRows.push_back(std::move(sr));
+            }
+        }
     }
 
     double GetTunableDouble(const std::string& key, double fallback) const {
@@ -788,6 +882,8 @@ public:
             else if (k == "cash") out.cash = std::strtoll(v.c_str(), nullptr, 10);
             else if (k == "rp") out.rp = std::strtoll(v.c_str(), nullptr, 10);
             else if (k == "rank") out.rank = std::max(1, std::atoi(v.c_str()));
+            else if (k == "banned") out.banned = (std::atoi(v.c_str()) != 0);
+            else if (k == "banReason") out.banReason = v;
             else if (k == "prop") {
                 auto kv = Split(v, ':');
                 if (!kv.empty() && !kv[0].empty()) {
@@ -846,7 +942,7 @@ public:
 
     void SavePlayerDb(const PlayerRecord& p) const {
         if (p.uuid.empty() || playersDir.empty()) return;
-        ::mkdir(playersDir.c_str(), 0755);
+        MKDIR_DIR(playersDir.c_str());
         std::string path = PlayerDbPathByUuid(p.uuid);
         std::string tmp = path + ".tmp";
         std::ofstream f(tmp, std::ios::trunc);
@@ -859,7 +955,9 @@ public:
           << "bank=" << p.bank << "\n"
           << "cash=" << p.cash << "\n"
           << "rp=" << p.rp << "\n"
-          << "rank=" << p.rank << "\n";
+          << "rank=" << p.rank << "\n"
+          << "banned=" << (p.banned ? 1 : 0) << "\n"
+          << "banReason=" << p.banReason << "\n";
         for (const auto& pid : p.ownedProps) {
             auto it = p.propTypeById.find(pid);
             std::string btype = (it != p.propTypeById.end()) ? it->second : "";
@@ -884,6 +982,21 @@ public:
     void LoadAllPlayersFromDisk() {
         playersByUuid.clear();
         playerIdToUuid.clear();
+#ifdef _WIN32
+        WIN32_FIND_DATAA fd{};
+        HANDLE hFind = ::FindFirstFileA((playersDir + "\\*.db").c_str(), &fd);
+        if (hFind == INVALID_HANDLE_VALUE) return;
+        do {
+            std::string name(fd.cFileName);
+            if (name == "index.db") continue;
+            PlayerRecord rec;
+            if (LoadPlayerFile(playersDir + "/" + name, rec)) {
+                playersByUuid[rec.uuid] = rec;
+                if (!rec.playerId.empty()) playerIdToUuid[rec.playerId] = rec.uuid;
+            }
+        } while (::FindNextFileA(hFind, &fd));
+        ::FindClose(hFind);
+#else
         DIR* dir = ::opendir(playersDir.c_str());
         if (!dir) return;
         while (dirent* ent = ::readdir(dir)) {
@@ -896,6 +1009,107 @@ public:
             }
         }
         ::closedir(dir);
+#endif
+    }
+
+    // --- MODERATION & HOT-CONFIG MANAGEMENT ---
+    bool SetPlayerBanned(const std::string& uuidOrId, bool ban, const std::string& reason) {
+        PlayerRecord* p = FindPlayer(uuidOrId);
+        if (!p) return false;
+        p->banned = ban;
+        p->banReason = ban ? (reason.empty() ? "Banned by server admin" : reason) : "";
+        if (ban) p->online = false;
+        SavePlayerDb(*p);
+        return true;
+    }
+
+    bool DeletePlayer(const std::string& uuidOrId) {
+        PlayerRecord* p = FindPlayer(uuidOrId);
+        if (!p) return false;
+        std::string uuid = p->uuid;
+        std::string pid = p->playerId;
+        if (!pid.empty()) resetPendingIds.insert(pid);
+        std::remove(PlayerDbPathByUuid(uuid).c_str());
+        playersByUuid.erase(uuid);
+        if (!pid.empty()) playerIdToUuid.erase(pid);
+        if (activePlayerUuid == uuid) activePlayerUuid.clear();
+        SavePlayerIndex();
+        return true;
+    }
+
+    bool GrantPlayerLevelAndMoney(const std::string& uuidOrId, int64_t addCash, int64_t addBank, int setRank, int64_t addRp) {
+        PlayerRecord* p = FindPlayer(uuidOrId);
+        if (!p) return false;
+        p->cash = std::max<int64_t>(0, p->cash + addCash);
+        p->bank = std::max<int64_t>(0, p->bank + addBank);
+        if (setRank > 0) {
+            setRank = std::min(8000, setRank);
+            p->rp = RpThresholdForRank(setRank);
+            p->rank = setRank;
+        } else if (addRp != 0) {
+            p->rp = std::max<int64_t>(0, p->rp + addRp);
+            p->rank = ComputeRankFromRP(p->rp);
+        }
+        SavePlayerDb(*p);
+        RecordTx(*p, "ADMIN", "Admin Grant", addCash + addBank, addRp, true);
+        return true;
+    }
+
+    bool GrantOrRevokeProperty(const std::string& uuidOrId, const std::string& propId, bool grant) {
+        PlayerRecord* p = FindPlayer(uuidOrId);
+        if (!p || propId.empty()) return false;
+        if (grant) p->ownedProps.insert(propId);
+        else p->ownedProps.erase(propId);
+        SavePlayerDb(*p);
+        return true;
+    }
+
+    int ResetAllServerCharacters() {
+        int count = static_cast<int>(playersByUuid.size());
+        for (const auto& kv : playersByUuid) {
+            if (!kv.second.playerId.empty()) resetPendingIds.insert(kv.second.playerId);
+            std::remove(PlayerDbPathByUuid(kv.first).c_str());
+        }
+        globalResetPending = true;
+        {
+            std::ofstream rf(playersDir + "/reset.flag", std::ios::trunc);
+            if (rf) rf << "1\n";
+        }
+        playersByUuid.clear();
+        playerIdToUuid.clear();
+        activePlayerUuid.clear();
+        SavePlayerIndex();
+        return count;
+    }
+
+    bool SetTunableAndSave(const std::string& key, const std::string& val) {
+        if (key.empty()) return false;
+        tunables[key] = val;
+        // Persist into economy.ini (update existing key or append)
+        std::vector<std::string> lines;
+        bool updated = false;
+        {
+            std::ifstream in(economyConfigPath);
+            std::string line;
+            while (std::getline(in, line)) {
+                if (!line.empty() && line.back() == '\r') line.pop_back();
+                std::string t = Trim(line);
+                if (!t.empty() && t[0] != '#' && t[0] != ';') {
+                    auto eq = t.find('=');
+                    if (eq != std::string::npos && Trim(t.substr(0, eq)) == key) {
+                        lines.push_back(key + "=" + val);
+                        updated = true;
+                        continue;
+                    }
+                }
+                lines.push_back(line);
+            }
+        }
+        if (!updated) lines.push_back(key + "=" + val);
+        std::ofstream out(economyConfigPath, std::ios::trunc);
+        if (!out) return false;
+        for (const auto& l : lines) out << l << "\n";
+        return true;
     }
 
     PlayerRecord* FindPlayer(const std::string& rawId) {
@@ -1057,27 +1271,51 @@ public:
             bool existed = (playersByUuid.count(uuid) > 0);
             auto& p = playersByUuid[uuid];
             if (!existed) {
+                bool wasReset = globalResetPending || FileExists(playersDir + "/reset.flag") || (resetPendingIds.count(rawPid) > 0);
+                resetPendingIds.erase(rawPid);
                 p = PlayerRecord{};
                 p.uuid = uuid;
                 p.playerId = rawPid;
                 p.accountId = accountId;
                 p.displayName = dispName;
                 p.charSlot = charSlot;
-                p.bank = (cBank > 0) ? cBank : static_cast<int64_t>(GetTunableDouble("STARTING_BANK", 250000));
-                p.cash = (cCash >= 0) ? cCash : static_cast<int64_t>(GetTunableDouble("STARTING_CASH", 25000));
-                p.rp   = std::max<int64_t>(0, cRp);
-                p.rank = ComputeRankFromRP(p.rp);
-                if (parts.size() >= 7 && !parts[6].empty()) {
-                    for (const auto& propId : Split(parts[6], ',')) {
-                        if (!propId.empty()) p.ownedProps.insert(propId);
+                if (wasReset) {
+                    p.bank = static_cast<int64_t>(GetTunableDouble("STARTING_BANK", 250000));
+                    p.cash = static_cast<int64_t>(GetTunableDouble("STARTING_CASH", 25000));
+                    p.rp   = 0;
+                    p.rank = 1;
+                } else {
+                    p.bank = (cBank > 0) ? cBank : static_cast<int64_t>(GetTunableDouble("STARTING_BANK", 250000));
+                    p.cash = (cCash >= 0) ? cCash : static_cast<int64_t>(GetTunableDouble("STARTING_CASH", 25000));
+                    p.rp   = std::max<int64_t>(0, cRp);
+                    p.rank = ComputeRankFromRP(p.rp);
+                    if (parts.size() >= 7 && !parts[6].empty()) {
+                        for (const auto& propId : Split(parts[6], ',')) {
+                            if (!propId.empty()) p.ownedProps.insert(propId);
+                        }
                     }
                 }
                 SavePlayerDb(p);
                 std::cout << C_DIM << "[" << ts << "] " << C_RESET
                           << C_CYAN << "[PERSIST  ] " << C_RESET
                           << "Registered new UUID " << C_BOLD << p.uuid << C_RESET
-                          << " (profile=" << p.playerId << ", slot=" << p.charSlot << ")\n" << std::flush;
+                          << " (profile=" << p.playerId << ", slot=" << p.charSlot << (wasReset ? ", RESET" : "") << ")\n" << std::flush;
+                p.online = true;
+                p.lastHeartbeatEpoch = static_cast<uint64_t>(std::time(nullptr));
+                playerIdToUuid[rawPid] = uuid;
+                activePlayerUuid = uuid;
+                activeMode = "Los Santos Offline (" + std::to_string(CountOnlinePlayers()) + " player active)";
+                TouchModule("freemode", "SESSION_HELLO", "OK", p.uuid);
+                int64_t curTh = RpThresholdForRank(p.rank);
+                int64_t nextTh = RpThresholdForRank(p.rank + 1);
+                return "WELCOME|" + std::to_string(p.bank) + "|" + std::to_string(p.cash) + "|" +
+                       std::to_string(p.rp) + "|" + std::to_string(p.rank) + "|" +
+                       p.uuid + "|" + std::to_string(curTh) + "|" + std::to_string(nextTh) +
+                       (wasReset ? "|RESET" : "");
             } else {
+                if (p.banned) {
+                    return "ERR|BANNED|" + (p.banReason.empty() ? "Account banned" : p.banReason);
+                }
                 if (parts.size() >= 8 && !parts[7].empty()) p.displayName = dispName;
                 p.rank = ComputeRankFromRP(p.rp);
                 std::cout << C_DIM << "[" << ts << "] " << C_RESET
@@ -1117,14 +1355,26 @@ public:
             return oss.str();
         }
 
+
         // HEARTBEAT|playerId
         if (op == "HEARTBEAT" && parts.size() >= 2) {
+            if (resetPendingIds.count(parts[1]) > 0) {
+                resetPendingIds.erase(parts[1]);
+                return "ERR|RESET";
+            }
             PlayerRecord* p = FindPlayer(parts[1]);
-            if (!p) return "ERR|NO_SESSION";
+            if (!p) return globalResetPending ? "ERR|RESET" : "ERR|NO_SESSION";
+            if (p->banned) return "ERR|BANNED|" + (p->banReason.empty() ? "Account banned" : p->banReason);
             p->online = true;
             p->lastHeartbeatEpoch = static_cast<uint64_t>(std::time(nullptr));
+            std::string propCsv;
+            for (const auto& pr : p->ownedProps) {
+                if (!propCsv.empty()) propCsv += ",";
+                propCsv += pr;
+            }
+            if (propCsv.empty()) propCsv = "-";
             return "SYNC|" + std::to_string(p->bank) + "|" + std::to_string(p->cash) + "|" +
-                   std::to_string(p->rp) + "|" + std::to_string(p->rank);
+                   std::to_string(p->rp) + "|" + std::to_string(p->rank) + "|" + propCsv;
         }
 
         // GET_ECONOMY
@@ -1138,6 +1388,7 @@ public:
                 << "|" << std::max(0.1, GetTunableDouble("BUSINESS_PRODUCTION_MULT", 1.0));
             return oss.str();
         }
+
 
         // GET_ACTIVITIES[|playerId]
         if (op == "GET_ACTIVITIES") {
@@ -1168,6 +1419,7 @@ public:
             }
             return oss.str();
         }
+
 
         // ACT_START|playerId|activityId
         if (op == "ACT_START" && parts.size() >= 3) {
@@ -1281,6 +1533,7 @@ public:
             }
             return oss.str();
         }
+
 
         // HEIST_START_PREP|playerId|heistId|prepIdx
         if (op == "HEIST_START_PREP" && parts.size() >= 4) {
@@ -1464,6 +1717,7 @@ public:
             return oss.str();
         }
 
+
         // GET_CUTSCENES|offset|limit
         if (op == "GET_CUTSCENES") {
             size_t offset = (parts.size() >= 2) ? static_cast<size_t>(std::max(0, std::atoi(parts[1].c_str()))) : 0;
@@ -1484,6 +1738,7 @@ public:
             return oss.str();
         }
 
+
         // GET_EXOTIC_EXPORTS
         if (op == "GET_EXOTIC_EXPORTS") {
             std::ostringstream oss;
@@ -1495,6 +1750,7 @@ public:
             TouchModule("freemode", "GET_EXOTIC_EXPORTS", "OK", std::to_string(exoticSpawns.size()) + " spawns");
             return oss.str();
         }
+
 
         // GET_SPAWNS|category|offset|limit
         if (op == "GET_SPAWNS") {
@@ -1520,6 +1776,7 @@ public:
             return oss.str();
         }
 
+
         // GET_INTERACTIONS|offset|limit
         if (op == "GET_INTERACTIONS") {
             size_t offset = (parts.size() >= 2) ? static_cast<size_t>(std::max(0, std::atoi(parts[1].c_str()))) : 0;
@@ -1534,6 +1791,25 @@ public:
                 if (i > offset) oss << ";";
                 oss << r.scope << "~" << r.action << "~" << r.x << "," << r.y << "," << r.z << "," << r.radius
                     << "~" << r.label << "~" << r.helpText << "~" << r.cashDelta << "~" << r.rpReward;
+            }
+            return oss.str();
+        }
+
+        // GET_SHOPS|offset|limit
+        if (op == "GET_SHOPS") {
+            size_t offset = (parts.size() >= 2) ? static_cast<size_t>(std::max(0, std::atoi(parts[1].c_str()))) : 0;
+            size_t limit  = (parts.size() >= 3) ? static_cast<size_t>(std::max(1, std::atoi(parts[2].c_str()))) : 15;
+            size_t total  = shopRows.size();
+            size_t endIdx = std::min(total, offset + limit);
+            size_t count  = (offset < endIdx) ? (endIdx - offset) : 0;
+            std::ostringstream oss;
+            oss << "SHOPS|" << total << "|" << count << "|";
+            for (size_t i = offset; i < endIdx; ++i) {
+                const auto& s = shopRows[i];
+                if (i > offset) oss << ";";
+                oss << s.kind << "~" << s.shopType << "~" << s.id << "~"
+                    << (s.kind == "shop" ? (s.x + "," + s.y + "," + s.z + "," + s.radius) : s.extra)
+                    << "~" << s.sprite << "~" << s.color << "~" << s.price << "~" << s.label;
             }
             return oss.str();
         }
@@ -1736,7 +2012,48 @@ public:
                       << "  unhooked [filter]        Search unhooked GTAO scripts in manifest\n"
                       << "  tunables / set <K> <V>   Inspect or hot-edit economy & RP rates\n"
                       << "  give [uuid] <$> [rp]     Grant bank cash & RP to active player or specific UUID\n"
+                      << "  setrank <uuid> <rank>    Set character rank (1..8000)\n"
+                      << "  grantprop/revokeprop <uuid> <propId>\n"
+                      << "  ban/unban <uuid> [why]   Ban or unban a character\n"
+                      << "  delchar <uuid>           Delete a character from DB\n"
+                      << "  reset_all                Delete ALL characters on server\n"
                       << "  quiet / verbose / quit   Toggle stream verbosity or exit\n";
+            return;
+        }
+        if (cmd == "ban" && !arg1.empty()) {
+            if (SetPlayerBanned(arg1, true, arg2)) std::cout << C_RED << "Banned." << C_RESET << "\n";
+            else std::cout << C_YELLOW << "Player not found." << C_RESET << "\n";
+            return;
+        }
+        if (cmd == "unban" && !arg1.empty()) {
+            if (SetPlayerBanned(arg1, false, "")) std::cout << C_GREEN << "Unbanned." << C_RESET << "\n";
+            else std::cout << C_YELLOW << "Player not found." << C_RESET << "\n";
+            return;
+        }
+        if (cmd == "delchar" && !arg1.empty()) {
+            if (DeletePlayer(arg1)) std::cout << C_GREEN << "Character deleted." << C_RESET << "\n";
+            else std::cout << C_YELLOW << "Player not found." << C_RESET << "\n";
+            return;
+        }
+        if (cmd == "grantprop" && !arg1.empty() && !arg2.empty()) {
+            if (GrantOrRevokeProperty(arg1, arg2, true)) std::cout << C_GREEN << "Property granted." << C_RESET << "\n";
+            else std::cout << C_YELLOW << "Player not found." << C_RESET << "\n";
+            return;
+        }
+        if (cmd == "revokeprop" && !arg1.empty() && !arg2.empty()) {
+            if (GrantOrRevokeProperty(arg1, arg2, false)) std::cout << C_GREEN << "Property revoked." << C_RESET << "\n";
+            else std::cout << C_YELLOW << "Player not found." << C_RESET << "\n";
+            return;
+        }
+        if (cmd == "setrank" && !arg1.empty() && !arg2.empty()) {
+            int rk = std::max(1, std::atoi(arg2.c_str()));
+            if (GrantPlayerLevelAndMoney(arg1, 0, 0, rk, 0)) std::cout << C_GREEN << "Rank updated." << C_RESET << "\n";
+            else std::cout << C_YELLOW << "Player not found." << C_RESET << "\n";
+            return;
+        }
+        if (cmd == "reset_all") {
+            int n = ResetAllServerCharacters();
+            std::cout << C_RED << "Reset " << n << " character(s) on server." << C_RESET << "\n";
             return;
         }
         if (cmd == "quiet") { verboseStream = false; std::cout << C_YELLOW << "Live stream muted." << C_RESET << "\n"; return; }
@@ -1972,18 +2289,240 @@ public:
         std::cout << C_RED << "Unknown command: " << cmd << C_RESET << " (type 'help')\n";
     }
 
-    int BindLoopbackUdp(uint16_t port) {
-        int s = ::socket(AF_INET, SOCK_DGRAM, 0);
-        if (s < 0) return -1;
+    static std::string JsonEsc(const std::string& s) {
+        std::string o;
+        o.reserve(s.size() + 8);
+        for (char c : s) {
+            if (c == '"' || c == '\\') { o.push_back('\\'); o.push_back(c); }
+            else if (c == '\n') o += "\\n";
+            else if (c == '\r') {}
+            else if (static_cast<unsigned char>(c) < 0x20) {}
+            else o.push_back(c);
+        }
+        return o;
+    }
+
+    static std::string JsonStrField(const std::string& body, const std::string& key) {
+        std::string pat = "\"" + key + "\"";
+        auto p = body.find(pat);
+        if (p == std::string::npos) return "";
+        p = body.find(':', p + pat.size());
+        if (p == std::string::npos) return "";
+        p++;
+        while (p < body.size() && (body[p] == ' ' || body[p] == '\t')) p++;
+        if (p >= body.size()) return "";
+        if (body[p] == '"') {
+            size_t e = p + 1;
+            std::string val;
+            while (e < body.size() && body[e] != '"') {
+                if (body[e] == '\\' && e + 1 < body.size()) e++;
+                val.push_back(body[e++]);
+            }
+            return val;
+        }
+        size_t e = p;
+        while (e < body.size() && body[e] != ',' && body[e] != '}' && body[e] != ' ') e++;
+        return body.substr(p, e - p);
+    }
+
+    static int64_t JsonIntField(const std::string& body, const std::string& key, int64_t def = 0) {
+        std::string s = JsonStrField(body, key);
+        if (s.empty()) return def;
+        return std::strtoll(s.c_str(), nullptr, 10);
+    }
+
+    std::string BuildStateJson() const {
+        std::ostringstream o;
+        o << "{\"serverName\":\"" << JsonEsc(serverName) << "\","
+          << "\"activeMode\":\"" << JsonEsc(activeMode) << "\","
+          << "\"activeInterior\":\"" << JsonEsc(activeInterior) << "\","
+          << "\"activeMission\":\"" << JsonEsc(activeMission) << "\","
+          << "\"totalRpcs\":" << totalRpcServed << ","
+          << "\"totalTxApproved\":" << totalTxApproved << ",";
+
+        o << "\"tunables\":{";
+        bool first = true;
+        for (const auto& kv : tunables) {
+            if (!first) o << ",";
+            first = false;
+            o << "\"" << JsonEsc(kv.first) << "\":\"" << JsonEsc(kv.second) << "\"";
+        }
+        o << "},\"allProps\":[";
+        for (size_t i = 0; i < propertyRows.size(); ++i) {
+            if (i) o << ",";
+            o << "\"" << JsonEsc(propertyRows[i].id) << "\"";
+        }
+        o << "],\"players\":[";
+        first = true;
+        for (const auto& kv : playersByUuid) {
+            const auto& p = kv.second;
+            if (!first) o << ",";
+            first = false;
+            o << "{\"uuid\":\"" << JsonEsc(p.uuid) << "\","
+              << "\"displayName\":\"" << JsonEsc(p.displayName) << "\","
+              << "\"charSlot\":" << p.charSlot << ","
+              << "\"rank\":" << p.rank << ","
+              << "\"rp\":" << p.rp << ","
+              << "\"bank\":" << p.bank << ","
+              << "\"cash\":" << p.cash << ","
+              << "\"online\":" << (p.online ? "true" : "false") << ","
+              << "\"banned\":" << (p.banned ? "true" : "false") << ","
+              << "\"banReason\":\"" << JsonEsc(p.banReason) << "\","
+              << "\"props\":[";
+            bool fp = true;
+            for (const auto& pr : p.ownedProps) {
+                if (!fp) o << ",";
+                fp = false;
+                o << "\"" << JsonEsc(pr) << "\"";
+            }
+            o << "]}";
+        }
+        o << "],\"activities\":[";
+        first = true;
+        for (const auto& id : spActivityOrder) {
+            auto it = spActivities.find(id);
+            if (it == spActivities.end()) continue;
+            const auto& a = it->second;
+            if (!first) o << ",";
+            first = false;
+            o << "{\"id\":\"" << JsonEsc(a.id) << "\",\"name\":\"" << JsonEsc(a.name)
+              << "\",\"enabled\":" << (a.enabled ? "true" : "false")
+              << ",\"payout\":" << a.payout << ",\"rp\":" << a.rp << "}";
+        }
+        o << "],\"heists\":[";
+        first = true;
+        for (const auto& id : heistOrder) {
+            auto it = heists.find(id);
+            if (it == heists.end()) continue;
+            const auto& h = it->second;
+            if (!first) o << ",";
+            first = false;
+            o << "{\"id\":\"" << JsonEsc(h.id) << "\",\"name\":\"" << JsonEsc(h.name)
+              << "\",\"enabled\":" << (h.enabled ? "true" : "false")
+              << ",\"finalePayout\":" << h.finalePayout << ",\"finaleRp\":" << h.finaleRp << "}";
+        }
+        o << "],\"tx\":[";
+        size_t startTx = (txLedger.size() > 30) ? (txLedger.size() - 30) : 0;
+        for (size_t i = startTx; i < txLedger.size(); ++i) {
+            const auto& t = txLedger[i];
+            if (i > startTx) o << ",";
+            o << "{\"time\":\"" << JsonEsc(t.time) << "\",\"uuid\":\"" << JsonEsc(t.playerUuid)
+              << "\",\"kind\":\"" << JsonEsc(t.type) << "\",\"reason\":\"" << JsonEsc(t.item)
+              << "\",\"cash\":" << t.deltaCash << ",\"rp\":" << t.deltaRp
+              << ",\"ok\":" << (t.status == "APPROVED" ? "true" : "false") << "}";
+        }
+        o << "]}";
+        return o.str();
+    }
+
+    std::string HandleHttpRequest(const std::string& req) {
+        auto sp1 = req.find(' ');
+        if (sp1 == std::string::npos) return "";
+        std::string method = req.substr(0, sp1);
+        auto sp2 = req.find(' ', sp1 + 1);
+        std::string path = (sp2 != std::string::npos) ? req.substr(sp1 + 1, sp2 - sp1 - 1) : "/";
+        auto hdrEnd = req.find("\r\n\r\n");
+        std::string body = (hdrEnd != std::string::npos) ? req.substr(hdrEnd + 4) : "";
+
+        std::string ctype = "application/json";
+        std::string payload = "{\"ok\":false,\"error\":\"Not found\"}";
+
+        if (method == "GET" && path == "/") {
+            ctype = "text/html; charset=utf-8";
+            payload = lso_admin::kAdminUiHtml;
+        } else if (method == "GET" && path == "/api/state") {
+            payload = BuildStateJson();
+        } else if (method == "POST" && path == "/api/reload") {
+            ReloadAllConfigs();
+            payload = "{\"ok\":true}";
+        } else if (method == "POST" && path == "/api/tunables") {
+            std::string k = JsonStrField(body, "key");
+            std::string v = JsonStrField(body, "value");
+            payload = SetTunableAndSave(k, v) ? "{\"ok\":true}" : "{\"ok\":false,\"error\":\"Invalid key\"}";
+        } else if (method == "POST" && path == "/api/activity") {
+            std::string id = JsonStrField(body, "id");
+            int en = static_cast<int>(JsonIntField(body, "enabled", 1));
+            auto it = spActivities.find(id);
+            if (it != spActivities.end()) {
+                it->second.enabled = (en != 0);
+                SaveActivitiesConfig();
+                payload = "{\"ok\":true}";
+            } else {
+                payload = "{\"ok\":false,\"error\":\"Unknown activity\"}";
+            }
+        } else if (method == "POST" && path == "/api/heist") {
+            std::string id = JsonStrField(body, "id");
+            int en = static_cast<int>(JsonIntField(body, "enabled", 1));
+            auto it = heists.find(id);
+            if (it != heists.end()) {
+                it->second.enabled = (en != 0);
+                SaveHeistsConfig();
+                payload = "{\"ok\":true}";
+            } else {
+                payload = "{\"ok\":false,\"error\":\"Unknown heist\"}";
+            }
+        } else if (method == "POST" && path == "/api/player/grant") {
+            std::string uuid = JsonStrField(body, "uuid");
+            int64_t cash = JsonIntField(body, "addCash", 0);
+            int64_t bank = JsonIntField(body, "addBank", 0);
+            int rank     = static_cast<int>(JsonIntField(body, "setRank", 0));
+            int64_t rp   = JsonIntField(body, "addRp", 0);
+            payload = GrantPlayerLevelAndMoney(uuid, cash, bank, rank, rp) ? "{\"ok\":true}" : "{\"ok\":false,\"error\":\"Player not found\"}";
+        } else if (method == "POST" && path == "/api/player/property") {
+            std::string uuid = JsonStrField(body, "uuid");
+            std::string prop = JsonStrField(body, "propId");
+            bool grant = (JsonIntField(body, "grant", 1) != 0);
+            payload = GrantOrRevokeProperty(uuid, prop, grant) ? "{\"ok\":true}" : "{\"ok\":false,\"error\":\"Invalid request\"}";
+        } else if (method == "POST" && path == "/api/player/ban") {
+            std::string uuid = JsonStrField(body, "uuid");
+            bool ban = (JsonIntField(body, "ban", 1) != 0);
+            std::string reason = JsonStrField(body, "reason");
+            payload = SetPlayerBanned(uuid, ban, reason) ? "{\"ok\":true}" : "{\"ok\":false,\"error\":\"Player not found\"}";
+        } else if (method == "POST" && path == "/api/player/delete") {
+            std::string uuid = JsonStrField(body, "uuid");
+            payload = DeletePlayer(uuid) ? "{\"ok\":true}" : "{\"ok\":false,\"error\":\"Player not found\"}";
+        } else if (method == "POST" && path == "/api/server/reset") {
+            ResetAllServerCharacters();
+            payload = "{\"ok\":true}";
+        }
+
+        std::ostringstream hdr;
+        hdr << "HTTP/1.1 200 OK\r\n"
+            << "Content-Type: " << ctype << "\r\n"
+            << "Content-Length: " << payload.size() << "\r\n"
+            << "Cache-Control: no-store\r\n"
+            << "Connection: close\r\n\r\n";
+        return hdr.str() + payload;
+    }
+
+    sock_t BindLoopbackUdp(uint16_t port) {
+        sock_t s = ::socket(AF_INET, SOCK_DGRAM, 0);
+        if (s == INVALID_SOCKET) return INVALID_SOCKET;
         int reuse = 1;
-        ::setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse));
+        ::setsockopt(s, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char*>(&reuse), sizeof(reuse));
         sockaddr_in addr{};
         addr.sin_family = AF_INET;
         addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
         addr.sin_port = htons(port);
         if (::bind(s, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) < 0) {
-            ::close(s);
-            return -1;
+            CLOSE_SOCK(s);
+            return INVALID_SOCKET;
+        }
+        return s;
+    }
+
+    sock_t BindLoopbackTcp(uint16_t port) {
+        sock_t s = ::socket(AF_INET, SOCK_STREAM, 0);
+        if (s == INVALID_SOCKET) return INVALID_SOCKET;
+        int reuse = 1;
+        ::setsockopt(s, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char*>(&reuse), sizeof(reuse));
+        sockaddr_in addr{};
+        addr.sin_family = AF_INET;
+        addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        addr.sin_port = htons(port);
+        if (::bind(s, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) < 0 || ::listen(s, 16) < 0) {
+            CLOSE_SOCK(s);
+            return INVALID_SOCKET;
         }
         return s;
     }
@@ -1996,50 +2535,117 @@ public:
         ReloadAllConfigs();
         LoadAllPlayersFromDisk();
 
-        int sock = BindLoopbackUdp(telemetryPort);
-        if (sock < 0) { std::perror("bind telemetry UDP port"); return 1; }
-        int rpcSock = BindLoopbackUdp(rpcPort);
-        if (rpcSock < 0) { std::perror("bind RPC UDP port"); ::close(sock); return 1; }
+        sock_t sock = BindLoopbackUdp(telemetryPort);
+        if (sock == INVALID_SOCKET) { std::perror("bind telemetry UDP port"); return 1; }
+        sock_t rpcSock = BindLoopbackUdp(rpcPort);
+        if (rpcSock == INVALID_SOCKET) { std::perror("bind RPC UDP port"); CLOSE_SOCK(sock); return 1; }
+        uint16_t guiPort = 47512;
+        sock_t httpSock = BindLoopbackTcp(guiPort);
 
         PrintBanner();
+        if (httpSock != INVALID_SOCKET) {
+            std::cout << C_GREEN << "  SecuroServ Web GUI: " << C_BOLD << "http://127.0.0.1:" << guiPort << C_RESET << "\n\n" << std::flush;
+        }
 
-        bool stdinIsTty = (::isatty(STDIN_FILENO) != 0);
-        pollfd fds[3]{};
-        fds[0].fd = sock;         fds[0].events = POLLIN;
-        fds[1].fd = rpcSock;      fds[1].events = POLLIN;
-        fds[2].fd = STDIN_FILENO; fds[2].events = POLLIN;
-
-        char buf[4096];
+        bool stdinIsTty = IS_TTY_STDIN();
+        (void)stdinIsTty;
+        char buf[8192];
         while (g_running) {
-            int nfds = stdinIsTty ? 3 : 2;
-            int rc = ::poll(fds, nfds, 250);
+#ifdef _WIN32
+            WSAPOLLFD fds[3]{};
+            int nfds = 0;
+            fds[nfds].fd = sock; fds[nfds].events = POLLRDNORM; nfds++;
+            fds[nfds].fd = rpcSock; fds[nfds].events = POLLRDNORM; nfds++;
+            if (httpSock != INVALID_SOCKET) { fds[nfds].fd = httpSock; fds[nfds].events = POLLRDNORM; nfds++; }
+            int rc = ::WSAPoll(fds, nfds, 100);
+            if (rc > 0) {
+                if (fds[0].revents & POLLRDNORM) {
+                    int n = ::recvfrom(sock, buf, sizeof(buf) - 1, 0, nullptr, nullptr);
+                    if (n > 0) { buf[n] = '\0'; HandlePacket(std::string(buf, static_cast<size_t>(n))); }
+                }
+                if (fds[1].revents & POLLRDNORM) {
+                    sockaddr_in peer{};
+                    int peerLen = sizeof(peer);
+                    int n = ::recvfrom(rpcSock, buf, sizeof(buf) - 1, 0, reinterpret_cast<sockaddr*>(&peer), &peerLen);
+                    if (n > 0) {
+                        buf[n] = '\0';
+                        std::string reply = HandleRpc(std::string(buf, static_cast<size_t>(n)));
+                        ::sendto(rpcSock, reply.c_str(), static_cast<int>(reply.size()), 0, reinterpret_cast<const sockaddr*>(&peer), peerLen);
+                    }
+                }
+                if (httpSock != INVALID_SOCKET && (fds[2].revents & POLLRDNORM)) {
+                    sock_t cli = ::accept(httpSock, nullptr, nullptr);
+                    if (cli != INVALID_SOCKET) {
+                        DWORD tvMs = 200;
+                        ::setsockopt(cli, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char*>(&tvMs), sizeof(tvMs));
+                        int n = ::recv(cli, buf, sizeof(buf) - 1, 0);
+                        if (n > 0) {
+                            buf[n] = '\0';
+                            std::string resp = HandleHttpRequest(std::string(buf, static_cast<size_t>(n)));
+                            ::send(cli, resp.c_str(), static_cast<int>(resp.size()), 0);
+                        }
+                        CLOSE_SOCK(cli);
+                    }
+                }
+            }
+#else
+            pollfd fds[4]{};
+            int nfds = 0;
+            int idxTel = nfds; fds[nfds].fd = sock; fds[nfds].events = POLLIN; nfds++;
+            int idxRpc = nfds; fds[nfds].fd = rpcSock; fds[nfds].events = POLLIN; nfds++;
+            int idxHttp = -1;
+            if (httpSock != INVALID_SOCKET) { idxHttp = nfds; fds[nfds].fd = httpSock; fds[nfds].events = POLLIN; nfds++; }
+            int idxStdin = -1;
+            if (stdinIsTty) { idxStdin = nfds; fds[nfds].fd = STDIN_FILENO; fds[nfds].events = POLLIN; nfds++; }
+
+            int rc = ::poll(fds, nfds, 200);
             if (rc <= 0) continue;
 
-            if (fds[0].revents & POLLIN) {
+            if (fds[idxTel].revents & POLLIN) {
                 ssize_t n = ::recvfrom(sock, buf, sizeof(buf) - 1, 0, nullptr, nullptr);
                 if (n > 0) { buf[n] = '\0'; HandlePacket(std::string(buf, static_cast<size_t>(n))); }
             }
-            if (fds[1].revents & POLLIN) {
+            if (fds[idxRpc].revents & POLLIN) {
                 sockaddr_in peer{};
                 socklen_t peerLen = sizeof(peer);
-                ssize_t n = ::recvfrom(rpcSock, buf, sizeof(buf) - 1, 0,
-                                       reinterpret_cast<sockaddr*>(&peer), &peerLen);
+                ssize_t n = ::recvfrom(rpcSock, buf, sizeof(buf) - 1, 0, reinterpret_cast<sockaddr*>(&peer), &peerLen);
                 if (n > 0) {
                     buf[n] = '\0';
                     std::string reply = HandleRpc(std::string(buf, static_cast<size_t>(n)));
-                    ::sendto(rpcSock, reply.c_str(), reply.size(), 0,
-                             reinterpret_cast<const sockaddr*>(&peer), peerLen);
+                    ::sendto(rpcSock, reply.c_str(), reply.size(), 0, reinterpret_cast<const sockaddr*>(&peer), peerLen);
                 }
             }
-            if (stdinIsTty && (fds[2].revents & POLLIN)) {
-                std::string line;
-                if (!std::getline(std::cin, line)) stdinIsTty = false;
-                else HandleCommand(line);
+            if (idxHttp >= 0 && (fds[idxHttp].revents & POLLIN)) {
+                sock_t cli = ::accept(httpSock, nullptr, nullptr);
+                if (cli != INVALID_SOCKET) {
+                    timeval tv{};
+                    tv.tv_sec = 0;
+                    tv.tv_usec = 200000; // 200ms cap so speculative browser preconnects never hang shutdown
+                    ::setsockopt(cli, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+                    ssize_t n = ::recv(cli, buf, sizeof(buf) - 1, 0);
+                    if (n > 0) {
+                        buf[n] = '\0';
+                        std::string resp = HandleHttpRequest(std::string(buf, static_cast<size_t>(n)));
+                        ::send(cli, resp.c_str(), resp.size(), 0);
+                    }
+                    CLOSE_SOCK(cli);
+                }
             }
+            if (idxStdin >= 0) {
+                if (fds[idxStdin].revents & (POLLHUP | POLLERR | POLLNVAL)) {
+                    stdinIsTty = false;
+                } else if (fds[idxStdin].revents & POLLIN) {
+                    std::string line;
+                    if (!std::getline(std::cin, line)) stdinIsTty = false;
+                    else HandleCommand(line);
+                }
+            }
+#endif
         }
 
-        ::close(rpcSock);
-        ::close(sock);
+        if (httpSock != INVALID_SOCKET) CLOSE_SOCK(httpSock);
+        CLOSE_SOCK(rpcSock);
+        CLOSE_SOCK(sock);
         std::cout << C_YELLOW << "\n[lso_backend] Shutting down cleanly.\n" << C_RESET;
         return 0;
     }
@@ -2048,9 +2654,26 @@ public:
 } // namespace
 
 int main(int argc, char** argv) {
+#ifdef _WIN32
+    WSADATA wsa{};
+    WSAStartup(MAKEWORD(2, 2), &wsa);
+    SetConsoleCtrlHandler(OnConsoleCtrl, TRUE);
     std::signal(SIGINT, OnSignal);
     std::signal(SIGTERM, OnSignal);
+#else
+    struct sigaction sa{};
+    sa.sa_handler = OnSignal;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = 0; // No SA_RESTART so Ctrl+C / SIGTERM / SIGHUP wakes poll() immediately
+    ::sigaction(SIGINT, &sa, nullptr);
+    ::sigaction(SIGTERM, &sa, nullptr);
+    ::sigaction(SIGHUP, &sa, nullptr);
+#endif
     std::string cliDir = (argc >= 2 && argv[1][0] != '\0') ? argv[1] : "";
     BackendServer server;
-    return server.Run(cliDir);
+    int rc = server.Run(cliDir);
+#ifdef _WIN32
+    WSACleanup();
+#endif
+    return rc;
 }

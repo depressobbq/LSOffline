@@ -622,15 +622,30 @@ public:
             }
         } else if (page == MenuPage::Garage) {
             items.push_back({"Store Current Vehicle", "STORE", [&]() {
-                world.SaveCurrentVehicleToGarage(host);
+                world.SaveCurrentVehicleToGarage(host, false);
             }, nullptr});
             for (size_t i = 0; i < host.profile.garage.size(); ++i) {
                 const auto& gv = host.profile.garage[i];
-                items.push_back({"Request: " + gv.label, "[" + gv.plate + "]", [&, i]() {
+                std::string tag = "[" + gv.plate + (gv.insured ? " · INSURED" : " · UNINSURED") + "]";
+                items.push_back({"Request: " + gv.label, tag, [&, i]() {
                     if (i < host.profile.garage.size()) {
-                        world.DeliverGarageVehicle(host.profile.garage[i], false);
+                        world.DeliverGarageVehicle(host.profile.garage[i], false, static_cast<int>(i));
                     }
                 }, nullptr});
+                if (!gv.insured) {
+                    items.push_back({"  Insure: " + gv.label, "$2,500", [&, i]() {
+                        if (i < host.profile.garage.size() && !host.profile.garage[i].insured) {
+                            if (host.SpendFunds(2500, "Full Coverage Insurance: " + host.profile.garage[i].label)) {
+                                host.profile.garage[i].insured = true;
+                                host.dirty = true;
+                                host.SaveNow();
+                                natives::Notify("~b~Mors Mutual Insurance:~s~ " + host.profile.garage[i].label + " is now ~g~INSURED~s~!");
+                            } else {
+                                natives::Notify("~r~Not enough funds~s~ ($2,500 needed for insurance).");
+                            }
+                        }
+                    }, nullptr});
+                }
             }
         } else if (page == MenuPage::Dealership) {
             for (const auto& dv : DealershipCatalog()) {

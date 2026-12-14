@@ -1,38 +1,36 @@
 # Los Santos Offline — Place-by-Place Interior & World Interactions
+# Verified against vendor/v-decompiled-scripts/ (am_mp_property_int.c, am_mp_nightclub.c,
+# am_mp_arcade.c, am_mp_casino.c, stripclub_mp.c) and data/properties.tsv.
 # Served to LSO.asi by lso_backend (GET_INTERACTIONS). Edit & type 'reload' in lso_backend.
 # Format (tab-separated):
 # scope	action	x	y	z	radius	label	helpText	cashDelta	rpReward
-# --- APARTMENTS & PENTHOUSE ---
-apt_del_perro	wardrobe	-793.4	326.8	200.41	1.8	Wardrobe	Press ~INPUT_CONTEXT~ to open ~b~Wardrobe & Character Editor~s~.	0	0
-apt_del_perro	heist_board	-790.2	332.5	200.41	2.0	Heist Planning Board	Press ~INPUT_CONTEXT~ to open ~y~Heist Planning~s~.	0	0
-apt_del_perro	drink_heal	-786.5	336.5	200.41	1.8	Green Juice & Bar	Press ~INPUT_CONTEXT~ to drink ~g~Green Juice~s~ (Full Health & Armor).	0	25
-apt_del_perro	shower	-797.5	328.0	200.41	1.8	Shower	Press ~INPUT_CONTEXT~ to ~b~Shower~s~ (Clean & Heal).	0	20
-apt_del_perro	garage_enter	-792.0	342.2	200.41	1.8	Garage Elevator	Press ~INPUT_CONTEXT~ to take elevator to ~b~10-Car Garage~s~.	0	0
-apt_integrity	wardrobe	-31.5	-573.5	82.91	1.8	Wardrobe	Press ~INPUT_CONTEXT~ to open ~b~Wardrobe & Character Editor~s~.	0	0
-apt_integrity	heist_board	-28.5	-577.5	82.91	2.0	Heist Planning Board	Press ~INPUT_CONTEXT~ to open ~y~Heist Planning~s~.	0	0
-apt_integrity	drink_heal	-33.5	-582.5	82.91	1.8	Apartment Bar	Press ~INPUT_CONTEXT~ to grab a ~g~Drink~s~ (Full Health & Armor).	0	25
-apt_integrity	garage_enter	-38.0	-576.0	82.91	1.8	Garage Elevator	Press ~INPUT_CONTEXT~ to take elevator to ~b~10-Car Garage~s~.	0	0
-apt_tinsel	wardrobe	-614.0	61.5	100.82	1.8	Wardrobe	Press ~INPUT_CONTEXT~ to open ~b~Wardrobe & Character Editor~s~.	0	0
-apt_tinsel	heist_board	-611.0	58.0	100.82	2.0	Heist Planning Board	Press ~INPUT_CONTEXT~ to open ~y~Heist Planning~s~.	0	0
-apt_tinsel	drink_heal	-619.5	56.5	100.82	1.8	Apartment Bar	Press ~INPUT_CONTEXT~ to grab a ~g~Drink~s~ (Full Health & Armor).	0	25
-apt_tinsel	garage_enter	-620.0	64.5	100.82	1.8	Garage Elevator	Press ~INPUT_CONTEXT~ to take elevator to ~b~10-Car Garage~s~.	0	0
+# --- APARTMENTS, GARAGE & PENTHOUSE (Bongs, Bars, TVs & Wardrobes also auto-detect via physical 3D props!) ---
+apt_del_perro	garage_enter	-793.5	341.0	200.41	2.2	Garage Elevator	Press ~INPUT_CONTEXT~ to take elevator to ~b~10-Car Garage~s~.	0	0
+apt_integrity	garage_enter	-36.5	-577.5	82.91	2.2	Garage Elevator	Press ~INPUT_CONTEXT~ to take elevator to ~b~10-Car Garage~s~.	0	0
+apt_tinsel	garage_enter	-618.5	63.5	100.82	2.2	Garage Elevator	Press ~INPUT_CONTEXT~ to take elevator to ~b~10-Car Garage~s~.	0	0
+garage_eclipse	wardrobe	232.5	-1003.2	-99.00	1.8	Garage Locker	Press ~INPUT_CONTEXT~ to open ~b~Wardrobe & Character Editor~s~.	0	0
+garage_eclipse	armory	236.5	-1003.2	-99.00	1.8	Garage Gear Bench	Press ~INPUT_CONTEXT~ to ~y~Refill Ammo & Armor~s~.	0	0
 casino_penthouse	wardrobe	970.5	62.5	116.16	1.8	Penthouse Closet	Press ~INPUT_CONTEXT~ to open ~b~Wardrobe & Character Editor~s~.	0	0
 casino_penthouse	drink_heal	979.2	61.0	116.16	1.8	Penthouse Lounge Bar	Press ~INPUT_CONTEXT~ to grab a ~g~Cocktail~s~ (Full Health & Armor).	0	25
 casino_penthouse	shower	968.0	66.5	116.16	1.8	Spa Shower	Press ~INPUT_CONTEXT~ to ~b~Shower~s~ (Clean & Heal).	0	20
+casino_penthouse	bed_sleep	965.5	63.0	116.16	1.8	Penthouse Master Bed	Press ~INPUT_CONTEXT~ to ~b~Rest in Bed~s~ (Full Heal).	0	15
 # --- NIGHTCLUBS ---
 nightclub	dj_dance	-1596.5	-3012.8	-79.00	2.6	Dance Floor	Press ~INPUT_CONTEXT~ to ~p~Dance~s~ & boost Club Popularity (+$5,000).	5000	50
 nightclub	drink_heal	-1577.8	-3015.0	-74.40	2.0	Nightclub VIP Bar	Press ~INPUT_CONTEXT~ to order a ~g~VIP Drink~s~ (Full Health & Armor).	0	25
 nightclub	safe_collect	-1615.5	-3015.2	-75.20	1.8	Nightclub Wall Safe	Press ~INPUT_CONTEXT~ to collect ~g~Nightclub Safe Cash~s~.	0	0
+nightclub	wardrobe	-1619.5	-3011.0	-75.20	1.8	VIP Dressing Locker	Press ~INPUT_CONTEXT~ to open ~b~Wardrobe & Character Editor~s~.	0	0
 # --- ARCADE ---
 arcade	arcade_play	2728.0	-381.0	-49.00	2.2	Street Crimes Cabinet	Press ~INPUT_CONTEXT~ to play ~y~Arcade Cabinet~s~ (+RP & High Score).	2500	350
 arcade	arcade_play	2732.5	-381.0	-49.00	2.2	Space Monkey 3D Cabinet	Press ~INPUT_CONTEXT~ to play ~y~Space Monkey 3D~s~ (+RP & High Score).	2500	350
+arcade	arcade_play	2730.0	-377.5	-49.00	2.2	Race and Chase Cabinet	Press ~INPUT_CONTEXT~ to play ~y~Race and Chase~s~ (+RP & High Score).	2500	350
+arcade	drink_heal	2725.5	-383.5	-49.00	2.0	Arcade Bar	Press ~INPUT_CONTEXT~ to grab a ~g~Drink~s~ (Full Health & Armor).	0	25
 arcade	heist_board	2723.5	-377.0	-47.60	2.0	Casino Heist Board	Press ~INPUT_CONTEXT~ to open ~y~Heist Planning~s~.	0	0
 arcade	safe_collect	2728.5	-375.5	-47.60	1.8	Arcade Safe	Press ~INPUT_CONTEXT~ to collect ~g~Arcade Safe Cash~s~.	0	0
 # --- DIAMOND CASINO & LS CAR MEET ---
 casino_main	drink_heal	1110.5	209.5	-49.44	2.0	Casino Bar	Press ~INPUT_CONTEXT~ to order a ~g~Macbeth Whisky~s~ (Full Health & Armor).	0	25
 car_meet	carmeet_rep	-2012.0	1115.0	-25.36	2.5	LS Car Meet Merch & Rep	Press ~INPUT_CONTEXT~ to check in at ~b~LS Car Meet~s~ (+150 RP).	0	150
 car_meet	wardrobe	-2006.0	1113.2	-25.36	2.0	Car Meet Locker	Press ~INPUT_CONTEXT~ to open ~b~Wardrobe & Character Editor~s~.	0	0
-# --- BUSINESS INTERIORS (ARMORY, SAFE, SNACKS) ---
+# --- BUSINESS INTERIORS (ARMORY, SAFE, SNACKS, WARDROBE) ---
 bunker	armory	905.5	-3211.0	-97.25	2.2	Bunker Armory	Press ~INPUT_CONTEXT~ to ~y~Refill Ammo & Armor~s~.	0	0
 bunker	wardrobe	902.0	-3239.0	-98.04	1.8	Bunker Locker	Press ~INPUT_CONTEXT~ to open ~b~Wardrobe & Character Editor~s~.	0	0
 facility	armory	415.0	4818.0	-58.80	2.2	Facility Armory	Press ~INPUT_CONTEXT~ to ~y~Refill Ammo & Armor~s~.	0	0
@@ -40,14 +38,30 @@ facility	heist_board	412.0	4821.0	-58.80	2.2	Doomsday Planning Screen	Press ~INP
 agency	armory	386.0	-56.0	102.36	2.2	Agency Armory	Press ~INPUT_CONTEXT~ to ~y~Refill Ammo & Armor~s~.	0	0
 agency	safe_collect	381.0	-61.5	102.36	1.8	Agency Wall Safe	Press ~INPUT_CONTEXT~ to collect ~g~Agency Safe Cash~s~.	0	0
 agency	drink_heal	388.5	-60.5	102.36	1.8	Agency Kitchen	Press ~INPUT_CONTEXT~ to grab ~g~Snacks & Juice~s~ (Full Health & Armor).	0	25
-office	safe_collect	-1374.5	-467.5	71.91	2.0	CEO Office Safe	Press ~INPUT_CONTEXT~ to collect ~g~Office Safe Cash~s~.	0	0
-office	drink_heal	-1381.5	-473.0	72.04	2.0	Executive Bar	Press ~INPUT_CONTEXT~ to grab ~g~Snacks & Champagne~s~ (Full Health & Armor).	0	25
+office_mazebank	safe_collect	-1374.5	-467.5	71.91	2.0	CEO Office Safe	Press ~INPUT_CONTEXT~ to collect ~g~Office Safe Cash~s~.	0	0
+office_mazebank	drink_heal	-1381.5	-473.0	72.04	2.0	Executive Bar	Press ~INPUT_CONTEXT~ to grab ~g~Snacks & Champagne~s~ (Full Health & Armor).	0	25
+office_mazebank_tower	safe_collect	-77.5	-804.0	243.25	2.0	CEO Office Safe	Press ~INPUT_CONTEXT~ to collect ~g~Office Safe Cash~s~.	0	0
+office_mazebank_tower	drink_heal	-73.0	-814.5	243.39	2.0	Executive Bar	Press ~INPUT_CONTEXT~ to grab ~g~Snacks & Champagne~s~ (Full Health & Armor).	0	25
+office_arcadius	safe_collect	-129.0	-639.5	168.69	2.0	CEO Office Safe	Press ~INPUT_CONTEXT~ to collect ~g~Office Safe Cash~s~.	0	0
+office_arcadius	drink_heal	-136.0	-627.0	168.82	2.0	Executive Bar	Press ~INPUT_CONTEXT~ to grab ~g~Snacks & Champagne~s~ (Full Health & Armor).	0	25
+office_lombank	safe_collect	-1558.5	-573.5	108.39	2.0	CEO Office Safe	Press ~INPUT_CONTEXT~ to collect ~g~Office Safe Cash~s~.	0	0
+office_lombank	drink_heal	-1570.0	-568.5	108.52	2.0	Executive Bar	Press ~INPUT_CONTEXT~ to grab ~g~Snacks & Champagne~s~ (Full Health & Armor).	0	25
 garment	armory	741.0	-994.0	-47.38	2.0	Garment Armory	Press ~INPUT_CONTEXT~ to ~y~Refill Ammo & Armor~s~.	0	0
 garment	safe_collect	735.5	-992.5	-47.38	1.8	Garment Factory Safe	Press ~INPUT_CONTEXT~ to collect ~g~Garment Safe Cash~s~.	0	0
 salvage	safe_collect	1076.5	-2275.5	-47.59	1.8	Salvage Yard Safe	Press ~INPUT_CONTEXT~ to collect ~g~Salvage Safe Cash~s~.	0	0
 bail	safe_collect	564.5	-2702.5	-49.13	1.8	Bail Office Safe	Press ~INPUT_CONTEXT~ to collect ~g~Bail Office Safe Cash~s~.	0	0
 freakshop	armory	576.5	-416.5	-70.60	2.2	Freakshop Weapon Bench	Press ~INPUT_CONTEXT~ to ~y~Refill Ammo & Armor~s~.	0	0
-# --- OPEN-WORLD WALK-IN INTERIORS (VANILLA UNICORN STRIP CLUB) ---
+hangar	armory	-1262.0	-3007.0	-48.50	2.2	Hangar Armory	Press ~INPUT_CONTEXT~ to ~y~Refill Ammo & Armor~s~.	0	0
+hangar	wardrobe	-1242.5	-3004.5	-42.77	2.0	Hangar Quarters Locker	Press ~INPUT_CONTEXT~ to open ~b~Wardrobe & Character Editor~s~.	0	0
+hangar	drink_heal	-1237.5	-3000.0	-42.77	1.8	Hangar Snacks Bar	Press ~INPUT_CONTEXT~ to grab ~g~Snacks & Beer~s~ (Full Health & Armor).	0	25
+mc_cocaine	drink_heal	1084.5	-3191.5	-39.00	2.0	Lockup Stash & Drinks	Press ~INPUT_CONTEXT~ to grab ~g~Snacks & Beer~s~ (Full Health & Armor).	0	25
+mc_meth	drink_heal	999.5	-3197.0	-36.40	2.0	Lab Stash & Drinks	Press ~INPUT_CONTEXT~ to grab ~g~Snacks & Beer~s~ (Full Health & Armor).	0	25
+mc_weed	drink_heal	1062.0	-3185.5	-39.16	2.0	Grow House Bong	Press ~INPUT_CONTEXT~ to ~g~Hit the Bong~s~ (Full Health & +25 RP).	0	25
+mc_cash	drink_heal	1134.0	-3194.0	-39.67	2.0	Press Room Snacks	Press ~INPUT_CONTEXT~ to grab ~g~Snacks & Beer~s~ (Full Health & Armor).	0	25
+mc_forgery	drink_heal	1166.5	-3194.5	-39.01	2.0	Office Stash & Drinks	Press ~INPUT_CONTEXT~ to grab ~g~Snacks & Beer~s~ (Full Health & Armor).	0	25
+# --- OPEN-WORLD WALK-IN INTERIORS (VANILLA UNICORN, YELLOW JACK, TEQUI-LA-LA) ---
 world	strip_drink	129.26	-1285.38	30.17	2.0	Vanilla Unicorn Bar	Press ~INPUT_CONTEXT~ to order a ~g~Drink~s~ ($100 · Full Health).	-100	25
 world	strip_dance	110.68	-1298.38	28.27	2.5	Main Stage	Press ~INPUT_CONTEXT~ to ~p~Make It Rain~s~ ($500 · +100 RP).	-500	100
 world	strip_vip	119.43	-1289.14	27.26	2.2	VIP Private Dance	Press ~INPUT_CONTEXT~ for a ~p~VIP Private Dance~s~ ($1,000 · +250 RP).	-1000	250
+world	drink_heal	1984.80	3053.50	47.21	2.0	Yellow Jack Inn Bar	Press ~INPUT_CONTEXT~ to order a ~g~Blaine County Beer~s~ ($25 · Full Health).	-25	25
+world	drink_heal	-561.80	285.50	82.18	2.0	Tequi-la-la Bar	Press ~INPUT_CONTEXT~ to order a ~g~Cocktail~s~ ($50 · Full Health).	-50	25

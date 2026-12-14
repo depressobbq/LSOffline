@@ -143,12 +143,39 @@ inline Ped CREATE_PED(int pedType, Hash model, float x, float y, float z, float 
 inline void DELETE_PED(Ped* ped) { Invoke<void>(0x9614299DCB53E54BULL, ped); }
 inline void SET_PED_AS_NO_LONGER_NEEDED(Ped* ped) { Invoke<void>(0x2595DD4236549CE3ULL, ped); }
 inline void TASK_COMBAT_PED(Ped ped, Ped target, int p2, int p3) { Invoke<void>(0xF166E48407BAC484ULL, ped, target, p2, p3); }
+inline BOOL IS_PED_IN_COMBAT(Ped ped, Ped target) { return Invoke<BOOL>(0x4859F1FC66A6278EULL, ped, target); }
 inline void SET_PED_RELATIONSHIP_GROUP_HASH(Ped ped, Hash group) { Invoke<void>(0xC80A74AC829DDD92ULL, ped, group); }
 inline void ADD_RELATIONSHIP_GROUP(const char* name, Hash* outHash) { Invoke<Any>(0xF372BC22FCB88606ULL, name, outHash); }
 inline void SET_RELATIONSHIP_BETWEEN_GROUPS(int rel, Hash g1, Hash g2) { Invoke<void>(0xBF25EB89375A37ADULL, rel, g1, g2); }
 inline void SET_PED_COMBAT_ATTRIBUTES(Ped ped, int attr, BOOL enabled) { Invoke<void>(0x9F7794730795E019ULL, ped, attr, enabled); }
 inline void SET_PED_ACCURACY(Ped ped, int acc) { Invoke<void>(0x7AEFB85C1D49DEB6ULL, ped, acc); }
+inline void SET_PED_SEEING_RANGE(Ped ped, float value) { Invoke<void>(0xF29CF591C4BF6CEEULL, ped, value); }
+inline void SET_PED_HEARING_RANGE(Ped ped, float value) { Invoke<void>(0x33A8F7F7D5F7F33CULL, ped, value); }
+inline void SET_PED_ALERTNESS(Ped ped, int value) { Invoke<void>(0xDBA71115ED9941A6ULL, ped, value); }
+inline void SET_PED_IS_DRUNK(Ped ped, BOOL toggle) { Invoke<void>(0x95D2D383D5396B8AULL, ped, toggle); }
+inline void SHAKE_GAMEPLAY_CAM(const char* shakeName, float intensity) { Invoke<void>(0xFD55E49555E017CFULL, shakeName, intensity); }
+inline void SET_TIMECYCLE_MODIFIER(const char* modifierName) { Invoke<void>(0x2C933ABF17A1DF41ULL, modifierName); }
+inline void CLEAR_TIMECYCLE_MODIFIER() { Invoke<void>(0x0F07E7745A236711ULL); }
 inline void SET_BLOCKING_OF_NON_TEMPORARY_EVENTS(Ped ped, BOOL toggle) { Invoke<void>(0x9F8AA94D6D97DBF4ULL, ped, toggle); }
+
+inline void ConfigureMissionPed(Ped ped, Hash relGroup, bool combatant, float seeingRange = 35.0f, float hearingRange = 25.0f) {
+    SET_PED_RELATIONSHIP_GROUP_HASH(ped, relGroup);
+    if (!combatant) {
+        SET_PED_COMBAT_ATTRIBUTES(ped, 17, TRUE);
+        SET_PED_COMBAT_ATTRIBUTES(ped, 46, FALSE);
+        SET_PED_ALERTNESS(ped, 0);
+    } else {
+        SET_PED_COMBAT_ATTRIBUTES(ped, 46, TRUE);
+        SET_PED_SEEING_RANGE(ped, seeingRange);
+        SET_PED_HEARING_RANGE(ped, hearingRange);
+    }
+}
+
+inline void TaskCombatIfNotInCombat(Ped ped, Ped target) {
+    if (!IS_PED_IN_COMBAT(ped, target)) {
+        TASK_COMBAT_PED(ped, target, 0, 16);
+    }
+}
 inline void SET_PED_CAN_BE_TARGETTED(Ped ped, BOOL toggle) { Invoke<void>(0x63F58F7C80513AADULL, ped, toggle); }
 inline void TASK_START_SCENARIO_IN_PLACE(Ped ped, const char* scenario, int unkDelay, BOOL playEnterAnim) { Invoke<void>(0x142A02425FF02BD9ULL, ped, scenario, unkDelay, playEnterAnim); }
 inline void REQUEST_ANIM_DICT(const char* dict) { Invoke<void>(0xD3BD40951412FEF6ULL, dict); }
@@ -186,6 +213,9 @@ inline Hash GET_ENTITY_MODEL(Entity e) { return Invoke<Hash>(0x9F47B058362C84B5U
 inline int GET_ENTITY_HEALTH(Entity e) { return Invoke<int>(0xEEF059FAD016D209ULL, e); }
 inline void SET_ENTITY_HEALTH(Entity e, int health) { Invoke<void>(0x6B76DC1F3AE6E6A3ULL, e, health); }
 inline void SET_ENTITY_AS_MISSION_ENTITY(Entity e, BOOL p1, BOOL p2) { Invoke<void>(0xAD738C3085FE7E11ULL, e, p1, p2); }
+inline Entity GET_CLOSEST_OBJECT_OF_TYPE(float x, float y, float z, float radius, Hash modelHash, BOOL isMission, BOOL p6, BOOL p7) {
+    return Invoke<Entity>(0xE143FA2249364369ULL, x, y, z, radius, modelHash, isMission, p6, p7);
+}
 inline void FREEZE_ENTITY_POSITION(Entity e, BOOL toggle) { Invoke<void>(0x428CA6DBD1094446ULL, e, toggle); }
 inline void SET_ENTITY_INVINCIBLE(Entity e, BOOL toggle) { Invoke<void>(0x3882114BDE571AD4ULL, e, toggle); }
 inline Vector3 GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS(Entity e, float ox, float oy, float oz) { return Invoke<Vector3>(0x1899F328B0E12848ULL, e, ox, oy, oz); }

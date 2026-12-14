@@ -693,7 +693,7 @@ public:
                 if (natives::DOES_ENTITY_EXIST(targets[i]) && !natives::IS_ENTITY_DEAD(targets[i])) {
                     alive++;
                     if (activeId != "hunting" && natives::Distance3D(ppos, natives::GET_ENTITY_COORDS(targets[i], TRUE)) < 65.0f) {
-                        natives::TASK_COMBAT_PED(targets[i], player, 0, 16);
+                        natives::TaskCombatIfNotInCombat(targets[i], player);
                     }
                 } else if (i < targetBlips.size() && natives::DOES_BLIP_EXIST(targetBlips[i])) {
                     natives::REMOVE_BLIP(&targetBlips[i]);
@@ -744,7 +744,7 @@ public:
                 if (natives::DOES_ENTITY_EXIST(targets[i]) && !natives::IS_ENTITY_DEAD(targets[i])) {
                     alive++;
                     if (natives::Distance3D(ppos, natives::GET_ENTITY_COORDS(targets[i], TRUE)) < 55.0f) {
-                        natives::TASK_COMBAT_PED(targets[i], player, 0, 16);
+                        natives::TaskCombatIfNotInCombat(targets[i], player);
                     }
                 } else if (i < targetBlips.size() && natives::DOES_BLIP_EXIST(targetBlips[i])) {
                     natives::REMOVE_BLIP(&targetBlips[i]);
@@ -893,7 +893,7 @@ public:
                 if (natives::DOES_ENTITY_EXIST(targets[i]) && !natives::IS_ENTITY_DEAD(targets[i])) {
                     alive++;
                     if (natives::Distance3D(ppos, natives::GET_ENTITY_COORDS(targets[i], TRUE)) < 45.0f) {
-                        natives::TASK_COMBAT_PED(targets[i], player, 0, 16);
+                        natives::TaskCombatIfNotInCombat(targets[i], player);
                     }
                 } else if (i < targetBlips.size() && natives::DOES_BLIP_EXIST(targetBlips[i])) {
                     natives::REMOVE_BLIP(&targetBlips[i]);

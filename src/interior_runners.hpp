@@ -34,6 +34,7 @@ public:
     bool openHeistMenuRequested = false;
     bool enterGarageRequested = false;
     DWORD lastInteractionMs = 0;
+    DWORD stonedUntilMs = 0;
 
     static void SetEmitters(const char* const* list, size_t count, bool enabled, const char* station = nullptr) {
         for (size_t i = 0; i < count; ++i) {
@@ -128,6 +129,11 @@ public:
         casinoPodiumCar = 0;
         activeInteriorId.clear();
         SetAllInteriorAudioOff();
+        if (stonedUntilMs != 0) {
+            stonedUntilMs = 0;
+            natives::CLEAR_TIMECYCLE_MODIFIER();
+            natives::SET_PED_IS_DRUNK(natives::PLAYER_PED_ID(), FALSE);
+        }
     }
 
     void ClearExteriorNightclub() {
@@ -367,6 +373,11 @@ public:
             ClearExteriorNightclub();
         }
 
+        if (stonedUntilMs != 0 && natives::GET_GAME_TIMER() >= stonedUntilMs) {
+            stonedUntilMs = 0;
+            natives::CLEAR_TIMECYCLE_MODIFIER();
+            natives::SET_PED_IS_DRUNK(natives::PLAYER_PED_ID(), FALSE);
+        }
         // 3. Place-by-place Interactive Interior & World Objects (from data/interactions.tsv)
         if (!natives::IS_PAUSE_MENU_ACTIVE()) {
             const auto& ints = WorldDataCache::Instance().interactions;
@@ -409,6 +420,58 @@ public:
                     }
                 }
             }
+
+            // 4. Physical 3D Prop Auto-Detection inside interiors (zero floating markers!)
+            if (!currentInteriorPropId.empty() && ready) {
+                static const struct {
+                    const char* model;
+                    const char* action;
+                    const char* label;
+                    const char* help;
+                    int64_t rp;
+                } kProps[] = {
+                    {"prop_bong_01",            "bong_smoke",  "Bong",              "Press ~INPUT_CONTEXT~ to ~g~Hit the Bong~s~ (+25 RP).", 25},
+                    {"p_whiskey_bottle_s",      "drink_heal",  "Bar & Drinks",      "Press ~INPUT_CONTEXT~ to grab a ~g~Drink~s~ (Full Health & Armor).", 25},
+                    {"prop_whiskey_bottle",     "drink_heal",  "Bar & Drinks",      "Press ~INPUT_CONTEXT~ to grab a ~g~Drink~s~ (Full Health & Armor).", 25},
+                    {"prop_wheatgrass",         "drink_heal",  "Green Juice",       "Press ~INPUT_CONTEXT~ to drink ~g~Green Juice~s~ (Full Health & Armor).", 25},
+                    {"p_cs_bowl_01b_s",         "drink_heal",  "Green Juice",       "Press ~INPUT_CONTEXT~ to drink ~g~Green Juice~s~ (Full Health & Armor).", 25},
+                    {"prop_tv_flat_01",         "tv_watch",    "Apartment TV",      "Press ~INPUT_CONTEXT~ to watch ~b~Weazel News / CNT~s~.", 10},
+                    {"prop_tv_flat_02",         "tv_watch",    "Apartment TV",      "Press ~INPUT_CONTEXT~ to watch ~b~Weazel News / CNT~s~.", 10},
+                    {"prop_tv_flat_michael",    "tv_watch",    "Apartment TV",      "Press ~INPUT_CONTEXT~ to watch ~b~Weazel News / CNT~s~.", 10},
+                    {"v_res_tre_wardrobe",      "wardrobe",    "Wardrobe",          "Press ~INPUT_CONTEXT~ to open ~b~Wardrobe & Character Editor~s~.", 0},
+                    {"apa_mp_h_str_avunitm_03", "tv_watch",    "Living Room TV",    "Press ~INPUT_CONTEXT~ to watch ~b~Weazel News / CNT~s~.", 10},
+                };
+                for (const auto& kp : kProps) {
+                    Entity obj = natives::GET_CLOSEST_OBJECT_OF_TYPE(pPos.x, pPos.y, pPos.z, 2.3f, Joaat(kp.model), FALSE, FALSE, FALSE);
+                    if (obj != 0 && natives::DOES_ENTITY_EXIST(obj)) {
+                        Vector3 oPos = natives::GET_ENTITY_COORDS(obj, TRUE);
+                        natives::DRAW_MARKER(2, oPos.x, oPos.y, oPos.z + 0.55f, 0,0,0, 180.0f,0,0,
+                                             0.28f,0.28f,0.28f, 175,95,255,200, TRUE,TRUE,2,FALSE,nullptr,nullptr,FALSE);
+                        natives::ShowHelp(kp.help);
+                        if (natives::IS_CONTROL_JUST_PRESSED(0, 51)) {
+                            lastInteractionMs = now;
+                            BackendInteractionRow r;
+                            r.action = kp.action;
+                            r.label = kp.label;
+                            r.rpReward = kp.rp;
+                            ExecuteInteraction(host, currentInteriorPropId, r);
+                            break;
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    static void PlayInteractionAnim(Ped ped, const char* dict, const char* anim, int durationMs = 2500) {
+        natives::REQUEST_ANIM_DICT(dict);
+        DWORD start = natives::GET_GAME_TIMER();
+        while (!natives::HAS_ANIM_DICT_LOADED(dict) && (natives::GET_GAME_TIMER() - start) < 250) {
+            Wait(10);
+        }
+        if (natives::HAS_ANIM_DICT_LOADED(dict)) {
+            natives::TASK_PLAY_ANIM(ped, dict, anim, 4.0f, -4.0f, durationMs, 49, 0.0f, FALSE, FALSE, FALSE);
         }
     }
 
@@ -438,12 +501,49 @@ public:
                 return;
             }
         }
-        if (r.action == "drink_heal" || r.action == "strip_drink" || r.action == "shower") {
+        if (r.action == "drink_heal" || r.action == "strip_drink") {
+            PlayInteractionAnim(ped, "amb@world_human_drinking@beer@male@idle_a", "idle_a", 2400);
             natives::SET_ENTITY_HEALTH(ped, natives::GET_PED_MAX_HEALTH(ped));
             natives::SET_PED_ARMOUR(ped, 100);
             natives::RESET_PED_VISIBLE_DAMAGE(ped);
             natives::PLAY_SOUND_FRONTEND(-1, "SELECT", "HUD_FRONTEND_DEFAULT_SOUNDSET", TRUE);
             natives::Notify("~g~" + r.label + ":~s~ Health & Armor restored!");
+        } else if (r.action == "shower") {
+            PlayInteractionAnim(ped, "mp_safehouseshower@male@", "shower_idle_a", 2400);
+            natives::SET_ENTITY_HEALTH(ped, natives::GET_PED_MAX_HEALTH(ped));
+            natives::SET_PED_ARMOUR(ped, 100);
+            natives::RESET_PED_VISIBLE_DAMAGE(ped);
+            natives::PLAY_SOUND_FRONTEND(-1, "SELECT", "HUD_FRONTEND_DEFAULT_SOUNDSET", TRUE);
+            natives::Notify("~b~" + r.label + ":~s~ Cleaned up, Health & Armor restored!");
+        } else if (r.action == "bong_smoke") {
+            PlayInteractionAnim(ped, "anim@safehouse@bong", "bong_stage1", 2800);
+            natives::SET_TIMECYCLE_MODIFIER("stoned");
+            natives::SET_PED_IS_DRUNK(ped, TRUE);
+            natives::SHAKE_GAMEPLAY_CAM("DRUNK_SHAKE", 0.55f);
+            stonedUntilMs = natives::GET_GAME_TIMER() + 20000;
+            natives::SET_ENTITY_HEALTH(ped, natives::GET_PED_MAX_HEALTH(ped));
+            natives::PLAY_SOUND_FRONTEND(-1, "SELECT", "HUD_FRONTEND_DEFAULT_SOUNDSET", TRUE);
+            natives::Notify("~g~" + r.label + ":~s~ You're feeling high (20s)!");
+        } else if (r.action == "tv_watch") {
+            PlayInteractionAnim(ped, "amb@prop_human_seat_chair@male@generic@idle_a", "idle_a", 3000);
+            natives::PLAY_SOUND_FRONTEND(-1, "SELECT", "HUD_FRONTEND_DEFAULT_SOUNDSET", TRUE);
+            natives::Notify("~b~" + r.label + ":~s~ Tuned into Weazel News & CNT!");
+        } else if (r.action == "bed_sleep") {
+            natives::DO_SCREEN_FADE_OUT(350);
+            Wait(400);
+            natives::SET_ENTITY_HEALTH(ped, natives::GET_PED_MAX_HEALTH(ped));
+            natives::SET_PED_ARMOUR(ped, 100);
+            natives::RESET_PED_VISIBLE_DAMAGE(ped);
+            natives::DO_SCREEN_FADE_IN(450);
+            natives::Notify("~b~" + r.label + ":~s~ Rested & healed!");
+        } else if (r.action == "dj_dance") {
+            PlayInteractionAnim(ped, "anim@amb@nightclub@dancers@solomun_entourage@", "mi_dance_facedj_17_v1_male^1", 3200);
+            natives::PLAY_SOUND_FRONTEND(-1, "PICK_UP", "HUD_FRONTEND_DEFAULT_SOUNDSET", TRUE);
+            natives::Notify("~p~" + r.label + ":~s~ Club popularity boosted!");
+        } else if (r.action == "arcade_play") {
+            PlayInteractionAnim(ped, "amb@prop_human_seat_chair@male@generic@idle_a", "idle_a", 2600);
+            natives::PLAY_SOUND_FRONTEND(-1, "PICK_UP", "HUD_FRONTEND_DEFAULT_SOUNDSET", TRUE);
+            natives::Notify("~y~" + r.label + ":~s~ New High Score recorded!");
         } else if (r.action == "armory") {
             natives::SET_PED_ARMOUR(ped, 100);
             static const char* kWeps[] = {"WEAPON_PISTOL", "WEAPON_CARBINERIFLE", "WEAPON_SMG", "WEAPON_PUMPSHOTGUN"};

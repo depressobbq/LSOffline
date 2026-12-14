@@ -22,6 +22,9 @@ struct BackendTxResult {
     int64_t nextRankRp = 800;
     std::string playerUuid;
     std::string error;
+    bool hasSyncedProps = false;
+    std::vector<std::string> syncedProps;
+    bool wasReset = false;
 };
 
 struct BackendHeistInfo {
@@ -103,6 +106,18 @@ struct BackendInteractionRow {
     std::string helpText;
     int64_t cashDelta = 0;
     int64_t rpReward = 0;
+};
+
+struct BackendShopRow {
+    std::string kind;     // "shop" or "item"
+    std::string shopType; // customs, clothing, convenience, ammunation
+    std::string id;
+    float x = 0, y = 0, z = 0, radius = 2.4f;
+    int sprite = 0;
+    int color = 0;
+    int64_t price = 0;
+    std::string extra;
+    std::string label;
 };
 
 struct BackendEconomyRates {
@@ -268,11 +283,17 @@ public:
                 if (parts.size() >= 6) r.playerUuid = parts[5];
                 if (parts.size() >= 7) r.curRankRp  = std::strtoll(parts[6].c_str(), nullptr, 10);
                 if (parts.size() >= 8) r.nextRankRp = std::strtoll(parts[7].c_str(), nullptr, 10);
+                if (parts.size() >= 9 && parts[8] == "RESET") r.wasReset = true;
             } else if (parts[0] == "TX_OK") {
                 if (parts.size() >= 6) r.finalAmount = std::strtoll(parts[5].c_str(), nullptr, 10);
                 if (parts.size() >= 7) r.finalRp     = std::strtoll(parts[6].c_str(), nullptr, 10);
                 if (parts.size() >= 8) r.curRankRp   = std::strtoll(parts[7].c_str(), nullptr, 10);
                 if (parts.size() >= 9) r.nextRankRp  = std::strtoll(parts[8].c_str(), nullptr, 10);
+            } else if (parts[0] == "SYNC") {
+                if (parts.size() >= 6) {
+                    r.hasSyncedProps = true;
+                    r.syncedProps = ParseCsvDash(parts[5]);
+                }
             }
             return r;
         }
@@ -709,6 +730,50 @@ public:
                 r.helpText = f[4];
                 r.cashDelta = std::strtoll(f[5].c_str(), nullptr, 10);
                 r.rpReward  = std::strtoll(f[6].c_str(), nullptr, 10);
+                out.push_back(std::move(r));
+            }
+            offset += count;
+            if (offset >= total) break;
+        }
+        return !out.empty();
+    }
+
+    bool QueryShops(std::vector<BackendShopRow>& out) {
+        out.clear();
+        size_t offset = 0;
+        const size_t page = 15;
+        while (true) {
+            std::string resp;
+            if (!QueryRpc("GET_SHOPS|" + std::to_string(offset) + "|" + std::to_string(page), resp, 60)) {
+                return !out.empty();
+            }
+            auto parts = Split(resp, '|');
+            if (parts.size() < 4 || parts[0] != "SHOPS") break;
+            size_t total = static_cast<size_t>(std::atoi(parts[1].c_str()));
+            size_t count = static_cast<size_t>(std::atoi(parts[2].c_str()));
+            if (count == 0) break;
+            for (const auto& rec : Split(parts[3], ';')) {
+                auto f = Split(rec, '~');
+                if (f.size() < 8) continue;
+                BackendShopRow r;
+                r.kind = f[0];
+                r.shopType = f[1];
+                r.id = f[2];
+                if (r.kind == "shop") {
+                    auto xyzr = Split(f[3], ',');
+                    if (xyzr.size() >= 4) {
+                        r.x = std::strtof(xyzr[0].c_str(), nullptr);
+                        r.y = std::strtof(xyzr[1].c_str(), nullptr);
+                        r.z = std::strtof(xyzr[2].c_str(), nullptr);
+                        r.radius = std::strtof(xyzr[3].c_str(), nullptr);
+                    }
+                } else {
+                    r.extra = f[3];
+                }
+                r.sprite = std::atoi(f[4].c_str());
+                r.color  = std::atoi(f[5].c_str());
+                r.price  = std::strtoll(f[6].c_str(), nullptr, 10);
+                r.label  = f[7];
                 out.push_back(std::move(r));
             }
             offset += count;

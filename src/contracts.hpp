@@ -52,6 +52,7 @@ public:
     Blip objectiveBlip = 0;
     std::vector<Ped> enemies;
     Hash enemyRelGroup = 0;
+    Hash neutralRelGroup = 0;
     bool relGroupInit = false;
 
     bool IsActive() const { return activeType != ContractType::None; }
@@ -61,6 +62,9 @@ public:
         natives::ADD_RELATIONSHIP_GROUP("LSO_SYNDICATE", &enemyRelGroup);
         natives::SET_RELATIONSHIP_BETWEEN_GROUPS(5, enemyRelGroup, Joaat("PLAYER"));
         natives::SET_RELATIONSHIP_BETWEEN_GROUPS(5, Joaat("PLAYER"), enemyRelGroup);
+        natives::ADD_RELATIONSHIP_GROUP("LSO_SYNDICATE_NEUTRAL", &neutralRelGroup);
+        natives::SET_RELATIONSHIP_BETWEEN_GROUPS(3, neutralRelGroup, Joaat("PLAYER"));
+        natives::SET_RELATIONSHIP_BETWEEN_GROUPS(3, Joaat("PLAYER"), neutralRelGroup);
         relGroupInit = true;
     }
 
@@ -141,7 +145,7 @@ public:
         natives::END_TEXT_COMMAND_SET_BLIP_NAME(objectiveBlip);
     }
 
-    void SpawnGuardsAt(const Vector3& center, int count, const char* modelName = "g_m_m_armboss_01", const char* weaponName = "WEAPON_SMG") {
+    void SpawnGuardsAt(const Vector3& center, int count, const char* modelName = "g_m_m_armboss_01", const char* weaponName = "WEAPON_SMG", bool startInCombat = true, bool nonCombatant = false) {
         ScopedBlockingWork blockingGuard;
         EnsureRelGroup();
         Hash guardModel = Joaat(modelName);
@@ -167,11 +171,17 @@ public:
             Ped g = natives::CREATE_PED(26, guardModel, x, y, z, 0.0f, FALSE, FALSE);
             if (natives::DOES_ENTITY_EXIST(g)) {
                 natives::SET_ENTITY_AS_MISSION_ENTITY(g, TRUE, TRUE);
-                natives::SET_PED_RELATIONSHIP_GROUP_HASH(g, enemyRelGroup);
-                natives::GIVE_WEAPON_TO_PED(g, Joaat(weaponName), 300, FALSE, TRUE);
-                natives::SET_PED_ACCURACY(g, 38);
-                natives::SET_PED_COMBAT_ATTRIBUTES(g, 46, TRUE);
-                natives::TASK_COMBAT_PED(g, playerPed, 0, 16);
+                if (nonCombatant) {
+                    natives::ConfigureMissionPed(g, neutralRelGroup, false);
+                    natives::TASK_WANDER_STANDARD(g, 10.0f, 10);
+                } else {
+                    natives::ConfigureMissionPed(g, enemyRelGroup, true, 28.0f, 20.0f);
+                    natives::GIVE_WEAPON_TO_PED(g, Joaat(weaponName), 300, FALSE, TRUE);
+                    natives::SET_PED_ACCURACY(g, 38);
+                    if (startInCombat) {
+                        natives::TaskCombatIfNotInCombat(g, playerPed);
+                    }
+                }
                 enemies.push_back(g);
             }
         }
@@ -181,21 +191,31 @@ public:
     bool StartVipContract() {
         if (IsActive()) { natives::Notify("~y~Finish or cancel your active job first."); return false; }
 
-        static const struct { const char* name; Vector3 pos; int64_t pay; } kSites[] = {
-            {"Cypress Flats Arms Stash", Vector3(820.2f, -2116.8f, 29.3f), 75000},
-            {"Vinewood Hills Cartel Deal", Vector3(-175.4f, 502.3f, 137.4f), 95000},
-            {"LSIA Hangar Contraband", Vector3(-1024.5f, -3012.2f, 13.9f), 85000},
-            {"La Mesa Syndicate Warehouse", Vector3(954.1f, -1553.6f, 30.8f), 110000},
-            {"Del Perro Pier Drop", Vector3(-1648.3f, -1089.5f, 13.0f), 65000},
-        };
-        int idx = static_cast<int>((natives::GET_GAME_TIMER() / 7) % 5);
+        auto backendSpawns = WorldDataCache::Instance().FindSpawns("contract", "vip");
+        if (!backendSpawns.empty()) {
+            size_t idx = static_cast<size_t>((natives::GET_GAME_TIMER() / 7)) % backendSpawns.size();
+            const auto* sp = backendSpawns[idx];
+            activeTitle = sp->label.empty() ? "SecuroServ VIP Contract" : sp->label;
+            targetPos = Vector3(sp->x, sp->y, sp->z);
+            pendingCashReward = 85000;
+            guardCount = sp->guards > 0 ? sp->guards : 5;
+        } else {
+            static const struct { const char* name; Vector3 pos; int64_t pay; } kSites[] = {
+                {"Cypress Flats Arms Stash", Vector3(820.2f, -2116.8f, 29.3f), 75000},
+                {"Vinewood Hills Cartel Deal", Vector3(-175.4f, 502.3f, 137.4f), 95000},
+                {"LSIA Hangar Contraband", Vector3(-1024.5f, -3012.2f, 13.9f), 85000},
+                {"La Mesa Syndicate Warehouse", Vector3(954.1f, -1553.6f, 30.8f), 110000},
+                {"La Puerta Scrapyard Drop", Vector3(-639.580f, -1637.266f, 24.082f), 65000},
+            };
+            int idx = static_cast<int>((natives::GET_GAME_TIMER() / 7) % 5);
+            activeTitle = kSites[idx].name;
+            targetPos = kSites[idx].pos;
+            pendingCashReward = kSites[idx].pay;
+            guardCount = 5;
+        }
         activeType = ContractType::VipElimination;
         activeContact = "SecuroServ";
-        activeTitle = kSites[idx].name;
-        targetPos = kSites[idx].pos;
-        pendingCashReward = kSites[idx].pay;
         pendingRpReward = 1500;
-        guardCount = 5;
         stage = 0;
 
         SetObjectiveBlip(targetPos, 303, 1, activeTitle);
@@ -207,20 +227,29 @@ public:
     // Gerald: Pier Pressure / Meth Sweep
     bool StartGeraldMission() {
         if (IsActive()) { natives::Notify("~y~Finish or cancel your active job first."); return false; }
-        static const struct { const char* name; Vector3 pos; } kSites[] = {
-            {"Gerald: Pier Pressure", Vector3(-1644.1f, -1095.5f, 13.0f)},
-            {"Gerald: Rancho Meth Sweep", Vector3(472.2f, -1895.4f, 26.1f)},
-            {"Gerald: Cypress Deal Bust", Vector3(906.8f, -2169.3f, 30.5f)},
-        };
-        int idx = static_cast<int>((natives::GET_GAME_TIMER() / 5) % 3);
+        auto backendSpawns = WorldDataCache::Instance().FindSpawns("contract", "gerald");
+        if (!backendSpawns.empty()) {
+            size_t idx = static_cast<size_t>((natives::GET_GAME_TIMER() / 5)) % backendSpawns.size();
+            const auto* sp = backendSpawns[idx];
+            activeTitle = sp->label.empty() ? "Gerald: Package" : sp->label;
+            targetPos = Vector3(sp->x, sp->y, sp->z);
+            guardCount = sp->guards > 0 ? sp->guards : 2;
+        } else {
+            static const struct { const char* name; Vector3 pos; } kSites[] = {
+                {"Gerald: Pier Pressure", Vector3(-1644.1f, -1095.5f, 13.0f)},
+                {"Gerald: Strawberry Deal", Vector3(-145.745f, -1167.937f, 24.282f)},
+                {"Gerald: Cypress Deal Bust", Vector3(906.8f, -2169.3f, 30.5f)},
+            };
+            int idx = static_cast<int>((natives::GET_GAME_TIMER() / 5) % 3);
+            activeTitle = kSites[idx].name;
+            targetPos = kSites[idx].pos;
+            guardCount = 2;
+        }
         activeType = ContractType::ContactPackage;
         activeContact = "Gerald";
-        activeTitle = kSites[idx].name;
-        targetPos = kSites[idx].pos;
         dropoffPos = Vector3(-56.2f, -1289.8f, 29.2f); // Gerald's Strawberry apartment
         pendingCashReward = 45000;
         pendingRpReward = 1200;
-        guardCount = 5;
         stage = 0;
 
         SetObjectiveBlip(targetPos, 496, 2, activeTitle);
@@ -231,24 +260,33 @@ public:
     // Simeon: Repo Work (steal guarded car -> Premium Deluxe Motorsport)
     bool StartSimeonRepo() {
         if (IsActive()) { natives::Notify("~y~Finish or cancel your active job first."); return false; }
-        static const struct { const char* label; const char* model; Vector3 pos; } kRepos[] = {
-            {"Simeon Repo: Zentorno", "zentorno", Vector3(-1183.5f, -1489.2f, 4.4f)},
-            {"Simeon Repo: Turismo R", "turismor", Vector3(-1896.8f, -310.2f, 49.2f)},
-            {"Simeon Repo: Pariah", "pariah", Vector3(1148.5f, -777.8f, 57.6f)},
-        };
-        int idx = static_cast<int>((natives::GET_GAME_TIMER() / 9) % 3);
+        auto backendSpawns = WorldDataCache::Instance().FindSpawns("contract", "simeon");
+        if (!backendSpawns.empty()) {
+            size_t idx = static_cast<size_t>((natives::GET_GAME_TIMER() / 9)) % backendSpawns.size();
+            const auto* sp = backendSpawns[idx];
+            activeTitle = sp->label.empty() ? "Simeon Repo" : sp->label;
+            targetPos = Vector3(sp->x, sp->y, sp->z);
+            targetVehicleModel = Joaat(sp->model.empty() ? "zentorno" : sp->model.c_str());
+        } else {
+            static const struct { const char* label; const char* model; Vector3 pos; } kRepos[] = {
+                {"Simeon Repo: Zentorno", "zentorno", Vector3(750.5f, -1322.3f, 26.28f)},
+                {"Simeon Repo: Turismo R", "turismor", Vector3(331.9f, -974.9f, 30.0f)},
+                {"Simeon Repo: Pariah", "pariah", Vector3(-146.0f, -1270.0f, 28.31f)},
+            };
+            int idx = static_cast<int>((natives::GET_GAME_TIMER() / 9) % 3);
+            activeTitle = kRepos[idx].label;
+            targetPos = kRepos[idx].pos;
+            targetVehicleModel = Joaat(kRepos[idx].model);
+        }
         activeType = ContractType::SimeonRepoCar;
         activeContact = "Simeon";
-        activeTitle = kRepos[idx].label;
-        targetPos = kRepos[idx].pos;
         dropoffPos = Vector3(-55.568f, -1093.845f, 25.36f); // Exterior PDM lot
         if (const auto* s = WorldDataCache::Instance().FindSpawn("contract", "simeon_dropoff")) {
             dropoffPos = Vector3(s->x, s->y, s->z);
         }
-        targetVehicleModel = Joaat(kRepos[idx].model);
         pendingCashReward = 55000;
         pendingRpReward = 1400;
-        guardCount = 4;
+        guardCount = 1;
         stage = 0;
 
         SetObjectiveBlip(targetPos, 225, 2, activeTitle);
@@ -259,19 +297,28 @@ public:
     // Martin Madrazo: Cartel Hit
     bool StartMadrazoHit() {
         if (IsActive()) { natives::Notify("~y~Finish or cancel your active job first."); return false; }
-        static const struct { const char* name; Vector3 pos; } kHits[] = {
-            {"Madrazo: Vinewood Cartel Hit", Vector3(-1535.2f, 134.5f, 55.6f)},
-            {"Madrazo: Observatory Ambush", Vector3(-425.6f, 1123.4f, 325.9f)},
-            {"Madrazo: Quarry Execution", Vector3(2946.4f, 2796.2f, 40.8f)},
-        };
-        int idx = static_cast<int>((natives::GET_GAME_TIMER() / 3) % 3);
+        auto backendSpawns = WorldDataCache::Instance().FindSpawns("contract", "madrazo");
+        if (!backendSpawns.empty()) {
+            size_t idx = static_cast<size_t>((natives::GET_GAME_TIMER() / 3)) % backendSpawns.size();
+            const auto* sp = backendSpawns[idx];
+            activeTitle = sp->label.empty() ? "Madrazo: Cartel Hit" : sp->label;
+            targetPos = Vector3(sp->x, sp->y, sp->z);
+            guardCount = sp->guards > 0 ? sp->guards : 6;
+        } else {
+            static const struct { const char* name; Vector3 pos; } kHits[] = {
+                {"Madrazo: Vinewood Cartel Hit", Vector3(-1535.2f, 134.5f, 55.6f)},
+                {"Madrazo: Observatory Ambush", Vector3(-425.6f, 1123.4f, 325.9f)},
+                {"Madrazo: Quarry Execution", Vector3(2946.4f, 2796.2f, 40.8f)},
+            };
+            int idx = static_cast<int>((natives::GET_GAME_TIMER() / 3) % 3);
+            activeTitle = kHits[idx].name;
+            targetPos = kHits[idx].pos;
+            guardCount = 6;
+        }
         activeType = ContractType::MadrazoHit;
         activeContact = "Martin Madrazo";
-        activeTitle = kHits[idx].name;
-        targetPos = kHits[idx].pos;
         pendingCashReward = 80000;
         pendingRpReward = 1800;
-        guardCount = 6;
         stage = 0;
 
         SetObjectiveBlip(targetPos, 432, 1, activeTitle);
@@ -514,18 +561,26 @@ public:
             return false;
         }
 
-        static const Vector3 kPickups[] = {
-            Vector3(1208.5f, -3114.6f, 5.5f),
-            Vector3(2433.8f, 4968.9f, 46.2f),
-            Vector3(-568.5f, 5332.1f, 70.2f),
-            Vector3(730.2f, -1088.9f, 22.2f),
-        };
-        int idx = static_cast<int>((natives::GET_GAME_TIMER() / 11) % 4);
-
+        auto backendSpawns = WorldDataCache::Instance().FindSpawns("resupply", "pickup");
+        if (!backendSpawns.empty()) {
+            size_t idx = static_cast<size_t>((natives::GET_GAME_TIMER() / 11)) % backendSpawns.size();
+            const auto* sp = backendSpawns[idx];
+            targetPos = Vector3(sp->x, sp->y, sp->z);
+            guardCount = sp->guards > 0 ? sp->guards : 2;
+        } else {
+            static const Vector3 kPickups[] = {
+                Vector3(1208.5f, -3114.6f, 5.5f),
+                Vector3(2433.8f, 4968.9f, 46.2f),
+                Vector3(-568.5f, 5332.1f, 70.2f),
+                Vector3(3633.417f, 3770.599f, 27.516f),
+            };
+            int idx = static_cast<int>((natives::GET_GAME_TIMER() / 11) % 4);
+            targetPos = kPickups[idx];
+            guardCount = 2;
+        }
         activeType = ContractType::BusinessResupply;
         activeBizId = bizId;
         activeTitle = "Resupply: " + def->name;
-        targetPos = kPickups[idx];
         dropoffPos = SnapDropoffToRoad(
             (def->vehicleDropoffPos.x != 0.0f || def->vehicleDropoffPos.y != 0.0f)
                 ? def->vehicleDropoffPos
@@ -555,14 +610,21 @@ public:
             return false;
         }
 
-        static const Vector3 kBuyers[] = {
-            Vector3(1170.16f, -2973.49f, 4.90f),
-            Vector3(-1152.2f, -1564.8f, 4.4f),
-            Vector3(1966.5f, 3741.8f, 32.2f),
-            Vector3(-1894.2f, 2046.5f, 140.8f),
-        };
-        int idx = static_cast<int>((natives::GET_GAME_TIMER() / 13) % 4);
-
+        auto backendSpawns = WorldDataCache::Instance().FindSpawns("sell", "buyer");
+        if (!backendSpawns.empty()) {
+            size_t idx = static_cast<size_t>((natives::GET_GAME_TIMER() / 13)) % backendSpawns.size();
+            const auto* sp = backendSpawns[idx];
+            dropoffPos = Vector3(sp->x, sp->y, sp->z);
+        } else {
+            static const Vector3 kBuyers[] = {
+                Vector3(50.92f, -2560.01f, 6.0f),
+                Vector3(-1074.852f, -1257.452f, 5.694f),
+                Vector3(901.936f, -1019.426f, 34.967f),
+                Vector3(-426.279f, 180.904f, 80.686f),
+            };
+            int idx = static_cast<int>((natives::GET_GAME_TIMER() / 13) % 4);
+            dropoffPos = kBuyers[idx];
+        }
         activeType = ContractType::BusinessSell;
         activeBizId = bizId;
         activeTitle = "Sell Stock: " + def->name;
@@ -571,7 +633,6 @@ public:
                 ? def->vehicleDropoffPos
                 : def->exteriorPos,
             false);
-        dropoffPos = kBuyers[idx];
         pendingCashReward = static_cast<int64_t>((biz->stock / 100.0f) * def->maxStockValue);
         pendingRpReward = static_cast<int64_t>(500 + biz->stock * 25.0f);
         spawnAttempted = false;
@@ -749,9 +810,9 @@ public:
                 float gz = targetPos.z;
                 natives::GET_GROUND_Z_FOR_3D_COORD(targetPos.x, targetPos.y, targetPos.z + 10.0f, &gz, FALSE);
                 natives::DRAW_MARKER(1, targetPos.x, targetPos.y, gz - 0.15f, 0,0,0, 0,0,0, 2.8f,2.8f,1.2f, 240,200,40,170, FALSE,FALSE,2,FALSE,nullptr,nullptr,FALSE);
-                if (dist2D < 80.0f && enemies.empty()) {
-                    SpawnGuardsAt(targetPos, guardCount, "g_m_m_armboss_01", "WEAPON_CARBINERIFLE");
-                    natives::Notify("~r~Guards alerted!~s~ Fight through and grab the package.");
+                if (dist2D < 45.0f && enemies.empty()) {
+                    SpawnGuardsAt(targetPos, std::min(guardCount, 2), "g_m_m_armboss_01", "WEAPON_PISTOL", false);
+                    natives::Notify("~y~Lookouts near the drop!~s~ Grab the package.");
                 }
                 if (dist2D < 3.5f && dz < 6.0f) {
                     stage = 1;
@@ -790,8 +851,8 @@ public:
                             natives::SET_VEHICLE_COLOURS(missionVehicle, 27, 0);
                         }
                     }
-                    SpawnGuardsAt(targetPos, guardCount);
-                    natives::Notify("~g~Simeon:~s~ There's the car! Steal it and bring it to my dealership!");
+                    SpawnGuardsAt(targetPos, 1, "a_m_y_business_01", "WEAPON_UNARMED", false, true);
+                    natives::Notify("~g~Simeon:~s~ There's the car! Repo it and bring it to my dealership!");
                 }
                 if (missionVehicle != 0 && natives::DOES_ENTITY_EXIST(missionVehicle)) {
                     if (natives::IS_ENTITY_DEAD(missionVehicle)) {
@@ -830,7 +891,7 @@ public:
                 float gz = targetPos.z;
                 natives::GET_GROUND_Z_FOR_3D_COORD(targetPos.x, targetPos.y, targetPos.z + 10.0f, &gz, FALSE);
                 natives::DRAW_MARKER(1, targetPos.x, targetPos.y, gz - 0.15f, 0,0,0, 0,0,0, 3.0f,3.0f,1.2f, 240,200,40,170, FALSE,FALSE,2,FALSE,nullptr,nullptr,FALSE);
-                if (dist2D < 65.0f && enemies.empty()) SpawnGuardsAt(targetPos, guardCount);
+                if (dist2D < 45.0f && enemies.empty()) SpawnGuardsAt(targetPos, std::min(guardCount, 2), "g_m_m_armboss_01", "WEAPON_PISTOL", false);
                 if (dist2D < 3.8f && dz < 6.0f) {
                     stage = 1;
                     SetObjectiveBlip(dropoffPos, 478, 2, "Deliver Supplies");
@@ -951,7 +1012,7 @@ public:
                         }
                         natives::SET_MODEL_AS_NO_LONGER_NEEDED(vm);
                     }
-                    SpawnGuardsAt(targetPos, guardCount, activeEnemyModel.c_str(), activeEnemyWeapon.c_str());
+                    SpawnGuardsAt(targetPos, guardCount, activeEnemyModel.c_str(), activeEnemyWeapon.c_str(), false);
                     if (isPoliceRaid && OfflineSettings::Instance().enableCops) {
                         natives::SET_PLAYER_WANTED_LEVEL(natives::PLAYER_ID(), 2, FALSE);
                         natives::SET_PLAYER_WANTED_LEVEL_NOW(natives::PLAYER_ID(), FALSE);
@@ -994,7 +1055,7 @@ public:
                             natives::SET_VEHICLE_ON_GROUND_PROPERLY(missionVehicle);
                         }
                     }
-                    SpawnGuardsAt(targetPos, guardCount, activeEnemyModel.c_str(), activeEnemyWeapon.c_str());
+                    SpawnGuardsAt(targetPos, guardCount, activeEnemyModel.c_str(), activeEnemyWeapon.c_str(), false);
                     natives::Notify("~y~Equipment spotted!~s~ Clear the guards and steal the vehicle.");
                 }
                 if (missionVehicle != 0 && natives::DOES_ENTITY_EXIST(missionVehicle)) {

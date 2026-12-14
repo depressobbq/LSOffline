@@ -40,6 +40,7 @@ struct GarageVehicle {
     int transMod = -1;
     int armorMod = -1;
     bool turbo = false;
+    bool insured = true;
 };
 
 struct BusinessState {
@@ -289,7 +290,7 @@ public:
             f << "vehicle=" << v.label << "|" << v.modelHash << "|" << v.plate << "|"
               << v.primaryColor << "|" << v.secondaryColor << "|"
               << v.engineMod << "|" << v.brakesMod << "|" << v.transMod << "|"
-              << v.armorMod << "|" << (v.turbo ? 1 : 0) << "\n";
+              << v.armorMod << "|" << (v.turbo ? 1 : 0) << "|" << (v.insured ? 1 : 0) << "\n";
         }
 
         f.flush();
@@ -394,6 +395,7 @@ public:
                         gv.transMod = std::stoi(parts[7]);
                         gv.armorMod = std::stoi(parts[8]);
                         gv.turbo = (std::stoi(parts[9]) != 0);
+                        gv.insured = (parts.size() >= 11) ? (std::stoi(parts[10]) != 0) : true;
                         p.garage.push_back(gv);
                     }
                 }

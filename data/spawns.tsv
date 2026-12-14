@@ -1,24 +1,58 @@
 # Los Santos Offline — Authoritative Mission, Setup, Activity & Heist Spawn Points
+# Verified against vendor/v-decompiled-scripts/ (gb_gunrunning.c, gb_illicit_goods_resupply.c,
+# gb_contraband_buy.c, gb_contraband_sell.c, gb_smuggler.c, gb_carjacking.c, fm_hideout_controler.c, fm_content_bounty_targets.c).
 # Served to LSO.asi by lso_backend (GET_SPAWNS).
 # Format (tab-separated):
 # category	id	x	y	z	model	guards	enemyModel	weapon	label
-setup	bunker	1196.4	2655.8	37.8	dloader	5	s_m_m_armoured_01	WEAPON_CARBINERIFLE	Bunker Setup: Mobile Equipment
-setup	nightclub	842.5	-2142.3	29.4	pbus2	5	g_m_y_lost_01	WEAPON_SMG	Nightclub Setup: Sound Equipment
-setup	office	954.1	-1553.6	30.8	rumpo3	5	g_m_m_armboss_01	WEAPON_CARBINERIFLE	Executive Setup: SecuroServ Servers
-setup	agency	-1648.3	-1089.5	13.0	jubilee	5	g_m_m_chiboss_01	WEAPON_SMG	Agency Setup: Armored SUV & Comms
-setup	garment	1372.5	-2078.2	52.0	burrito3	6	s_m_y_blackops_01	WEAPON_CARBINERIFLE	Garment Factory Setup: FIB Tech Van
-setup	arcade	820.2	-2116.8	29.3	mule3	5	g_m_y_mexgoon_01	WEAPON_SMG	Arcade Setup: Classic Cabinets
-setup	salvage	472.2	-1895.4	26.1	towtruck	5	g_m_y_lost_02	WEAPON_SMG	Salvage Yard Setup: Tow Truck Rig
-setup	bail	730.2	-1088.9	22.2	rumpo3	5	g_m_m_mexboss_01	WEAPON_SMG	Bail Office Setup: Prisoner Transport Van
-setup	facility	1729.4	3313.6	41.2	insurgent2	6	s_m_y_blackops_01	WEAPON_CARBINERIFLE	Facility Setup: Tactical Command Truck
-setup	freakshop	1396.0	3601.5	34.9	brickade2	6	g_m_y_lost_01	WEAPON_SMG	Acid Lab Setup: Brickade 6x6 Lab
-setup	hangar	1724.5	3267.8	41.2	cuban800	5	g_m_y_lost_01	WEAPON_CARBINERIFLE	Hangar Setup: Smuggler Aircraft
-setup	mc_cocaine	1382.0	3595.0	34.9	rumpo3	5	g_m_y_mexgoon_01	WEAPON_SMG	MC Setup: Cocaine Lockup Equipment
-setup	mc_meth	-189.2	6268.4	31.5	burrito3	5	g_m_y_lost_02	WEAPON_SMG	MC Setup: Meth Lab Precursors
-setup	mc_weed	2432.5	4988.0	46.2	mule	5	g_m_y_ballaeast_01	WEAPON_SMG	MC Setup: Hydroponic Grow Rig
-setup	mc_cash	730.2	-1088.9	22.2	boxville	5	g_m_m_armboss_01	WEAPON_SMG	MC Setup: Printing Presses
-setup	mc_forgery	730.2	-1088.9	22.2	boxville	5	g_m_m_armboss_01	WEAPON_SMG	MC Setup: Printing Presses
+setup	bunker	-695.129	2229.713	86.534	dloader	4	s_m_m_armoured_01	WEAPON_CARBINERIFLE	Bunker Setup: Mobile Equipment
+setup	nightclub	1100.402	2161.894	52.415	pbus2	4	g_m_y_lost_01	WEAPON_SMG	Nightclub Setup: Sound Equipment
+setup	office	-1041.461	-545.395	34.105	rumpo3	4	g_m_m_armboss_01	WEAPON_CARBINERIFLE	Executive Setup: SecuroServ Servers
+setup	agency	-1648.3	-1089.5	13.0	jubilee	4	g_m_m_chiboss_01	WEAPON_SMG	Agency Setup: Armored SUV & Comms
+setup	garment	1372.5	-2078.2	52.0	burrito3	5	s_m_y_blackops_01	WEAPON_CARBINERIFLE	Garment Factory Setup: FIB Tech Van
+setup	arcade	-19.735	-1271.830	28.265	mule3	4	g_m_y_mexgoon_01	WEAPON_SMG	Arcade Setup: Classic Cabinets
+setup	salvage	472.2	-1895.4	26.1	towtruck	4	g_m_y_lost_02	WEAPON_SMG	Salvage Yard Setup: Tow Truck Rig
+setup	bail	983.275	-99.319	73.845	rumpo3	4	g_m_m_mexboss_01	WEAPON_SMG	Bail Office Setup: Prisoner Transport Van
+setup	facility	1015.724	-358.200	46.793	insurgent2	5	s_m_y_blackops_01	WEAPON_CARBINERIFLE	Facility Setup: Tactical Command Truck
+setup	freakshop	1396.0	3601.5	34.9	brickade2	5	g_m_y_lost_01	WEAPON_SMG	Acid Lab Setup: Brickade 6x6 Lab
+setup	hangar	1726.507	3288.532	40.183	cuban800	4	g_m_y_lost_01	WEAPON_CARBINERIFLE	Hangar Setup: Smuggler Aircraft
+setup	mc_cocaine	-1169.888	-2031.279	12.237	rumpo3	4	g_m_y_mexgoon_01	WEAPON_SMG	MC Setup: Cocaine Lockup Equipment
+setup	mc_meth	-189.2	6268.4	31.5	burrito3	4	g_m_y_lost_02	WEAPON_SMG	MC Setup: Meth Lab Precursors
+setup	mc_weed	2432.5	4988.0	46.2	mule	4	g_m_y_ballaeast_01	WEAPON_SMG	MC Setup: Hydroponic Grow Rig
+setup	mc_cash	1527.330	792.887	76.458	boxville	4	g_m_m_armboss_01	WEAPON_SMG	MC Setup: Printing Presses
+setup	mc_forgery	-500.170	5185.400	89.308	boxville	4	g_m_m_armboss_01	WEAPON_SMG	MC Setup: Forgery Equipment
+contract	vip	820.2	-2116.8	29.3	-	5	g_m_m_armboss_01	WEAPON_SMG	Cypress Flats Arms Stash
+contract	vip	-175.4	502.3	137.4	-	5	g_m_m_armboss_01	WEAPON_SMG	Vinewood Hills Cartel Deal
+contract	vip	-1024.5	-3012.2	13.9	-	5	g_m_m_armboss_01	WEAPON_SMG	LSIA Hangar Contraband
+contract	vip	954.1	-1553.6	30.8	-	5	g_m_m_armboss_01	WEAPON_SMG	La Mesa Syndicate Warehouse
+contract	vip	-639.580	-1637.266	24.082	-	5	g_m_m_armboss_01	WEAPON_SMG	La Puerta Scrapyard Drop
+contract	gerald	-1644.1	-1095.5	13.0	-	2	g_m_m_armboss_01	WEAPON_PISTOL	Gerald: Pier Pressure
+contract	gerald	-145.745	-1167.937	24.282	-	2	g_m_m_armboss_01	WEAPON_PISTOL	Gerald: Strawberry Deal
+contract	gerald	906.8	-2169.3	30.5	-	2	g_m_m_armboss_01	WEAPON_PISTOL	Gerald: Cypress Deal Bust
+contract	simeon	750.5	-1322.3	26.28	zentorno	1	a_m_y_business_01	WEAPON_UNARMED	Simeon Repo: Zentorno
+contract	simeon	331.9	-974.9	30.0	turismor	1	a_m_y_business_01	WEAPON_UNARMED	Simeon Repo: Turismo R
+contract	simeon	-146.0	-1270.0	28.31	pariah	1	a_m_y_business_01	WEAPON_UNARMED	Simeon Repo: Pariah
 contract	simeon_dropoff	-55.568	-1093.845	25.36	-	0	-	-	Premium Deluxe Motorsport Lot
+contract	madrazo	-1535.2	134.5	55.6	-	6	g_m_m_mexboss_01	WEAPON_CARBINERIFLE	Madrazo: Vinewood Cartel Hit
+contract	madrazo	-425.6	1123.4	325.9	-	6	g_m_m_mexboss_01	WEAPON_CARBINERIFLE	Madrazo: Observatory Ambush
+contract	madrazo	2946.4	2796.2	40.8	-	6	g_m_m_mexboss_01	WEAPON_CARBINERIFLE	Madrazo: Quarry Execution
+contract	agent14	1729.4	3313.6	41.2	-	6	g_m_m_armboss_01	WEAPON_CARBINERIFLE	Agent 14: Arms Interception
+contract	lester	-2962.5	482.8	15.7	-	7	g_m_m_armboss_01	WEAPON_CARBINERIFLE	Lester: Fleeca Bearer Bonds
+resupply	pickup	1208.5	-3114.6	5.5	-	2	g_m_m_armboss_01	WEAPON_PISTOL	Terminal Docks Supply Cache
+resupply	pickup	2433.8	4968.9	46.2	-	2	g_m_m_armboss_01	WEAPON_PISTOL	Grapeseed Farmhouse Cache
+resupply	pickup	-568.5	5332.1	70.2	-	2	g_m_m_armboss_01	WEAPON_PISTOL	Paleto Sawmill Supply Cache
+resupply	pickup	3633.417	3770.599	27.516	-	2	g_m_m_armboss_01	WEAPON_PISTOL	Humane Cove Supply Cache
+sell	buyer	50.92	-2560.01	6.0	-	4	g_m_m_armboss_01	WEAPON_SMG	Elysian Island Buyer
+sell	buyer	-1074.852	-1257.452	5.694	-	4	g_m_m_armboss_01	WEAPON_SMG	La Puerta Marina Buyer
+sell	buyer	901.936	-1019.426	34.967	-	4	g_m_m_armboss_01	WEAPON_SMG	La Mesa Buyer
+sell	buyer	-426.279	180.904	80.686	-	4	g_m_m_armboss_01	WEAPON_SMG	West Vinewood Buyer
+freemode	gang_attack	2446.646	4976.477	56.537	-	6	g_m_y_lost_01	WEAPON_PISTOL	Gang Attack: Grapeseed Farm
+freemode	gang_attack	-145.745	-1167.937	24.282	-	6	g_m_y_lost_01	WEAPON_PISTOL	Gang Attack: Strawberry Underpass
+freemode	gang_attack	396.811	-1643.665	28.293	-	6	g_m_y_lost_01	WEAPON_PISTOL	Gang Attack: Rancho Yard
+freemode	gang_attack	2137.409	4816.817	40.196	-	6	g_m_y_lost_01	WEAPON_PISTOL	Gang Attack: McKenzie Airfield
+freemode	smuggler_drop	-1814.0	-1211.0	13.0	-	0	-	-	Smuggler Stash Drop: Del Perro Pier
+freemode	smuggler_drop	1224.0	-2981.0	5.9	-	0	-	-	Smuggler Stash Drop: Terminal Docks
+freemode	smuggler_drop	-490.0	-2179.0	9.3	-	0	-	-	Smuggler Stash Drop: LSIA Runway
+freemode	smuggler_drop	2136.0	4780.0	40.9	-	0	-	-	Smuggler Stash Drop: McKenzie Field
 activity	gang_attack	870.8577	-2232.3228	29.5508	-	0	-	-	Cypress Flats Gang Attack
 activity	offroad_race	-1522.861	4416.78	11.384	-	0	-	-	Raton Canyon Off-Road Trial
 heist	jewel_store	-630.43	-238.44	38.21	-	0	-	-	Vangelico Jewel Store Exterior

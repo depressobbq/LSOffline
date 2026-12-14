@@ -14,6 +14,7 @@
 #include "shv_bridge.hpp"
 #include "sp_activities.hpp"
 #include "web_browser.hpp"
+#include "world_shops.hpp"
 #include "world_state.hpp"
 
 void LsoScriptMain() {
@@ -32,6 +33,7 @@ void LsoScriptMain() {
     lso::NativePauseMenuHook pauseHook;
     lso::InteractionMenu menu;
     lso::InGameWebBrowser webBrowser;
+    lso::WorldShops worldShops;
     lso::PoliceLineupCreator charCreator;
 
     host.Initialize();
@@ -110,7 +112,8 @@ void LsoScriptMain() {
 
         bool inInterior = !world.currentInteriorPropId.empty();
         webBrowser.Tick(host, world, menu.open);
-        ifruitPhone.Tick(host, world, contracts, menu.open || webBrowser.open);
+        worldShops.Tick(host, world, menu.open || webBrowser.open);
+        ifruitPhone.Tick(host, world, contracts, menu.open || webBrowser.open || worldShops.open);
         contracts.Tick(host, world.active, inInterior);
         spActivities.Tick(host, world.active, inInterior, menu.open || webBrowser.open);
         heists.Tick(host, world.active);

@@ -123,9 +123,24 @@ public:
         natives::END_TEXT_COMMAND_SET_BLIP_NAME(objectiveBlip);
     }
 
+    bool isReconPrep = false;
+    bool isVehStealPrep = false;
+
+    static bool ContainsCI(const std::string& hay, const char* needle) {
+        std::string h = hay, n = needle;
+        for (char& c : h) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        for (char& c : n) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        return h.find(n) != std::string::npos;
+    }
+
     void SpawnHeistScene(const HeistScenarioMeta& meta, bool finaleMode) {
         ScopedBlockingWork guard;
         EnsureRelGroup();
+
+        if (!finaleMode && isReconPrep) {
+            // Recon / Scope Out prep: zero hostile guards, peaceful observation
+            return;
+        }
 
         // Spawn heist vehicle near the target site
         Hash vh = Joaat(finaleMode ? meta.finaleVehicle : meta.prepVehicle);
@@ -150,11 +165,16 @@ public:
             }
         }
 
-        // Spawn armed heist security guards
+        if (!finaleMode && isVehStealPrep) {
+            // Vehicle steal prep: parked target vehicle with no instant street shootout
+            return;
+        }
+
+        // Spawn armed heist security guards (only for combat preps & finales)
         Hash gh = Joaat(finaleMode ? "s_m_y_swat_01" : "s_m_m_security_01");
         if (!natives::IS_MODEL_IN_CDIMAGE(gh)) gh = Joaat("g_m_m_armboss_01");
         if (natives::LoadModel(gh, 2500)) {
-            int count = finaleMode ? meta.guardCount : std::max(4, meta.guardCount - 2);
+            int count = finaleMode ? meta.guardCount : std::max(3, meta.guardCount - 3);
             for (int i = 0; i < count; ++i) {
                 float ang = (6.28318f / static_cast<float>(count)) * i;
                 float gx = targetPos.x + std::cos(ang) * 9.0f;
@@ -210,9 +230,16 @@ public:
         expectedRp = rp;
         startedAtMs = natives::GET_GAME_TIMER();
         stage = 0;
+        isReconPrep = ContainsCI(title, "Scope") || ContainsCI(title, "Recon") ||
+                      ContainsCI(title, "Schedule") || ContainsCI(title, "Intel") ||
+                      ContainsCI(title, "Disguise");
+        isVehStealPrep = !isReconPrep && (ContainsCI(title, "Kuruma") || ContainsCI(title, "Bike") ||
+                                          ContainsCI(title, "Velum") || ContainsCI(title, "Bus"));
 
-        // Snap prep target to nearest accessible road node & ground Z so it never lands inside geometry
-        Vector3 rawTarget = {meta.targetPos.x + prepIdx * 45.0f, meta.targetPos.y - prepIdx * 35.0f, meta.targetPos.z};
+        // Keep Fleeca Scope Out right at the Fleeca Bank entrance without random street offset
+        Vector3 rawTarget = isReconPrep
+            ? meta.targetPos
+            : Vector3{meta.targetPos.x + prepIdx * 45.0f, meta.targetPos.y - prepIdx * 35.0f, meta.targetPos.z};
         Vector3 roadTarget = rawTarget;
         float roadH = 0.0f;
         if (natives::GET_NTH_CLOSEST_VEHICLE_NODE_FAVOUR_DIRECTION(
@@ -229,7 +256,13 @@ public:
         SetObjectiveBlip(targetPos, 500, 5, activeTitle);
         BackendClient::Instance().Script(activeScript, "HEIST_PREP_LAUNCH", "OK", title);
         BackendClient::Instance().State("MISSION", activeTitle);
-        natives::Notify("~y~" + activeTitle + "~s~\nHead to the ~y~target site~s~, clear security & secure the heist equipment!");
+        if (isReconPrep) {
+            natives::Notify("~y~" + activeTitle + "~s~\nDrive to the ~y~target site~s~ peacefully to scope it out, then return to the safehouse.");
+        } else if (isVehStealPrep) {
+            natives::Notify("~y~" + activeTitle + "~s~\nLocate the ~y~target vehicle~s~ and bring it back to the safehouse.");
+        } else {
+            natives::Notify("~y~" + activeTitle + "~s~\nHead to the ~y~target site~s~ & secure the heist equipment!");
+        }
         return true;
     }
 
@@ -300,31 +333,55 @@ public:
                 SpawnHeistScene(MetaFor(activeHeistId), isFinale);
             }
             if (sceneSpawned) {
+                if (!isFinale && isReconPrep && natives::GET_PLAYER_WANTED_LEVEL(natives::PLAYER_ID()) > 0) {
+                    natives::SET_PLAYER_WANTED_LEVEL(natives::PLAYER_ID(), 0, FALSE);
+                    natives::SET_PLAYER_WANTED_LEVEL_NOW(natives::PLAYER_ID(), FALSE);
+                }
                 int alive = 0;
                 for (size_t i = 0; i < guards.size(); ++i) {
                     if (natives::DOES_ENTITY_EXIST(guards[i]) && !natives::IS_ENTITY_DEAD(guards[i])) {
                         alive++;
-                        if (natives::Distance3D(ppos, natives::GET_ENTITY_COORDS(guards[i], TRUE)) < 65.0f) {
-                            natives::TASK_COMBAT_PED(guards[i], player, 0, 16);
+                        if (natives::Distance3D(ppos, natives::GET_ENTITY_COORDS(guards[i], TRUE)) < 25.0f) {
+                            natives::TaskCombatIfNotInCombat(guards[i], player);
                         }
                     } else if (i < guardBlips.size() && natives::DOES_BLIP_EXIST(guardBlips[i])) {
                         natives::REMOVE_BLIP(&guardBlips[i]);
                         guardBlips[i] = 0;
                     }
                 }
-                natives::DRAW_MARKER(1, targetPos.x, targetPos.y, targetPos.z - 0.8f, 0, 0, 0, 0, 0, 0,
-                                     2.8f, 2.8f, 1.4f, 65, 235, 120, 175, FALSE, FALSE, 2, FALSE, nullptr, nullptr, FALSE);
-                if (alive == 0 && dist < 4.5f) {
+                float gz = targetPos.z;
+                natives::GET_GROUND_Z_FOR_3D_COORD(targetPos.x, targetPos.y, targetPos.z + 10.0f, &gz, FALSE);
+                natives::DRAW_MARKER(1, targetPos.x, targetPos.y, gz - 0.15f, 0, 0, 0, 0, 0, 0,
+                                     3.2f, 3.2f, 1.4f, 65, 235, 120, 175, FALSE, FALSE, 2, FALSE, nullptr, nullptr, FALSE);
+                float dx = ppos.x - targetPos.x;
+                float dy = ppos.y - targetPos.y;
+                float dist2D = std::sqrt(dx * dx + dy * dy);
+                float dz = std::fabs(ppos.z - targetPos.z);
+
+                if (!isFinale && isVehStealPrep && heistVehicle != 0 && natives::DOES_ENTITY_EXIST(heistVehicle) &&
+                    natives::IS_PED_IN_ANY_VEHICLE(player, FALSE) &&
+                    natives::GET_VEHICLE_PED_IS_IN(player, FALSE) == heistVehicle) {
+                    stage = 1;
+                    SetObjectiveBlip(dropoffPos, 500, 2, "Heist Planning Safehouse");
+                    natives::PLAY_SOUND_FRONTEND(-1, "PICK_UP", "HUD_FRONTEND_DEFAULT_SOUNDSET", TRUE);
+                    natives::Notify("~y~Vehicle Secured!~s~ Deliver it back to the ~g~safehouse drop-off~s~!");
+                    return;
+                }
+
+                bool canInteract = isFinale ? (alive == 0) : true;
+                if (canInteract && dist2D < 5.0f && dz < 6.0f) {
                     natives::ShowHelp(isFinale
                                       ? "Press ~INPUT_CONTEXT~ to ~g~breach the vault & secure the take~s~!"
-                                      : "Press ~INPUT_CONTEXT~ to ~y~secure the heist equipment~s~!");
+                                      : (isReconPrep
+                                          ? "Press ~INPUT_CONTEXT~ to ~y~scope out the target~s~!"
+                                          : "Press ~INPUT_CONTEXT~ to ~y~secure the heist equipment~s~!"));
                     if (natives::IS_CONTROL_JUST_PRESSED(0, 51)) {
                         stage = 1;
                         SetObjectiveBlip(dropoffPos, 500, 2, isFinale ? "Heist Buyer Drop-Off" : "Heist Planning Safehouse");
                         natives::PLAY_SOUND_FRONTEND(-1, "PICK_UP", "HUD_FRONTEND_DEFAULT_SOUNDSET", TRUE);
                         natives::Notify(isFinale
                                         ? "~g~Take Secured!~s~ Escape in the getaway vehicle to the ~g~buyer drop-off~s~!"
-                                        : "~y~Equipment Secured!~s~ Deliver it back to the ~g~safehouse drop-off~s~!");
+                                        : "~y~Objective Complete!~s~ Return to the ~g~safehouse drop-off~s~!");
                     }
                 }
             }

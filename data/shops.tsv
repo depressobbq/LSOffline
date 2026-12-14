@@ -1,0 +1,50 @@
+# Los Santos Offline — Walk-In Shops, Customs & Modded Items Catalog
+# Served to LSO.asi by lso_backend (GET_SHOPS). Edit & type 'reload' in lso_backend to add modded items!
+# Formats (tab-separated):
+#   shop	shopType	id	x	y	z	radius	sprite	color	label
+#   item	shopType	itemId	label	price	extra
+# --- LS CUSTOMS & BENNY'S ---
+shop	customs	lsc_burton	-362.5	-132.0	38.7	4.5	72	0	Los Santos Customs (Burton)
+shop	customs	lsc_lamesa	731.5	-1088.8	22.2	4.5	72	0	Los Santos Customs (La Mesa)
+shop	customs	lsc_lsia	-1155.5	-2006.5	13.2	4.5	72	0	Los Santos Customs (LSIA)
+shop	customs	lsc_route68	1175.0	2640.0	37.8	4.5	72	0	Los Santos Customs (Route 68)
+shop	customs	lsc_paleto	110.5	6626.0	31.8	4.5	72	0	Beeker's Garage (Paleto Bay)
+shop	customs	bennys	-211.5	-1324.0	30.9	4.5	446	0	Benny's Original Motor Works
+# --- CLOTHING STORES (PONSONBYS, SUBURBAN, BINCO, DISCOUNT) ---
+shop	clothing	ponsonbys_rockford	-709.5	-152.5	37.4	2.4	73	0	Ponsonbys (Rockford Hills)
+shop	clothing	ponsonbys_portola	-163.5	-303.5	39.7	2.4	73	0	Ponsonbys (Portola Drive)
+shop	clothing	ponsonbys_morningwood	-1449.5	-237.5	49.8	2.4	73	0	Ponsonbys (Morningwood)
+shop	clothing	suburban_hawick	125.5	-223.5	54.6	2.4	73	0	Suburban (Hawick)
+shop	clothing	suburban_delperro	-1193.5	-768.0	17.3	2.4	73	0	Suburban (Del Perro)
+shop	clothing	binco_strawberry	75.5	-1392.5	29.4	2.4	73	0	Binco Clothing (Strawberry)
+shop	clothing	binco_vespucci	-822.5	-1073.5	11.3	2.4	73	0	Binco Clothing (Vespucci)
+shop	clothing	discount_paleto	4.5	6512.5	31.9	2.4	73	0	Discount Store (Paleto Bay)
+# --- CONVENIENCE STORES & GAS STATIONS ---
+shop	convenience	247_vinewood	373.5	326.5	103.6	2.2	52	2	24/7 Supermarket (Vinewood)
+shop	convenience	247_innocence	25.5	-1347.0	29.5	2.2	52	2	24/7 Supermarket (Strawberry)
+shop	convenience	247_sandy	1961.0	3740.5	32.3	2.2	52	2	24/7 Supermarket (Sandy Shores)
+shop	convenience	247_paleto	1729.0	6414.5	35.0	2.2	52	2	24/7 Supermarket (Paleto Bay)
+shop	convenience	ltd_mirror	1163.5	-323.5	69.2	2.2	52	2	LTD Gasoline (Mirror Park)
+shop	convenience	ltd_grove	-48.0	-1757.5	29.4	2.2	52	2	LTD Gasoline (Grove St)
+shop	convenience	robs_vespucci	-1222.5	-907.0	12.3	2.2	52	2	Rob's Liquor (Vespucci)
+# --- AMMU-NATION ---
+shop	ammunation	ammu_pillbox	21.5	-1106.5	29.8	2.4	110	1	Ammu-Nation (Pillbox Hill)
+shop	ammunation	ammu_cypress	810.5	-2157.0	29.6	2.4	110	1	Ammu-Nation (Cypress Flats)
+shop	ammunation	ammu_vinewood	252.5	-50.0	69.9	2.4	110	1	Ammu-Nation (Vinewood)
+shop	ammunation	ammu_sandy	1693.5	3760.0	34.7	2.4	110	1	Ammu-Nation (Sandy Shores)
+shop	ammunation	ammu_paleto	-330.5	6084.0	31.5	2.4	110	1	Ammu-Nation (Paleto Bay)
+# --- BUYABLE ITEMS (Add any modded weapons/consumables/items here!) ---
+item	convenience	snack_psqs	P's & Q's (+25% Health)	5	heal:25
+item	convenience	snack_ego	EgoChaser (+50% Health)	15	heal:50
+item	convenience	snack_meteor	Meteorite (+40% Health)	10	heal:40
+item	convenience	drink_ecola	eCola Can (Full Health)	25	heal:100
+item	convenience	gas_jerry	Jerry Can (Fuel & Weapon)	100	weapon:WEAPON_PETROLCAN
+item	ammunation	armor_heavy	Super Heavy Armor (100%)	500	armor:100
+item	ammunation	WEAPON_PISTOL	Pistol + 120 Ammo	350	weapon:WEAPON_PISTOL
+item	ammunation	WEAPON_APPISTOL	AP Pistol + 180 Ammo	5000	weapon:WEAPON_APPISTOL
+item	ammunation	WEAPON_SMG	SMG + 240 Ammo	7500	weapon:WEAPON_SMG
+item	ammunation	WEAPON_PUMPSHOTGUN	Pump Shotgun + 64 Ammo	3500	weapon:WEAPON_PUMPSHOTGUN
+item	ammunation	WEAPON_CARBINERIFLE	Carbine Rifle + 240 Ammo	13000	weapon:WEAPON_CARBINERIFLE
+item	ammunation	WEAPON_SPECIALCARBINE	Special Carbine + 240 Ammo	14750	weapon:WEAPON_SPECIALCARBINE
+item	ammunation	WEAPON_HEAVYSNIPER	Heavy Sniper + 40 Ammo	38150	weapon:WEAPON_HEAVYSNIPER
+item	ammunation	WEAPON_RPG	RPG Launcher + 6 Rockets	26250	weapon:WEAPON_RPG
