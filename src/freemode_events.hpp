@@ -259,15 +259,20 @@ public:
                 }
             }
         } else if (activeEvent == AmbientEventType::SmugglerDrop) {
-            float dist = natives::Distance3D(pPos, eventPos);
-            if (dist < 100.0f) {
-                natives::DRAW_MARKER(1, eventPos.x, eventPos.y, eventPos.z - 1.0f, 0,0,0, 0,0,0, 2.6f,2.6f,1.2f, 40,220,90,175, FALSE,FALSE,2,FALSE,nullptr,nullptr,FALSE);
+            float dx = pPos.x - eventPos.x;
+            float dy = pPos.y - eventPos.y;
+            float dist2D = std::sqrt(dx * dx + dy * dy);
+            float dz = std::fabs(pPos.z - eventPos.z);
+            if (dist2D < 100.0f) {
+                float gz = eventPos.z;
+                natives::GET_GROUND_Z_FOR_3D_COORD(eventPos.x, eventPos.y, eventPos.z + 10.0f, &gz, FALSE);
+                natives::DRAW_MARKER(1, eventPos.x, eventPos.y, gz - 0.15f, 0,0,0, 0,0,0, 2.6f,2.6f,1.2f, 40,220,90,175, FALSE,FALSE,2,FALSE,nullptr,nullptr,FALSE);
             }
-            if (stage == 0 && dist < 70.0f) {
+            if (stage == 0 && dist2D < 70.0f) {
                 SpawnEventEnemies(eventPos, 4);
                 stage = 1;
             }
-            if (dist < 3.0f) {
+            if (dist2D < 3.5f && dz < 5.0f) {
                 host.GrantReward(rewardCash, rewardRp, "Smuggler Stash Collected", false);
                 natives::PLAY_SOUND_FRONTEND(-1, "Mission_Pass_Notify", "DLC_HEISTS_GENERAL_FRONTEND_SOUNDS", TRUE);
                 Cleanup();
@@ -329,13 +334,9 @@ public:
                     Vehicle toDelete = exportCar;
                     exportCar = 0;
                     natives::SET_VEHICLE_FORWARD_SPEED(toDelete, 0.0f);
-                    natives::CLEAR_PED_TASKS_IMMEDIATELY(ped);
-                    natives::SET_ENTITY_COORDS(ped, dockDropoff.x + 2.5f, dockDropoff.y, dockDropoff.z + 0.35f, FALSE, FALSE, FALSE, TRUE);
-                    Wait(150);
-                    if (natives::DOES_ENTITY_EXIST(toDelete)) {
-                        natives::SET_ENTITY_AS_MISSION_ENTITY(toDelete, TRUE, TRUE);
-                        natives::DELETE_VEHICLE(&toDelete);
-                    }
+                    natives::TASK_LEAVE_VEHICLE(ped, toDelete, 16);
+                    natives::SET_VEHICLE_DOORS_LOCKED(toDelete, 2);
+                    natives::SET_VEHICLE_AS_NO_LONGER_NEEDED(&toDelete);
                     host.GrantReward(rewardCash, rewardRp, "Exotic Export Delivered", true);
                     natives::PLAY_SOUND_FRONTEND(-1, "Mission_Pass_Notify", "DLC_HEISTS_GENERAL_FRONTEND_SOUNDS", TRUE);
                     Cleanup();

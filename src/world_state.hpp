@@ -185,7 +185,7 @@ public:
         natives::SET_ENTITY_HEADING(ped, def.interiorHeading);
         Wait(50);
 
-        // Fallback pin if interior ID only became resolvable after moving into streaming range
+        // Fallback pin if interior ID only became resolvable after moving into streaming range (skip REFRESH_INTERIOR while inside MLO to avoid RAGE deadlock)
         if (!refreshedPreTeleport) {
             intId = natives::GET_INTERIOR_AT_COORDS(def.interiorSpawnPos.x, def.interiorSpawnPos.y, def.interiorSpawnPos.z);
             if (intId != 0 && natives::IS_VALID_INTERIOR(intId)) {
@@ -198,7 +198,6 @@ public:
                     for (const auto& s : def.unsetupEntitySets) natives::DISABLE_INTERIOR_PROP(intId, s.c_str());
                     for (const auto& s : def.entitySets)        natives::DISABLE_INTERIOR_PROP(intId, s.c_str());
                     for (const auto& setName : activeSets)      natives::ENABLE_INTERIOR_PROP(intId, setName.c_str());
-                    natives::REFRESH_INTERIOR(intId);
                 }
                 uint64_t intStart = GetTickCount64();
                 while (!natives::IS_INTERIOR_READY(intId) && (GetTickCount64() - intStart) < 1500) {
@@ -813,16 +812,12 @@ public:
         natives::RENDER_SCRIPT_CAMS(FALSE, FALSE, 0, TRUE, FALSE);
 
         const auto& hosp = kHospitals[best];
-        Ped ped = natives::PLAYER_PED_ID();
         natives::REQUEST_COLLISION_AT_COORD(hosp.pos.x, hosp.pos.y, hosp.pos.z);
-        natives::RESURRECT_PED(ped);
-        natives::RESET_PED_VISIBLE_DAMAGE(ped);
-        natives::SET_ENTITY_COORDS(ped, hosp.pos.x, hosp.pos.y, hosp.pos.z, FALSE, FALSE, FALSE, TRUE);
-        natives::SET_ENTITY_HEADING(ped, hosp.h);
+        natives::NETWORK_RESURRECT_LOCAL_PLAYER(hosp.pos.x, hosp.pos.y, hosp.pos.z, hosp.h, TRUE, FALSE, FALSE, 0, 0);
         natives::FORCE_GAME_STATE_PLAYING();
         Wait(50);
 
-        ped = natives::PLAYER_PED_ID();
+        Ped ped = natives::PLAYER_PED_ID();
         natives::CLEAR_PED_TASKS_IMMEDIATELY(ped);
         natives::SET_ENTITY_HEALTH(ped, natives::GET_PED_MAX_HEALTH(ped));
         natives::SET_PLAYER_WANTED_LEVEL(natives::PLAYER_ID(), 0, FALSE);

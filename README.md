@@ -78,12 +78,12 @@ Every location tracks its own ownership, setup status, supplies, stock, safe cas
 
 ## Installation
 
-1. Install **ScriptHookV** (`ScriptHookV.dll` and `dinput8.dll`) into your **GTA V Legacy** directory.
-2. Drop **`LSO.asi`** (from [Releases](../../releases) or built from source) into your GTA V Legacy directory.
-3. Launch GTA V Legacy in Story Mode with `-nobattleye`:
+1. Install **ScriptHookV** (`ScriptHookV.dll`, `dinput8.dll`, `xinput1_4.dll`, and `args.txt` from `v3889.0/1158.13+`) into your **GTA V Enhanced** or **GTA V Legacy** directory.
+2. Drop **`LSO.asi`** (from [Releases](../../releases) or built from source) into the same game directory.
+3. Launch Story Mode with `-nobattleye`:
    - **Steam on Linux (Proton)**:
      ```bash
-     WINEDLLOVERRIDES="dinput8=n,b" %command% -nobattleye
+     WINEDLLOVERRIDES="xinput1_4=n,b;dinput8=n,b" %command% -nobattleye
      ```
    - **Windows**: Add `-nobattleye` to your Steam launch options or shortcut.
 4. Once loaded into Story Mode, press **`F7`** to switch into **Los Santos Offline** (or **`F6`** / Hold View for the Interaction Menu).

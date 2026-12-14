@@ -833,7 +833,10 @@ public:
                                      5.5f, 5.5f, 1.5f, 70, 230, 110, 165, FALSE, FALSE, 2, FALSE, nullptr, nullptr, FALSE);
                 if (natives::Distance3D(ppos, dropoffPos) < 7.5f) {
                     if (secondaryVehicle != 0 && natives::DOES_ENTITY_EXIST(secondaryVehicle)) {
-                        natives::DETACH_VEHICLE_FROM_ANY_TOW_TRUCK(secondaryVehicle);
+                        Vehicle tow = activityVehicle != 0 ? activityVehicle : natives::GET_VEHICLE_PED_IS_IN(player, FALSE);
+                        if (tow != 0 && natives::DOES_ENTITY_EXIST(tow)) {
+                            natives::DETACH_VEHICLE_FROM_TOW_TRUCK(tow, secondaryVehicle);
+                        }
                     }
                     CompleteCurrent(host, 100);
                 }

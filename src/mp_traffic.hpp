@@ -284,7 +284,7 @@ public:
             natives::SET_VEHICLE_ENGINE_ON(v, TRUE, TRUE, FALSE);
             Ped driver = natives::CREATE_RANDOM_PED_AS_DRIVER(v, TRUE);
             if (!natives::DOES_ENTITY_EXIST(driver)) {
-                natives::DELETE_VEHICLE(&v);
+                natives::SET_VEHICLE_AS_NO_LONGER_NEEDED(&v);
                 return;
             }
             float cruiseSpeed = isHighway ? 20.0f : 12.0f;
@@ -418,7 +418,7 @@ public:
             }
             Vector3 vp = natives::GET_ENTITY_COORDS(s.veh, TRUE);
             if (natives::Distance3D(pPos, vp) > kTrafficDespawnDist) {
-                DeleteTrafficSlot(s);
+                ReleaseTrafficSlot(s);
                 traffic.erase(traffic.begin() + i);
             }
         }

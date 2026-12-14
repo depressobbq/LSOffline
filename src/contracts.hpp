@@ -64,6 +64,37 @@ public:
         relGroupInit = true;
     }
 
+    static Vector3 SnapDropoffToRoad(const Vector3& base, bool isAirfield) {
+        Vector3 out = base;
+        if (!isAirfield) {
+            Vector3 road = base;
+            float roadH = 0.0f;
+            if (natives::GET_NTH_CLOSEST_VEHICLE_NODE_FAVOUR_DIRECTION(
+                    base.x, base.y, base.z, 1.0f, 0.0f, 0.0f, 1, &road, &roadH, 1, 3.0f, 0.0f)) {
+                if (natives::Distance3D(base, road) < 60.0f) out = road;
+            }
+        }
+        float gz = out.z;
+        if (natives::GET_GROUND_Z_FOR_3D_COORD(out.x, out.y, out.z + 10.0f, &gz, FALSE)) {
+            out.z = gz;
+        }
+        return out;
+    }
+
+    static void ReleaseTurnInVehicle(Ped ped, Vehicle& veh) {
+        if (veh == 0) return;
+        Vehicle v = veh;
+        veh = 0;
+        if (natives::DOES_ENTITY_EXIST(v)) {
+            natives::SET_VEHICLE_FORWARD_SPEED(v, 0.0f);
+            if (natives::IS_PED_IN_ANY_VEHICLE(ped, FALSE) && natives::GET_VEHICLE_PED_IS_IN(ped, FALSE) == v) {
+                natives::TASK_LEAVE_VEHICLE(ped, v, 16);
+            }
+            natives::SET_VEHICLE_DOORS_LOCKED(v, 2);
+            natives::SET_VEHICLE_AS_NO_LONGER_NEEDED(&v);
+        }
+    }
+
     void Cleanup() {
         if (natives::DOES_BLIP_EXIST(objectiveBlip)) {
             natives::REMOVE_BLIP(&objectiveBlip);
@@ -297,9 +328,11 @@ public:
 
         activeType = ContractType::BusinessSetup;
         activeBizId = bizId;
-        dropoffPos = (def->vehicleDropoffPos.x != 0.0f || def->vehicleDropoffPos.y != 0.0f)
-                         ? def->vehicleDropoffPos
-                         : Vector3(def->exteriorPos.x, def->exteriorPos.y - 7.5f, def->exteriorPos.z);
+        dropoffPos = SnapDropoffToRoad(
+            (def->vehicleDropoffPos.x != 0.0f || def->vehicleDropoffPos.y != 0.0f)
+                ? def->vehicleDropoffPos
+                : Vector3(def->exteriorPos.x, def->exteriorPos.y - 7.5f, def->exteriorPos.z),
+            def->businessType == "hangar");
         pendingCashReward = 35000;
         pendingRpReward = 1500;
         spawnAttempted = false;
@@ -483,7 +516,7 @@ public:
 
         static const Vector3 kPickups[] = {
             Vector3(1208.5f, -3114.6f, 5.5f),
-            Vector3(2433.8f, 4968.9f, 42.3f),
+            Vector3(2433.8f, 4968.9f, 46.2f),
             Vector3(-568.5f, 5332.1f, 70.2f),
             Vector3(730.2f, -1088.9f, 22.2f),
         };
@@ -493,9 +526,11 @@ public:
         activeBizId = bizId;
         activeTitle = "Resupply: " + def->name;
         targetPos = kPickups[idx];
-        dropoffPos = (def->vehicleDropoffPos.x != 0.0f || def->vehicleDropoffPos.y != 0.0f)
-                         ? def->vehicleDropoffPos
-                         : Vector3(def->exteriorPos.x, def->exteriorPos.y - 7.5f, def->exteriorPos.z);
+        dropoffPos = SnapDropoffToRoad(
+            (def->vehicleDropoffPos.x != 0.0f || def->vehicleDropoffPos.y != 0.0f)
+                ? def->vehicleDropoffPos
+                : Vector3(def->exteriorPos.x, def->exteriorPos.y - 7.5f, def->exteriorPos.z),
+            def->businessType == "hangar");
         pendingCashReward = 15000;
         pendingRpReward = 1000;
         guardCount = 4;
@@ -531,15 +566,17 @@ public:
         activeType = ContractType::BusinessSell;
         activeBizId = bizId;
         activeTitle = "Sell Stock: " + def->name;
-        targetPos = (def->vehicleDropoffPos.x != 0.0f || def->vehicleDropoffPos.y != 0.0f)
-                        ? def->vehicleDropoffPos
-                        : def->exteriorPos;
+        targetPos = SnapDropoffToRoad(
+            (def->vehicleDropoffPos.x != 0.0f || def->vehicleDropoffPos.y != 0.0f)
+                ? def->vehicleDropoffPos
+                : def->exteriorPos,
+            false);
         dropoffPos = kBuyers[idx];
         pendingCashReward = static_cast<int64_t>((biz->stock / 100.0f) * def->maxStockValue);
         pendingRpReward = static_cast<int64_t>(500 + biz->stock * 25.0f);
+        spawnAttempted = false;
         stage = 0;
 
-        // Spawn an authentic delivery vehicle outside the business
         const char* sellVehName = "speedo4";
         if (def->businessType == "bunker" || def->businessType == "facility") sellVehName = "insurgent2";
         else if (def->businessType == "nightclub") sellVehName = (biz->stock > 60.0f) ? "mule4" : "speedo4";
@@ -549,33 +586,12 @@ public:
         else if (def->businessType == "salvage") sellVehName = "towtruck";
         else if (def->businessType == "hangar") sellVehName = "mule";
 
-        Hash sellHash = Joaat(sellVehName);
-        if (!natives::IS_MODEL_IN_CDIMAGE(sellHash)) sellHash = Joaat("mule");
-        Vector3 spawnPos = targetPos;
-        Vector3 outRoad = spawnPos;
-        float outH = def->exteriorHeading;
-        if (natives::GET_NTH_CLOSEST_VEHICLE_NODE_FAVOUR_DIRECTION(
-                spawnPos.x, spawnPos.y, spawnPos.z, 1.0f, 0.0f, 0.0f, 1, &outRoad, &outH, 1, 3.0f, 0.0f)) {
-            spawnPos = outRoad;
-        }
-        if (natives::LoadModel(sellHash, 2500)) {
-            natives::REQUEST_COLLISION_AT_COORD(spawnPos.x, spawnPos.y, spawnPos.z);
-            float vz = spawnPos.z;
-            float gz = 0.0f;
-            if (natives::GET_GROUND_Z_FOR_3D_COORD(spawnPos.x, spawnPos.y, spawnPos.z + 10.0f, &gz, FALSE)) vz = gz + 0.4f;
-            missionVehicle = natives::CREATE_VEHICLE(sellHash, spawnPos.x, spawnPos.y, vz, outH, FALSE, FALSE);
-            natives::SET_MODEL_AS_NO_LONGER_NEEDED(sellHash);
-            if (natives::DOES_ENTITY_EXIST(missionVehicle)) {
-                natives::SET_ENTITY_AS_MISSION_ENTITY(missionVehicle, TRUE, TRUE);
-                natives::ProtectMpVehicle(missionVehicle);
-                natives::SET_VEHICLE_ON_GROUND_PROPERLY(missionVehicle);
-                natives::SET_VEHICLE_DOORS_LOCKED(missionVehicle, 1);
-            }
-        }
+        targetVehicleModel = Joaat(sellVehName);
+        if (!natives::IS_MODEL_IN_CDIMAGE(targetVehicleModel)) targetVehicleModel = Joaat("mule");
 
-        SetObjectiveBlip(spawnPos, 477, 5, "Delivery Vehicle");
+        SetObjectiveBlip(targetPos, 477, 5, "Delivery Vehicle");
         natives::PLAY_SOUND_FRONTEND(-1, "Event_Start_Text", "GTAO_FM_Events_Soundset", TRUE);
-        natives::Notify("~g~Sell Mission Started!~s~ Get in the delivery vehicle outside your business (~g~$" +
+        natives::Notify("~g~Sell Mission Started!~s~ Head to your business to pick up the delivery vehicle (~g~$" +
                         std::to_string(pendingCashReward) + "~s~).");
         BackendClient::Instance().State("MISSION", activeTitle);
         return true;
@@ -702,8 +718,14 @@ public:
                     natives::Notify("~g~Area clear!~s~ Step into the green marker to grab the cash.");
                 }
             } else if (stage == 2) {
-                natives::DRAW_MARKER(1, targetPos.x, targetPos.y, targetPos.z - 1.0f, 0,0,0, 0,0,0, 2.5f,2.5f,1.2f, 40,220,90,180, FALSE,FALSE,2,FALSE,nullptr,nullptr,FALSE);
-                if (dist < 3.0f) CompleteJob(host);
+                float dx = pPos.x - targetPos.x;
+                float dy = pPos.y - targetPos.y;
+                float dist2D = std::sqrt(dx * dx + dy * dy);
+                float dz = std::fabs(pPos.z - targetPos.z);
+                float gz = targetPos.z;
+                natives::GET_GROUND_Z_FOR_3D_COORD(targetPos.x, targetPos.y, targetPos.z + 10.0f, &gz, FALSE);
+                natives::DRAW_MARKER(1, targetPos.x, targetPos.y, gz - 0.15f, 0,0,0, 0,0,0, 2.5f,2.5f,1.2f, 40,220,90,180, FALSE,FALSE,2,FALSE,nullptr,nullptr,FALSE);
+                if (dist2D < 3.5f && dz < 6.0f) CompleteJob(host);
             }
         } else if (activeType == ContractType::MadrazoHit) {
             float dist = natives::Distance3D(pPos, targetPos);
@@ -720,23 +742,31 @@ public:
             }
         } else if (activeType == ContractType::ContactPackage) {
             if (stage == 0) {
-                float dist = natives::Distance3D(pPos, targetPos);
-                natives::DRAW_MARKER(1, targetPos.x, targetPos.y, targetPos.z - 1.0f, 0,0,0, 0,0,0, 2.8f,2.8f,1.2f, 240,200,40,170, FALSE,FALSE,2,FALSE,nullptr,nullptr,FALSE);
-                if (dist < 80.0f && enemies.empty()) {
+                float dx = pPos.x - targetPos.x;
+                float dy = pPos.y - targetPos.y;
+                float dist2D = std::sqrt(dx * dx + dy * dy);
+                float dz = std::fabs(pPos.z - targetPos.z);
+                float gz = targetPos.z;
+                natives::GET_GROUND_Z_FOR_3D_COORD(targetPos.x, targetPos.y, targetPos.z + 10.0f, &gz, FALSE);
+                natives::DRAW_MARKER(1, targetPos.x, targetPos.y, gz - 0.15f, 0,0,0, 0,0,0, 2.8f,2.8f,1.2f, 240,200,40,170, FALSE,FALSE,2,FALSE,nullptr,nullptr,FALSE);
+                if (dist2D < 80.0f && enemies.empty()) {
                     SpawnGuardsAt(targetPos, guardCount, "g_m_m_armboss_01", "WEAPON_CARBINERIFLE");
                     natives::Notify("~r~Guards alerted!~s~ Fight through and grab the package.");
                 }
-                if (dist < 3.0f && CountAliveEnemies() == 0) {
+                if (dist2D < 3.5f && dz < 6.0f) {
                     stage = 1;
                     SetObjectiveBlip(dropoffPos, 500, 2, "Deliver to " + activeContact);
                     natives::Notify("~g~Package secured!~s~ Deliver it to the drop-off.");
-                } else if (dist < 3.0f) {
-                    natives::ShowHelp("Eliminate all remaining guards before taking the package.");
                 }
             } else if (stage == 1) {
-                float dist = natives::Distance3D(pPos, dropoffPos);
-                natives::DRAW_MARKER(1, dropoffPos.x, dropoffPos.y, dropoffPos.z - 1.0f, 0,0,0, 0,0,0, 4.0f,4.0f,1.3f, 40,230,90,180, FALSE,FALSE,2,FALSE,nullptr,nullptr,FALSE);
-                if (dist < 4.5f) CompleteJob(host);
+                float dx = pPos.x - dropoffPos.x;
+                float dy = pPos.y - dropoffPos.y;
+                float dist2D = std::sqrt(dx * dx + dy * dy);
+                float dz = std::fabs(pPos.z - dropoffPos.z);
+                float gz = dropoffPos.z;
+                natives::GET_GROUND_Z_FOR_3D_COORD(dropoffPos.x, dropoffPos.y, dropoffPos.z + 10.0f, &gz, FALSE);
+                natives::DRAW_MARKER(1, dropoffPos.x, dropoffPos.y, gz - 0.15f, 0,0,0, 0,0,0, 4.0f,4.0f,1.3f, 40,230,90,180, FALSE,FALSE,2,FALSE,nullptr,nullptr,FALSE);
+                if (dist2D < 5.0f && dz < 6.0f) CompleteJob(host);
             }
         } else if (activeType == ContractType::SimeonRepoCar) {
             if (stage == 0) {
@@ -781,38 +811,38 @@ public:
                     Cleanup();
                     return;
                 }
-                float dist = natives::Distance3D(pPos, dropoffPos);
+                float dx = pPos.x - dropoffPos.x;
+                float dy = pPos.y - dropoffPos.y;
+                float dist2D = std::sqrt(dx * dx + dy * dy);
+                float dz = std::fabs(pPos.z - dropoffPos.z);
                 natives::DRAW_MARKER(1, dropoffPos.x, dropoffPos.y, dropoffPos.z - 1.0f, 0,0,0, 0,0,0, 6.0f,6.0f,1.8f, 40,230,90,200, FALSE,FALSE,2,FALSE,nullptr,nullptr,FALSE);
-                if (dist < 7.5f && natives::IS_PED_IN_ANY_VEHICLE(ped, FALSE) && natives::GET_VEHICLE_PED_IS_IN(ped, FALSE) == missionVehicle) {
-                    Vehicle toDelete = missionVehicle;
-                    missionVehicle = 0;
-                    natives::SET_VEHICLE_FORWARD_SPEED(toDelete, 0.0f);
-                    natives::CLEAR_PED_TASKS_IMMEDIATELY(ped);
-                    natives::SET_ENTITY_COORDS(ped, dropoffPos.x + 2.5f, dropoffPos.y, dropoffPos.z + 0.35f, FALSE, FALSE, FALSE, TRUE);
-                    Wait(150);
-                    if (natives::DOES_ENTITY_EXIST(toDelete)) {
-                        natives::SET_ENTITY_AS_MISSION_ENTITY(toDelete, TRUE, TRUE);
-                        natives::DELETE_VEHICLE(&toDelete);
-                    }
+                if (dist2D < 8.0f && dz < 6.0f && natives::IS_PED_IN_ANY_VEHICLE(ped, FALSE) && natives::GET_VEHICLE_PED_IS_IN(ped, FALSE) == missionVehicle) {
+                    ReleaseTurnInVehicle(ped, missionVehicle);
                     CompleteJob(host);
                 }
             }
         } else if (activeType == ContractType::BusinessResupply) {
             if (stage == 0) {
-                float dist = natives::Distance3D(pPos, targetPos);
-                natives::DRAW_MARKER(1, targetPos.x, targetPos.y, targetPos.z - 1.0f, 0,0,0, 0,0,0, 3.0f,3.0f,1.2f, 240,200,40,170, FALSE,FALSE,2,FALSE,nullptr,nullptr,FALSE);
-                if (dist < 65.0f && enemies.empty()) SpawnGuardsAt(targetPos, guardCount);
-                if (dist < 3.2f && CountAliveEnemies() == 0) {
+                float dx = pPos.x - targetPos.x;
+                float dy = pPos.y - targetPos.y;
+                float dist2D = std::sqrt(dx * dx + dy * dy);
+                float dz = std::fabs(pPos.z - targetPos.z);
+                float gz = targetPos.z;
+                natives::GET_GROUND_Z_FOR_3D_COORD(targetPos.x, targetPos.y, targetPos.z + 10.0f, &gz, FALSE);
+                natives::DRAW_MARKER(1, targetPos.x, targetPos.y, gz - 0.15f, 0,0,0, 0,0,0, 3.0f,3.0f,1.2f, 240,200,40,170, FALSE,FALSE,2,FALSE,nullptr,nullptr,FALSE);
+                if (dist2D < 65.0f && enemies.empty()) SpawnGuardsAt(targetPos, guardCount);
+                if (dist2D < 3.8f && dz < 6.0f) {
                     stage = 1;
                     SetObjectiveBlip(dropoffPos, 478, 2, "Deliver Supplies");
                     natives::Notify("~g~Supplies secured!~s~ Deliver them back to your business.");
-                } else if (dist < 3.2f) {
-                    natives::ShowHelp("Clear the guards before grabbing the supplies.");
                 }
             } else if (stage == 1) {
-                float dist = natives::Distance3D(pPos, dropoffPos);
+                float dx = pPos.x - dropoffPos.x;
+                float dy = pPos.y - dropoffPos.y;
+                float dist2D = std::sqrt(dx * dx + dy * dy);
+                float dz = std::fabs(pPos.z - dropoffPos.z);
                 natives::DRAW_MARKER(1, dropoffPos.x, dropoffPos.y, dropoffPos.z - 1.0f, 0,0,0, 0,0,0, 6.0f,6.0f,1.8f, 40,220,90,200, FALSE,FALSE,2,FALSE,nullptr,nullptr,FALSE);
-                if (dist < 7.5f) {
+                if (dist2D < 8.5f && dz < 6.0f) {
                     if (auto* b = host.profile.FindBusiness(activeBizId)) {
                         b->supplies = std::min(100.0f, b->supplies + 50.0f);
                     }
@@ -828,6 +858,28 @@ public:
                 return;
             }
             if (stage == 0) {
+                float dist = natives::Distance3D(pPos, targetPos);
+                if (dist < 170.0f && !spawnAttempted && missionVehicle == 0) {
+                    spawnAttempted = true;
+                    ScopedBlockingWork blockingGuard;
+                    Hash m = (natives::IS_MODEL_IN_CDIMAGE(targetVehicleModel) && natives::IS_MODEL_A_VEHICLE(targetVehicleModel))
+                                 ? targetVehicleModel : Joaat("mule");
+                    if (natives::LoadModel(m, 2500)) {
+                        natives::CLEAR_AREA_OF_VEHICLES(targetPos.x, targetPos.y, targetPos.z, 8.0f, FALSE, FALSE, FALSE, FALSE, FALSE);
+                        natives::REQUEST_COLLISION_AT_COORD(targetPos.x, targetPos.y, targetPos.z);
+                        float vz = targetPos.z;
+                        float gz = 0.0f;
+                        if (natives::GET_GROUND_Z_FOR_3D_COORD(targetPos.x, targetPos.y, targetPos.z + 10.0f, &gz, FALSE)) vz = gz + 0.4f;
+                        missionVehicle = natives::CREATE_VEHICLE(m, targetPos.x, targetPos.y, vz, 0.0f, FALSE, FALSE);
+                        natives::SET_MODEL_AS_NO_LONGER_NEEDED(m);
+                        if (natives::DOES_ENTITY_EXIST(missionVehicle)) {
+                            natives::SET_ENTITY_AS_MISSION_ENTITY(missionVehicle, TRUE, TRUE);
+                            natives::ProtectMpVehicle(missionVehicle);
+                            natives::SET_VEHICLE_ON_GROUND_PROPERLY(missionVehicle);
+                            natives::SET_VEHICLE_DOORS_LOCKED(missionVehicle, 1);
+                        }
+                    }
+                }
                 if (missionVehicle != 0 && natives::DOES_ENTITY_EXIST(missionVehicle) &&
                     natives::IS_PED_IN_ANY_VEHICLE(ped, FALSE) &&
                     natives::GET_VEHICLE_PED_IS_IN(ped, FALSE) == missionVehicle) {
@@ -850,15 +902,7 @@ public:
                      natives::IS_PED_IN_ANY_VEHICLE(ped, FALSE) &&
                      natives::GET_VEHICLE_PED_IS_IN(ped, FALSE) == missionVehicle);
                 if (dist2D < 8.5f && dz < 6.0f && inDeliveryVeh) {
-                    if (missionVehicle != 0 && natives::DOES_ENTITY_EXIST(missionVehicle)) {
-                        Vehicle toDelete = missionVehicle;
-                        missionVehicle = 0;
-                        natives::SET_VEHICLE_FORWARD_SPEED(toDelete, 0.0f);
-                        natives::CLEAR_PED_TASKS_IMMEDIATELY(ped);
-                        natives::SET_ENTITY_COORDS(ped, dropoffPos.x + 2.5f, dropoffPos.y, dropoffPos.z + 0.35f, FALSE, FALSE, FALSE, TRUE);
-                        natives::SET_ENTITY_AS_MISSION_ENTITY(toDelete, TRUE, TRUE);
-                        natives::DELETE_VEHICLE(&toDelete);
-                    }
+                    ReleaseTurnInVehicle(ped, missionVehicle);
                     if (auto* b = host.profile.FindBusiness(activeBizId)) b->stock = 0.0f;
                     CompleteJob(host);
                 }
@@ -979,15 +1023,7 @@ public:
                 float dz = std::fabs(pPos.z - dropoffPos.z);
                 natives::DRAW_MARKER(1, dropoffPos.x, dropoffPos.y, dropoffPos.z - 1.0f, 0,0,0, 0,0,0, 6.5f,6.5f,1.8f, 40,230,90,200, FALSE,FALSE,2,FALSE,nullptr,nullptr,FALSE);
                 if (dist2D < 10.0f && dz < 6.0f && natives::IS_PED_IN_ANY_VEHICLE(ped, FALSE) && natives::GET_VEHICLE_PED_IS_IN(ped, FALSE) == missionVehicle) {
-                    Vehicle toDelete = missionVehicle;
-                    missionVehicle = 0;
-                    natives::SET_VEHICLE_FORWARD_SPEED(toDelete, 0.0f);
-                    natives::CLEAR_PED_TASKS_IMMEDIATELY(ped);
-                    natives::SET_ENTITY_COORDS(ped, dropoffPos.x + 2.5f, dropoffPos.y, dropoffPos.z + 0.35f, FALSE, FALSE, FALSE, TRUE);
-                    if (natives::DOES_ENTITY_EXIST(toDelete)) {
-                        natives::SET_ENTITY_AS_MISSION_ENTITY(toDelete, TRUE, TRUE);
-                        natives::DELETE_VEHICLE(&toDelete);
-                    }
+                    ReleaseTurnInVehicle(ped, missionVehicle);
                     std::string completedId = activeBizId;
                     host.CompleteBusinessSetup(completedId);
                     justCompletedSetupBizId = completedId;
